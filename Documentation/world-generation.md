@@ -38,3 +38,28 @@ library (NuGet package `Udun.FastNoiseLite` 1.0.1, a mirror of the official C# s
 reproducible gameplay randomness: `NextInt(min, max)`, `NextFloat()` (`0..1`), `NextBool()`,
 `NextSeed()`, and `Range(min, max)`. Same seed yields the same sequence.
 
+## Heightmap
+
+`HeightmapGenerator.Generate(WorldParameters)` (`UnboundRealmsSharp/World/HeightmapGenerator.cs`)
+builds a normalized (`0..1`) heightmap of size
+`(Size * Heightmap.SamplesPerChunk + 1)²`, where `SamplesPerChunk = 16` (4 m grid spacing per
+64 m chunk). Heights are scaled by `Elevation` when meshing later; `WaterLevel` is compared
+against normalized heights.
+
+Layers (all seeded from `WorldParameters.Seed`, so identical parameters reproduce identical
+terrain):
+
+1. **Domain warp** — a progressive OpenSimplex2 warp (`ProceduralNoise.EnableDomainWarp`)
+   distorts sample coordinates for organic coastlines.
+2. **Continental base** — FBm OpenSimplex2 (5 octaves, ~1000 m wavelength).
+3. **Mountain ridges** — ridged Perlin (4 octaves, ~450 m wavelength), blended in via a
+   smoothstep mountain mask driven by a low-frequency FBm mask.
+4. **Detail** — low-amplitude FBm detail noise for surface roughness.
+
+The combined raw values are min/max-normalized to `0..1` per world, so `WaterLevel` thresholds
+remain comparable between seeds.
+
+`Heightmap` (`UnboundRealmsSharp/World/Heightmap.cs`) stores the square grid and exposes
+`Width`, `Height`, `MinHeight`, `MaxHeight`, and the `this[x, y]` indexer.
+
+

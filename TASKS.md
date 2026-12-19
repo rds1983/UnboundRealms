@@ -16,7 +16,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 
 - [x] World parameters model: seed, size, elevation, water level, biome weights
 - [x] Deterministic noise library (Perlin/Simplex/OpenSimplex) with seeded RNG
-- [ ] Heightmap generation (domain warping, mountain ridges)
+- [x] Heightmap generation (domain warping, mountain ridges)
 - [ ] Biome classification: forest, snowy, tundra, desert, ocean, ice
 - [ ] River network generation flowing from highlands to sea
 - [ ] Lake basins and water-level carving

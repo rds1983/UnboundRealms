@@ -149,4 +149,43 @@ public class ProceduralNoiseTests
         Assert.Throws<ArgumentOutOfRangeException>(() => noise.EnableFbm(3, lacunarity: value));
         Assert.Throws<ArgumentOutOfRangeException>(() => noise.EnableFbm(3, gain: value));
     }
+
+    [Fact]
+    public void DomainWarp_IsDeterministic()
+    {
+        var a = new ProceduralNoise(21);
+        var b = new ProceduralNoise(21);
+        a.EnableDomainWarp(3, 50f, 0.002f);
+        b.EnableDomainWarp(3, 50f, 0.002f);
+
+        var first = a.Warp(100f, 200f);
+        var second = b.Warp(100f, 200f);
+
+        Assert.Equal(first.X, second.X);
+        Assert.Equal(first.Y, second.Y);
+    }
+
+    [Fact]
+    public void DomainWarp_MovesPosition()
+    {
+        var noise = new ProceduralNoise(21);
+        noise.EnableDomainWarp(3, 50f, 0.002f);
+
+        var (x, y) = noise.Warp(123.5f, -45.25f);
+
+        Assert.NotEqual(123.5f, x);
+        Assert.NotEqual(-45.25f, y);
+    }
+
+    [Theory]
+    [InlineData(0, 50f)]
+    [InlineData(3, 0f)]
+    [InlineData(3, -5f)]
+    [InlineData(3, float.NaN)]
+    public void InvalidDomainWarpSettings_Throw(int octaves, float amplitude)
+    {
+        var noise = new ProceduralNoise(1);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => noise.EnableDomainWarp(octaves, amplitude));
+    }
 }

@@ -60,6 +60,26 @@ public sealed class ProceduralNoise
 
     public void DisableFractal() => _noise.SetFractalType(FastNoiseLite.FractalType.None);
 
+    public void EnableDomainWarp(int octaves = 3, float amplitude = 1f, float frequency = 0.01f)
+    {
+        if (octaves < 1)
+            throw new ArgumentOutOfRangeException(nameof(octaves), octaves, "Octaves must be at least 1.");
+        if (!float.IsFinite(amplitude) || amplitude <= 0f)
+            throw new ArgumentOutOfRangeException(nameof(amplitude), amplitude, "Amplitude must be a finite, positive number.");
+
+        _noise.SetDomainWarpType(FastNoiseLite.DomainWarpType.OpenSimplex2);
+        _noise.SetFractalType(FastNoiseLite.FractalType.DomainWarpProgressive);
+        _noise.SetFractalOctaves(octaves);
+        _noise.SetDomainWarpAmp(amplitude);
+        Frequency = frequency;
+    }
+
+    public (float X, float Y) Warp(float x, float y)
+    {
+        _noise.DomainWarp(ref x, ref y);
+        return (x, y);
+    }
+
     private void ConfigureFractal(FastNoiseLite.FractalType fractalType, int octaves, float lacunarity, float gain)
     {
         if (octaves < 1)
