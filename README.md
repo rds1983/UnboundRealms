@@ -20,22 +20,23 @@ Agent workflow: [AGENTS.md](./AGENTS.md)
 
 ## Project Layout
 
-```
-Documentation/          Docs in markdown
-UnboundRealmsSharp/     Game code + csproj, Assets/ (non-shader assets by type), Effects/ (shaders)
-UnboundRealmsSharp.Tests/ xunit tests
-UnboundRealmsSharp.slnx Solution
-Licenses/               License tracking for libraries and assets
-README.md / TASKS.md / AGENTS.md
-```
+- `UnboundRealmsSharp/` — game code and `.csproj`
+  - `Assets/` — non-shader assets, one folder per asset type (`Textures/`, `Models/`, `Audio/`, `Fonts/`)
+  - `Effects/` — shaders
+- `UnboundRealmsSharp.Tests/` — xUnit unit tests
+- `UnboundRealmsSharp.slnx` — solution
+- `Documentation/` — project documentation
+- `Licenses/` — license tracking for libraries and assets
+- `TASKS.md` — development roadmap
+- `AGENTS.md` — agent workflow
 
 ## Code Metrics
 
 | Project | Files | LOC | Size |
 |---------|-------|-----|------|
-| UnboundRealmsSharp | 5 | 91 | 4.2 KB |
-| UnboundRealmsSharp.Tests | 2 | 34 | 0.9 KB |
-| **Total** | **7** | **125** | **5.0 KB** |
+| UnboundRealmsSharp | 6 | 161 | 6.6 KB |
+| UnboundRealmsSharp.Tests | 2 | 146 | 3.9 KB |
+| **Total** | **8** | **307** | **10.5 KB** |
 
 Updated periodically as the project grows.
 

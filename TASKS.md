@@ -14,7 +14,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 
 ## Phase 1 — World Generation Core
 
-- [ ] World parameters model: seed, size, elevation, water level, biome weights
+- [x] World parameters model: seed, size, elevation, water level, biome weights
 - [ ] Deterministic noise library (Perlin/Simplex/OpenSimplex) with seeded RNG
 - [ ] Heightmap generation (domain warping, mountain ridges)
 - [ ] Biome classification: forest, snowy, tundra, desert, ocean, ice

@@ -7,7 +7,7 @@ namespace UnboundRealmsSharp;
 public class UnboundRealmsGame : Game
 {
     private readonly GraphicsDeviceManager _graphics;
-    private SpriteBatch _spriteBatch;
+    private SpriteBatch? _spriteBatch;
 
     public UnboundRealmsGame()
     {
