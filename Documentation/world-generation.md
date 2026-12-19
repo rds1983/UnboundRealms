@@ -62,4 +62,36 @@ remain comparable between seeds.
 `Heightmap` (`UnboundRealmsSharp/World/Heightmap.cs`) stores the square grid and exposes
 `Width`, `Height`, `MinHeight`, `MaxHeight`, and the `this[x, y]` indexer.
 
+## Biomes
+
+`BiomeClassifier.Classify(WorldParameters, Heightmap)` produces a `BiomeMap` of the same
+dimensions with a `BiomeType` per sample: `Ocean`, `Ice`, `Snow`, `Tundra`, `Forest`, `Desert`.
+
+Climate model:
+
+- **Temperature** — latitude gradient (cold at top/bottom of the map, warm at the equator),
+  plus seeded FBm temperature noise (~2000 m wavelength), minus altitude cooling above the
+  effective water level.
+- **Moisture** — seeded FBm moisture noise (~600 m wavelength).
+- **Classification order**:
+  1. At or below the effective water level → `Ocean`, or `Ice` when temperature is below the
+     freezing threshold. Effective water level is `WaterLevel * (0.5 + 0.5 * OceanWeight)`
+     clamped to `0..1`.
+  2. `Snow` when temperature is below the snow temperature threshold or normalized altitude
+     exceeds the snow line.
+  3. `Tundra` when temperature is below the tundra threshold.
+  4. `Desert` when moisture is below the desert moisture threshold, else `Forest`.
+
+`BiomeWeights` scale thresholds so larger weights expand that biome:
+
+| Biome | Threshold |
+|---|---|
+| Ocean | effective water level multiplier `0.5 + 0.5 * weight` |
+| Ice | freezing temperature `0.15 * weight` |
+| Snow | snow temp `0.25 * weight`; snow line `1 - 0.25 * weight` |
+| Tundra | tundra temp `0.45 * weight` |
+| Desert | moisture threshold `0.35 * Desert / Forest` |
+| Forest | divides the desert threshold (higher forest weight → less desert) |
+
+
 
