@@ -19,11 +19,15 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Heightmap generation (domain warping, mountain ridges)
 - [x] Biome classification: forest, snowy, tundra, desert, ocean, ice
 - [x] River network generation flowing from highlands to sea
-- [ ] Lake basins and water-level carving
+- [x] Lake basins and water-level carving
 - [ ] Waterfall detection (steep drops along rivers)
 - [ ] Ice/sea-ice mask at cold latitudes
+- [ ] High-fantasy (Skyrim-like) name generator for regions, lakes, and rivers
+- [ ] Lake and river naming
+- [ ] Region partitioning: split the final map into contiguous regions (Skyrim hold-style)
+- [ ] Region naming
 - [ ] Chunked world data store (world partitioned into tiles)
-- [ ] Unit tests for determinism, heightmaps, biome thresholds, rivers
+- [ ] Unit tests for determinism, heightmaps, biome thresholds, rivers, lakes, regions, names
 
 ## Phase 2 — Rendering (Forward)
 
@@ -57,6 +61,8 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [ ] New World screen: input parameters (seed, size, etc.) and generate
 - [ ] HUD (position, compass, debug info)
 - [ ] World map view (overview of generated terrain)
+- [ ] Display region names on the world map
+- [ ] Display lake and river names on the world map
 - [ ] Fast travel: click map point → teleport to location
 - [ ] Loading/progress overlay during generation
 

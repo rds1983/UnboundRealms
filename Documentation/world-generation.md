@@ -114,6 +114,26 @@ and `CountRiverCells()`.
 Rivers are rendered as water later; depressions/sinks are addressed by the lake-basin pass and
 steep drops by waterfall detection.
 
+## Lakes
+
+`LakeGenerator.Generate(WorldParameters, Heightmap)` returns a `LakeResult` containing a
+`LakeMap` and a carved `Heightmap`:
+
+1. **Priority-flood** — boundary cells and water cells (height ≤ `WaterLevel`) seed a min-heap
+   flood. Each unvisited neighbor gets a fill level of `max(neighborHeight, currentFillLevel)`.
+   Cells whose fill level exceeds their original height are depressions.
+2. **Basins** — 8-connected depression cells are grouped into lakes. Basins smaller than
+   `MinLakeCells` (default 16) are discarded.
+3. **Water surfaces** — each lake gets a surface level equal to its highest fill (spill) level,
+   stored per cell; lakes can sit above the global ocean/river water level (mountain lakes).
+4. **Carving** — lake cells in the returned heightmap are lowered to at most
+   `surface - MinLakeDepth` (default 0.01 normalized), guaranteeing a minimum water depth while
+   leaving other cells unchanged. The original heightmap is not modified.
+
+`LakeMap` exposes `Width`, `Height`, `LakeCount`, `HasLake(x, y)`, `GetLakeId(x, y)`,
+`GetSurfaceLevel(x, y)`, `GetLakeSize(id)`, `GetLakeSurface(id)`, and `CountLakeCells()`.
+
+
 
 
 
