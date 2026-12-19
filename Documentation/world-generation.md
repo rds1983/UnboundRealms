@@ -193,3 +193,22 @@ Results are stored as `Region` objects on the map (`WorldMap.Regions`, `GetRegio
 pass sets `Region.Name` and `Region.Theme`; `Region.Theme` is chosen from the region's tile
 composition (Frozen for ≥50% snow/ice, Arid for ≥50% desert, Woodland for ≥35% forest, else
 Mixed).
+
+## Chunks
+
+`WorldMap` partitions itself into `WorldChunk` views on construction:
+
+- `ChunksPerRow = ceil((Width - 1) / SamplesPerChunk)`, `ChunksPerColumn` likewise for `Height`.
+- Each chunk covers `SamplesPerChunk × SamplesPerChunk` cells and up to `(SamplesPerChunk + 1)²`
+  tile samples (17×17 for a standard map), including border samples shared with neighboring
+  chunks; partial edge chunks are smaller for custom map sizes.
+- Chunks reference the same `Tile` objects as the map (no tile data duplication).
+
+`WorldMap` chunk API: `Chunks` (`IReadOnlyList<WorldChunk>`), `ChunkCount`, `ChunksPerRow`,
+`ChunksPerColumn`, `GetChunk(chunkX, chunkY)` (bounds-checked), and `GetChunkAt(x, y)` (returns
+the chunk owning a sample coordinate).
+
+`WorldChunk` API: `ChunkX`, `ChunkY`, `OriginX`/`OriginY` (sample coordinates), `Width`/`Height`
+(sample counts, including shared borders), `SampleCount`, `OriginWorldX`/`OriginWorldY`
+(meters), `WorldWidthMeters`/`WorldHeightMeters`, `World` (parent map), `this[localX, localY]`
+(bounds-checked), `Tiles` (row-major enumeration), and `ContainsSample(x, y)`.

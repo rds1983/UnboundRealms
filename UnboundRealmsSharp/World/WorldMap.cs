@@ -13,6 +13,7 @@ public sealed class WorldMap
 	];
 
 	private readonly Tile[] _tiles;
+	private readonly WorldChunk[] _chunks;
 	private readonly List<int> _lakeSizes = [];
 	private readonly List<float> _lakeSurfaces = [];
 	private readonly List<Region> _regions = [];
@@ -22,11 +23,15 @@ public sealed class WorldMap
 	public WorldParameters Parameters { get; }
 	public int Width { get; }
 	public int Height { get; }
+	public int ChunksPerRow { get; }
+	public int ChunksPerColumn { get; }
 	public float SpacingMeters { get; }
 	public float RiverThreshold { get; internal set; } = RiverNetworkGenerator.DefaultRiverThreshold;
 
 	public IReadOnlyList<Tile> Tiles => _tiles;
+	public IReadOnlyList<WorldChunk> Chunks => _chunks;
 	public IReadOnlyList<Region> Regions => _regions;
+	public int ChunkCount => _chunks.Length;
 	public IReadOnlyDictionary<int, string> LakeNames => _lakeNames;
 	public IReadOnlyDictionary<int, string> RiverNames => _riverNames;
 	public int LakeCount => _lakeSizes.Count;
@@ -57,9 +62,47 @@ public sealed class WorldMap
 		_tiles = new Tile[width * height];
 		for (var i = 0; i < _tiles.Length; i++)
 			_tiles[i] = new Tile();
+
+		ChunksPerRow = ((width - 1) + SamplesPerChunk - 1) / SamplesPerChunk;
+		ChunksPerColumn = ((height - 1) + SamplesPerChunk - 1) / SamplesPerChunk;
+		_chunks = new WorldChunk[ChunksPerRow * ChunksPerColumn];
+
+		for (var chunkY = 0; chunkY < ChunksPerColumn; chunkY++)
+		{
+			var originY = chunkY * SamplesPerChunk;
+			var chunkHeight = Math.Min(SamplesPerChunk + 1, height - originY);
+
+			for (var chunkX = 0; chunkX < ChunksPerRow; chunkX++)
+			{
+				var originX = chunkX * SamplesPerChunk;
+				var chunkWidth = Math.Min(SamplesPerChunk + 1, width - originX);
+				_chunks[chunkY * ChunksPerRow + chunkX] = new WorldChunk(
+					this, chunkX, chunkY, originX, originY, chunkWidth, chunkHeight);
+			}
+		}
 	}
 
 	public bool InBounds(int x, int y) => x >= 0 && x < Width && y >= 0 && y < Height;
+
+	public WorldChunk GetChunk(int chunkX, int chunkY)
+	{
+		if (chunkX < 0 || chunkX >= ChunksPerRow)
+			throw new ArgumentOutOfRangeException(nameof(chunkX), chunkX, "Chunk X is out of range.");
+		if (chunkY < 0 || chunkY >= ChunksPerColumn)
+			throw new ArgumentOutOfRangeException(nameof(chunkY), chunkY, "Chunk Y is out of range.");
+
+		return _chunks[chunkY * ChunksPerRow + chunkX];
+	}
+
+	public WorldChunk GetChunkAt(int x, int y)
+	{
+		if (!InBounds(x, y))
+			throw new ArgumentOutOfRangeException(nameof(x), x, $"Sample ({x}, {y}) is out of bounds.");
+
+		var chunkX = Math.Min(x / SamplesPerChunk, ChunksPerRow - 1);
+		var chunkY = Math.Min(y / SamplesPerChunk, ChunksPerColumn - 1);
+		return GetChunk(chunkX, chunkY);
+	}
 
 	public bool TryGetDownhill(int x, int y, out int neighborX, out int neighborY)
 	{
