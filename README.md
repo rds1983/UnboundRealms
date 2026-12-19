@@ -36,9 +36,9 @@ Agent workflow: [AGENTS.md](./AGENTS.md)
 
 | Project | Files | LOC | Size |
 |---------|-------|-----|------|
-| UnboundRealmsSharp | 29 | 1541 | 47.2 KB |
-| UnboundRealmsSharp.Tests | 10 | 1420 | 46.0 KB |
-| **Total** | **39** | **2961** | **93.1 KB** |
+| UnboundRealmsSharp | 31 | 1660 | 51.0 KB |
+| UnboundRealmsSharp.Tests | 11 | 1572 | 51.1 KB |
+| **Total** | **42** | **3232** | **102.1 KB** |
 
 Updated periodically as the project grows.
 

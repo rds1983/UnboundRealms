@@ -151,6 +151,21 @@ river cells:
 `WorldGenerator` runs this after river and lake generation and passes the map to
 `MapTileClassifier`, so waterfalls appear as their own tile type on the map.
 
+## Sea Ice
+
+`IceMaskGenerator.Generate(WorldParameters, Heightmap, LakeMap)` produces an `IceMap` for open
+sea (`height <= WaterLevel`) and lake cells; land cells are skipped.
+
+- **Temperature** — `latitudeTemp * 0.9 + temperatureNoise (±0.175) + floeNoise (±0.075)`
+  minus altitude cooling `0.4` for lakes (lake surface height normalized above water level).
+  `latitudeTemp` is `1 - |2 * latitude - 1|`: cold at the top/bottom poles, warm at the equator.
+- **Freezing** — a water/lake cell is frozen when temperature is below
+  `clamp(0.15 * IceWeight, 0, 1)`. `IceWeight <= 0` disables ice entirely.
+- `IceMap` exposes `Width`, `Height`, `HasIce(x, y)`, and `CountIceCells()`.
+
+`WorldGenerator` passes the mask to `MapTileClassifier`, which uses it as the authoritative
+freezing source for lakes and sea (replacing the biome-based fallback when no mask is given).
+
 
 
 

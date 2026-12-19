@@ -12,7 +12,8 @@ public sealed class MapTileClassifier
 		BiomeMap biomes,
 		RiverMap rivers,
 		LakeMap lakes,
-		WaterfallMap? waterfalls = null)
+		WaterfallMap? waterfalls = null,
+		IceMap? iceMask = null)
 	{
 		if (parameters is null)
 			throw new ArgumentNullException(nameof(parameters));
@@ -38,6 +39,8 @@ public sealed class MapTileClassifier
 			throw new ArgumentException("Lake map dimensions must match the heightmap.", nameof(lakes));
 		if (waterfalls is not null && (waterfalls.Width != width || waterfalls.Height != height))
 			throw new ArgumentException("Waterfall map dimensions must match the heightmap.", nameof(waterfalls));
+		if (iceMask is not null && (iceMask.Width != width || iceMask.Height != height))
+			throw new ArgumentException("Ice mask dimensions must match the heightmap.", nameof(iceMask));
 
 		var waterLevel = parameters.WaterLevel;
 		var landRange = MathF.Max(1f - waterLevel, 0.0001f);
@@ -53,7 +56,10 @@ public sealed class MapTileClassifier
 
 				if (lakes.HasLake(x, y))
 				{
-					tile = biome == BiomeType.Snow ? MapTileType.Ice : MapTileType.Lake;
+					var isFrozen = iceMask is not null
+						? iceMask.HasIce(x, y)
+						: biome == BiomeType.Snow;
+					tile = isFrozen ? MapTileType.Ice : MapTileType.Lake;
 				}
 				else if (rivers.HasRiver(x, y))
 				{
@@ -63,7 +69,10 @@ public sealed class MapTileClassifier
 				}
 				else if (surfaceHeight <= waterLevel)
 				{
-					if (biome == BiomeType.Ice)
+					var isFrozen = iceMask is not null
+						? iceMask.HasIce(x, y)
+						: biome == BiomeType.Ice;
+					if (isFrozen)
 						tile = MapTileType.Ice;
 					else if (surfaceHeight < waterLevel - DeepWaterDepth)
 						tile = MapTileType.DeepWater;

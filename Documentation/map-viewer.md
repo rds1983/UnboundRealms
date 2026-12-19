@@ -13,16 +13,18 @@ runs the generation pipeline and returns a `GeneratedWorld`:
 3. `RiverNetworkGenerator` -> `RiverMap` (D8 flow accumulation + river cells).
 4. `LakeGenerator` -> `LakeResult` (priority-flood lakes + carved `Heightmap`).
 5. `WaterfallGenerator` -> `WaterfallMap` (river cells with steep downhill slopes).
-6. `MapTileClassifier` -> `MapTileMap` (visual tile classification for the map viewer).
+6. `IceMaskGenerator` -> `IceMap` (frozen sea and lake cells at cold latitudes).
+7. `MapTileClassifier` -> `MapTileMap` (visual tile classification for the map viewer).
 
 ## Map Tile Classification
 
 `MapTileClassifier` maps each sample to a `MapTileType`, checked in this order:
 
-1. **Lake** — lake cell; **Ice** instead when its biome is `Snow`.
+1. **Lake** — lake cell; **Ice** instead when frozen by the ice mask (or `Snow` biome when no
+   ice mask is supplied).
 2. **River** — river cell; **Waterfall** when a waterfall map is supplied and marks it.
 3. **Water** — height <= `WaterLevel`:
-   - **Ice** when biome is `Ice`;
+   - **Ice** when frozen by the ice mask (or `Ice` biome when no mask is supplied);
    - **DeepWater** when height < `WaterLevel - 0.12`;
    - otherwise **Water**.
 4. **Land**:

@@ -21,7 +21,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] River network generation flowing from highlands to sea
 - [x] Lake basins and water-level carving
 - [x] Waterfall detection (steep drops along rivers)
-- [ ] Ice/sea-ice mask at cold latitudes
+- [x] Ice/sea-ice mask at cold latitudes
 - [ ] High-fantasy (Skyrim-like) name generator for regions, lakes, and rivers
 - [ ] Lake and river naming
 - [ ] Region partitioning: split the final map into contiguous regions (Skyrim hold-style)

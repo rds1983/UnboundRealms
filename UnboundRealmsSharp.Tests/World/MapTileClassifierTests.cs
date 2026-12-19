@@ -134,6 +134,25 @@ public class MapTileClassifierTests
 	}
 
 	[Fact]
+	public void IceMask_OverridesWaterAndLakeFreezing()
+	{
+		var heightmap = MakeHeightmap(2, 2, 0.3f, 0.5f, 0.5f, 0.3f);
+		var biomes = MakeBiomes(2, 2,
+			BiomeType.Ocean, BiomeType.Forest,
+			BiomeType.Forest, BiomeType.Ocean);
+		var rivers = MakeRivers(2, 2, false, false, false, false);
+		var lakes = MakeLakes(2, 2, -1, -1, 0, -1);
+		var ice = new IceMap(2, 2, [false, true, true, false]);
+
+		var map = new MapTileClassifier().Classify(Parameters, heightmap, biomes, rivers, lakes, null, ice);
+
+		Assert.Equal(MapTileType.Water, map[0, 0]);
+		Assert.Equal(MapTileType.Forest, map[1, 0]);
+		Assert.Equal(MapTileType.Ice, map[0, 1]);
+		Assert.Equal(MapTileType.Water, map[1, 1]);
+	}
+
+	[Fact]
 	public void Classify_ValidatesInput()
 	{
 		var heightmap = MakeHeightmap(2, 2, 0.5f, 0.5f, 0.5f, 0.5f);
@@ -150,6 +169,7 @@ public class MapTileClassifierTests
 
 		var smallBiomes = MakeBiomes(1, 1, BiomeType.Forest);
 		Assert.Throws<ArgumentException>(() => classifier.Classify(Parameters, heightmap, smallBiomes, rivers, lakes));
+		Assert.Throws<ArgumentException>(() => classifier.Classify(Parameters, heightmap, biomes, rivers, lakes, null, new IceMap(1, 1, [false])));
 	}
 
 	[Fact]
@@ -176,6 +196,7 @@ public class MapTileClassifierTests
 		Assert.Equal(world.Heightmap.Width, world.Rivers.Width);
 		Assert.Equal(world.Heightmap.Width, world.Lakes.Width);
 		Assert.Equal(world.Heightmap.Width, world.Waterfalls.Width);
+		Assert.Equal(world.Heightmap.Width, world.Ice.Width);
 		Assert.Equal(parameters, world.Parameters);
 
 		var waterTiles = world.MapTiles.Count(MapTileType.DeepWater)
