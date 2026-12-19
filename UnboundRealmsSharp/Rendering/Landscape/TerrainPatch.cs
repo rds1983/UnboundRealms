@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using UnboundRealmsSharp.World;
 
-namespace UnboundRealmsSharp.Rendering;
+namespace UnboundRealmsSharp.Rendering.Landscape;
 
 /// <summary>
 /// One square patch of the terrain. Patches tile the heightfield on shared sample indices,

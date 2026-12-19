@@ -2,6 +2,7 @@ using UnboundRealmsSharp;
 
 var startTerrain = HasArgument(args, "--terrain");
 DebugSettings.DrawBoundingSphere = HasArgument(args, "--draw-bounding-spheres");
+DebugSettings.Wireframe = HasArgument(args, "--wireframe");
 
 using var game = new UnboundRealmsGame(startTerrain);
 game.Run();

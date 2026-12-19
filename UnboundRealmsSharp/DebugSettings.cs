@@ -8,4 +8,8 @@ public static class DebugSettings
 	// When true, Renderer draws a wireframe bounding sphere after each mesh it renders.
 	// Enabled by the --draw-bounding-spheres command-line argument or the debug overlay checkbox.
 	public static bool DrawBoundingSphere { get; set; }
+
+	// When true, Renderer uses wireframe fill mode (RasterizerState.FillMode.WireFrame) for meshes.
+	// Enabled by the --wireframe command-line argument or the debug overlay checkbox.
+	public static bool Wireframe { get; set; }
 }

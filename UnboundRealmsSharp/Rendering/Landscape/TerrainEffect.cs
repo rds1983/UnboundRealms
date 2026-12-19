@@ -2,7 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using UnboundRealmsSharp.World;
 
-namespace UnboundRealmsSharp.Rendering;
+namespace UnboundRealmsSharp.Rendering.Landscape;
 
 public sealed class TerrainEffect : BaseEffect
 {

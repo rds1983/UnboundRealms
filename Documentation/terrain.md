@@ -1,6 +1,6 @@
 # Terrain
 
-`Rendering/Terrain.cs`, `TerrainPatch.cs`, and `Scene.cs` implement the terrain geometry model. The patch/LOD/skirt design is adapted from GPlayEngine's `Terrain` /
+`Rendering/Landscape/Terrain.cs`, `TerrainPatch.cs`, and `Rendering/Scene.cs` implement the terrain geometry model. The patch/LOD/skirt design is adapted from GPlayEngine's `Terrain` /
 `TerrainPatch` / `HeightField` implementation (Apache-2.0; see `Licenses/libraries.md`) to our
 `WorldMap`, MonoGame renderer, and shader. The main change from the original is that meshes are
 indexed **triangle lists** instead of degenerate-stitched triangle strips. `TerrainPatch` owns
@@ -141,7 +141,7 @@ Effect parameters: `cViewProjection`, `cSunDirection`, `cSunColor`, `cAmbientCol
 
 ## Splat Map and Material Mapping
 
-`TerrainSplatMapBuilder` (`Rendering/TerrainSplatMapBuilder.cs`) generates an RGBA splat map
+`TerrainSplatMapBuilder` (`Rendering/Landscape/TerrainSplatMapBuilder.cs`) generates an RGBA splat map
 from `Tile.MapTile`: `R` = grass, `G` = rock, `B` = snow, `A` = sand.
 
 | Map tile | Grass | Rock | Snow | Sand |
@@ -161,7 +161,7 @@ external source). `TextureAssetLoader` decodes them with StbImageSharp.
 
 ## Scene and View Switching
 
-`TerrainEffect` (`Rendering/TerrainEffect.cs`, a `BaseEffect`) inherits the compiled `Terrain`
+`TerrainEffect` (`Rendering/Landscape/TerrainEffect.cs`, a `BaseEffect`) inherits the compiled `Terrain`
 effect, owns the splat texture and the four material textures, and updates all terrain shader
 parameters on demand in `OnApply` (with `cViewProjection` updated when its matrices change);
 `CompiledEffectLoader` loads `Effects/MonoGameOGL/bin/Terrain.efb`.

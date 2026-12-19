@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using UnboundRealmsSharp.World;
 
-namespace UnboundRealmsSharp.Rendering;
+namespace UnboundRealmsSharp.Rendering.Landscape;
 
 public static class TerrainSplatMapBuilder
 {

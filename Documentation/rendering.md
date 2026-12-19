@@ -38,8 +38,12 @@ Responsibilities:
 `Renderer` stores no effects itself (the debug `BasicEffect` is created lazily only for
 bounding-sphere drawing).
 
-`DebugSettings` (`UnboundRealmsSharp/DebugSettings.cs`) holds global debug-drawing switches
-(currently `DrawBoundingSphere`).
+`DebugSettings` (`UnboundRealmsSharp/DebugSettings.cs`) holds global debug-drawing switches:
+
+- `DrawBoundingSphere` — draw a wireframe bounding sphere after each mesh (checkbox
+  "Draw Bounding Spheres" / `--draw-bounding-spheres`).
+- `Wireframe` — `BeginFrame` installs a `CullCounterClockwise` rasterizer state with
+  `FillMode.WireFrame`, drawing meshes as wireframes (checkbox "Wireframe" / `--wireframe`).
 
 ## Effects
 
@@ -50,7 +54,7 @@ provides the required matrix properties (`World`, `View`, `Projection`, plus com
 the abstract `UpdateMatrixParameters()` only if they changed. Derived effects can override
 `OnApply` to update their own shader parameters on demand, just like stock MonoGame effects.
 
-`TerrainEffect : BaseEffect` (`Rendering/TerrainEffect.cs`) loads the `Terrain` effect bytes via
+`TerrainEffect : BaseEffect` (`Rendering/Landscape/TerrainEffect.cs`) loads the `Terrain` effect bytes via
 `CompiledEffectLoader.LoadBytes("Terrain")` (`Effects/MonoGameOGL/bin/Terrain.efb`). It owns the
 world splat texture and the four material textures, exposes `SunDirection`, `SunColor`,
 `AmbientColor`, and `DetailTiling` properties with dirty tracking, pushes `cViewProjection` in
@@ -100,10 +104,11 @@ after `Renderer.EndFrame()` so the frame's counters are final. It displays:
 - FPS (computed over a half-second window), elapsed game time
 - Camera position, yaw and pitch (degrees), and camera mode
 - `Renderer.DrawCalls` and `Renderer.Triangles`, formatted with thousands separators
+- A "Wireframe" checkbox that toggles `DebugSettings.Wireframe`; when enabled, `Renderer`
+  draws meshes with `FillMode.WireFrame`. Enabled at startup with `--wireframe`.
 - A "Draw Bounding Spheres" checkbox that toggles `DebugSettings.DrawBoundingSphere` (via the
   checkbox's `IsCheckedChanged` event); when enabled, `Renderer` draws a wireframe bounding
-  sphere after each mesh it renders. The same switch can be enabled at startup with
-  `--draw-bounding-spheres`.
+  sphere after each mesh it renders. Enabled at startup with `--draw-bounding-spheres`.
 
 The layout is authored in `UnboundRealmsSharp/Ui/DebugOverlay.xmmp` and exported with
 `myra-export DebugOverlay.xmmp` (run from `UnboundRealmsSharp/Ui`). The exporter writes

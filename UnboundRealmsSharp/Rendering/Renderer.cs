@@ -6,6 +6,13 @@ namespace UnboundRealmsSharp.Rendering;
 
 public sealed class Renderer : IDisposable
 {
+	private static readonly RasterizerState WireframeRasterizerState = new()
+	{
+		CullMode = CullMode.CullCounterClockwiseFace,
+		FillMode = FillMode.WireFrame,
+		MultiSampleAntiAlias = true
+	};
+
 	private readonly BoundingFrustum _frustum = new(Matrix.Identity);
 	private BasicEffect? _boundingSphereEffect;
 	private DrModelMeshPart? _boundingSphereMesh;
@@ -47,7 +54,9 @@ public sealed class Renderer : IDisposable
 
 		device.BlendState = BlendState.Opaque;
 		device.DepthStencilState = DepthStencilState.Default;
-		device.RasterizerState = RasterizerState.CullCounterClockwise;
+		device.RasterizerState = DebugSettings.Wireframe
+			? WireframeRasterizerState
+			: RasterizerState.CullCounterClockwise;
 		device.SamplerStates[0] = SamplerState.LinearWrap;
 		device.ScissorRectangle = device.Viewport.Bounds;
 	}
