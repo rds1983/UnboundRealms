@@ -20,3 +20,21 @@ Each chunk is `WorldParameters.ChunkSizeMeters` (64 m) on a side, so `WorldSizeM
 
 `WorldParameters.Validate()` throws `ArgumentOutOfRangeException` / `ArgumentException` on
 invalid values.
+
+## Noise and Randomness
+
+Noise is provided by the MIT-licensed [FastNoiseLite](https://github.com/Auburn/FastNoiseLite)
+library (NuGet package `Udun.FastNoiseLite` 1.0.1, a mirror of the official C# source).
+
+`ProceduralNoise` (`UnboundRealmsSharp/World/ProceduralNoise.cs`) is a thin seeded wrapper:
+
+- Algorithms: `OpenSimplex2`, `OpenSimplex2S`, `Perlin`, `ValueCubic`, `Value` (via `NoiseAlgorithm`).
+- `Get2D(x, y)` / `Get3D(x, y, z)` return values in `-1..1`; `GetNormalized2D/3D` return `0..1`.
+- `EnableFbm`, `EnableRidged`, `EnablePingPong` configure fractal octaves/lacunarity/gain;
+  `DisableFractal` turns fractals off.
+- `Frequency` is configurable and validated.
+
+`WorldRandom` (`UnboundRealmsSharp/World/WorldRandom.cs`) wraps `System.Random` for seeded,
+reproducible gameplay randomness: `NextInt(min, max)`, `NextFloat()` (`0..1`), `NextBool()`,
+`NextSeed()`, and `Range(min, max)`. Same seed yields the same sequence.
+

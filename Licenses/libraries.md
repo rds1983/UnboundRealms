@@ -11,6 +11,7 @@ All must be compatible with this project's MIT license (`LICENSE` at repo root).
 | DigitalRiseModel.MonoGame | 0.8.0 | MIT | https://github.com/rds1983/DigitalRiseModel/blob/master/LICENSE |
 | Myra | 1.6.8 | MIT | https://licenses.nuget.org/MIT |
 | efscriptgen (dotnet tool) | 0.7.6 | MIT | https://licenses.nuget.org/MIT |
+| Udun.FastNoiseLite | 1.0.1 | MIT | https://licenses.nuget.org/MIT |
 
 ## Transitive Dependencies
 
