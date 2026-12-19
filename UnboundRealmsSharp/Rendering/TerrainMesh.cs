@@ -18,7 +18,7 @@ public sealed class TerrainMesh
 	public int TriangleCount => Indices.Length / 3;
 
 	public VertexPositionNormalTexture[] Vertices { get; }
-	public ushort[] Indices { get; }
+	public int[] Indices { get; }
 
 	public TerrainMesh(
 		WorldChunk chunk,
@@ -27,7 +27,7 @@ public sealed class TerrainMesh
 		int[] sampleOffsetsX,
 		int[] sampleOffsetsY,
 		VertexPositionNormalTexture[] vertices,
-		ushort[] indices)
+		int[] indices)
 	{
 		if (chunk is null)
 			throw new ArgumentNullException(nameof(chunk));

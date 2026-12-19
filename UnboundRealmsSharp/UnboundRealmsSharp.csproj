@@ -32,6 +32,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets/**/*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Effects/MonoGameOGL/bin/*.efb" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="UnboundRealmsSharp.Tests" />

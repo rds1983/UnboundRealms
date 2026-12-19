@@ -39,10 +39,17 @@ XNAssets / DigitalRiseModel.
 
 ```bash
 dotnet tool restore                # restore efscriptgen local tool
+dotnet efscriptgen UnboundRealmsSharp/Effects
+UnboundRealmsSharp\Effects\MonoGameOGL\compile_Terrain.bat
 dotnet build UnboundRealmsSharp.slnx
 dotnet test UnboundRealmsSharp.Tests/UnboundRealmsSharp.Tests.csproj
 dotnet run --project UnboundRealmsSharp
+dotnet run --project UnboundRealmsSharp -- --terrain
 ```
+
+`mgfxc` (MonoGame effect compiler, installed locally as `dotnet-mgfxc`) must be on `PATH` to
+compile effects. Compiled `.efb` files go to `Effects/MonoGameOGL/bin/` and are copied to the
+build output by the project file.
 
 Run `dotnet efscriptgen --help` for shader generator options.
 

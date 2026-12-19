@@ -128,11 +128,11 @@ public class TerrainMeshGeneratorTests
 		var mesh = new TerrainMeshGenerator().Generate(map, map.GetChunk(0, 0), TerrainLod.L0);
 
 		Assert.Equal(0, mesh.Indices[0]);
-		Assert.Equal(17, mesh.Indices[1]);
+		Assert.Equal(1, mesh.Indices[1]);
 		Assert.Equal(18, mesh.Indices[2]);
 		Assert.Equal(0, mesh.Indices[3]);
 		Assert.Equal(18, mesh.Indices[4]);
-		Assert.Equal(1, mesh.Indices[5]);
+		Assert.Equal(17, mesh.Indices[5]);
 
 		foreach (var index in mesh.Indices)
 			Assert.InRange(index, 0, mesh.VertexCount - 1);
@@ -144,7 +144,7 @@ public class TerrainMeshGeneratorTests
 			var v2 = mesh.Vertices[mesh.Indices[i + 2]].Position;
 			var cross = Vector3.Cross(v1 - v0, v2 - v0);
 
-			Assert.True(cross.Y > 0f, $"Triangle {i / 3} does not face upward.");
+			Assert.True(cross.Y < 0f, $"Triangle {i / 3} does not have front-face winding for MonoGame.");
 		}
 	}
 
@@ -225,7 +225,7 @@ public class TerrainMeshGeneratorTests
 		var chunk = map.GetChunk(0, 0);
 		var offsets = new[] { 0, 1 };
 		var vertices = new VertexPositionNormalTexture[4];
-		var indices = new ushort[] { 0, 1, 2 };
+		var indices = new[] { 0, 1, 2 };
 
 		Assert.Throws<ArgumentNullException>(() =>
 			new TerrainMesh(null!, TerrainLod.L0, 1, offsets, offsets, vertices, indices));
@@ -236,8 +236,8 @@ public class TerrainMeshGeneratorTests
 		Assert.Throws<ArgumentException>(() =>
 			new TerrainMesh(chunk, TerrainLod.L0, 1, offsets, offsets, new VertexPositionNormalTexture[3], indices));
 		Assert.Throws<ArgumentException>(() =>
-			new TerrainMesh(chunk, TerrainLod.L0, 1, offsets, offsets, vertices, new ushort[] { 0, 1 }));
+			new TerrainMesh(chunk, TerrainLod.L0, 1, offsets, offsets, vertices, new[] { 0, 1 }));
 		Assert.Throws<ArgumentException>(() =>
-			new TerrainMesh(chunk, TerrainLod.L0, 1, offsets, offsets, vertices, new ushort[] { 0, 1, 4 }));
+			new TerrainMesh(chunk, TerrainLod.L0, 1, offsets, offsets, vertices, new[] { 0, 1, 4 }));
 	}
 }

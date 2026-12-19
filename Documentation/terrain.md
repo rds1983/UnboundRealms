@@ -30,9 +30,9 @@ by the step (`SampleOffsetsX` / `SampleOffsetsY` record the offsets).
 - Normals are computed from the heightfield gradient using neighboring map samples (clamped /
   one-sided at map borders):
   `normal = normalize(-dH/dx, 1, -dH/dz)` where derivatives are in world meters/meter.
-- Indexing is row-major (`row * Columns + col`) with `ushort` indices. Each quad emits two
-  triangles with upward right-handed winding:
-  `(topLeft, bottomLeft, bottomRight)` and `(topLeft, bottomRight, topRight)`.
+- Indexing is row-major (`row * Columns + col`) with `int` indices. Each quad emits two
+  triangles in front-face winding order for MonoGame's default rasterizer:
+  `(topLeft, topRight, bottomRight)` and `(topLeft, bottomRight, bottomLeft)`.
 
 ## API
 
@@ -47,4 +47,76 @@ LOD selection:
   chunk's XZ bounds.
 
 Chunks at different LOD levels form independent grids; LOD seam stitching and GPU buffers are
-later work. The 3D terrain shader/renderer consumes `TerrainMesh` next.
+later work.
+
+## Terrain Shader
+
+`UnboundRealmsSharp/Effects/Terrain.fx` is compiled for MonoGame OpenGL with `efscriptgen` +
+`mgfxc`:
+
+```bash
+dotnet efscriptgen UnboundRealmsSharp/Effects
+UnboundRealmsSharp\Effects\MonoGameOGL\compile_Terrain.bat
+```
+
+This produces `Effects/MonoGameOGL/bin/Terrain.efb`, copied to the build output by the csproj.
+Generated `Effects/MonoGameOGL/`, `Effects/MonoGameDX11/`, and `Effects/FNA/` folders are
+git-ignored.
+
+Shader pipeline (forward rendering):
+
+- **Vertex shader** transforms world-space positions with `cViewProjection` and passes world
+  position, world normal, and texture coordinates.
+- **Pixel shader** samples `SplatMap` at world XZ (`splatUV = WorldPos.xz * cSplatParams.xy +
+  cSplatParams.zw`) and the four detail textures at `TexCoord * cDetailTiling`.
+- **Height-blended splat weights**: each splat channel is scaled by its material texture's alpha
+  height channel (`0.75 + 0.5 * alpha`) and normalized, blending grass, rock, snow, and sand in
+  the transition zones.
+- **Lighting**: `ambient + sunColor * saturate(dot(normal, normalize(cSunDirection)))`.
+
+Effect parameters: `cViewProjection`, `cSunDirection`, `cSunColor`, `cAmbientColor`,
+`cSplatParams`, `cDetailTiling`, `SplatMap`, `GrassMap`, `RockMap`, `SnowMap`, `SandMap`.
+
+## Splat Map and Material Mapping
+
+`TerrainSplatMapBuilder` (`Rendering/TerrainSplatMapBuilder.cs`) generates an RGBA splat map
+from `Tile.MapTile`: `R` = grass, `G` = rock, `B` = snow, `A` = sand.
+
+| Map tile | Grass | Rock | Snow | Sand |
+|---|---|---|---|---|
+| Forest, Grassland | 1 | 0 | 0 | 0 |
+| Hill | 0.5 | 0.5 | 0 | 0 |
+| Mountain | 0 | 1 | 0 | 0 |
+| Snow, Ice | 0 | 0 | 1 | 0 |
+| Tundra | 0.6 | 0 | 0 | 0.4 |
+| Desert | 0 | 0 | 0 | 1 |
+| DeepWater, Water, Lake, River, Waterfall | 0 | 0 | 0 | 1 |
+
+Material textures live in `UnboundRealmsSharp/Assets/Textures/`: `terrain_grass.png`,
+`terrain_rock.png`, `terrain_snow.png`, `terrain_sand.png` (128×128 RGBA, RGB color + alpha
+height). They are agent-generated periodic procedural patterns (sine/cosine FBM layers; no
+external source). `TextureAssetLoader` decodes them with StbImageSharp.
+
+## Terrain Renderer and View Switching
+
+`TerrainEffect` (`Rendering/TerrainEffect.cs`, a `BaseEffect`) inherits the compiled `Terrain`
+effect, owns the splat texture and the four material textures, and updates all terrain shader
+parameters on demand in `OnApply` (with `cViewProjection` updated when its matrices change);
+`CompiledEffectLoader` loads `Effects/MonoGameOGL/bin/Terrain.efb`.
+
+`TerrainRenderer` (`Rendering/TerrainRenderer.cs`) is a high-level scene renderer: it owns the
+`TerrainEffect` and converts each `TerrainMesh` into a GPU `DrModelMeshPart` (vertex/index
+buffers + bounding sphere, cached directly per chunk+LOD), selects LODs from the camera
+(`TerrainMeshGenerator.SelectLod(chunk, camera.ViewPosition)`), and draws parts through
+`Renderer.DrawMeshPart(part, Matrix.Identity, _effect)` (frustum culling, device state, matrix
+upload, effect application, and statistics live in `Renderer`; see [rendering.md](rendering.md)).
+Sun direction/color, ambient light, and detail tiling are properties on `TerrainEffect` with
+the previous values as defaults.
+
+`UnboundRealmsGame` starts in the 2D map view; `Tab` toggles between the map and 3D terrain
+views. Passing `--terrain` on the command line starts directly in the 3D terrain view (used for
+screenshots/verification). Camera controls: `WASD`, `E`/`Space` and `Q`/`Ctrl` (free-fly),
+`Shift` (fast), right mouse (look), `F1` (cycle camera mode).
+
+![Terrain rendering](Images/terrain-view.png)
+

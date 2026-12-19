@@ -4,6 +4,8 @@ Procedurally generated Skyrim-like worlds: forests, lakes, rivers, waterfalls, m
 
 ![World map viewer](Documentation/Images/map-viewer.png)
 
+![Terrain rendering](Documentation/Images/terrain-view.png)
+
 ## Stack
 
 - C# / MonoGame
@@ -36,10 +38,10 @@ Agent workflow: [AGENTS.md](./AGENTS.md)
 
 | Project | Files | LOC | Size |
 |---------|-------|-----|------|
-| UnboundRealmsSharp | 39 | 2906 | 82.7 KB |
-| UnboundRealmsSharp.Tests | 22 | 3464 | 105.0 KB |
-| **Total** | **61** | **6370** | **187.6 KB** |
+| UnboundRealmsSharp | 43 | 3463 | 95.5 KB |
+| UnboundRealmsSharp.Tests | 22 | 3519 | 107.0 KB |
+| **Total** | **65** | **6982** | **202.4 KB** |
 
-Updated periodically as the project grows.
+Updated periodically as the project grows. Metrics cover C# source files only.
 
 Screenshots are captured periodically as the project progresses.

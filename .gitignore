@@ -487,3 +487,7 @@ $RECYCLE.BIN/
 *.swp
 
 .commandcode/
+
+UnboundRealmsSharp/Effects/MonoGameOGL/
+UnboundRealmsSharp/Effects/MonoGameDX11/
+UnboundRealmsSharp/Effects/FNA/

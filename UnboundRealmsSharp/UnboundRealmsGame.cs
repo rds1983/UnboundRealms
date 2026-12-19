@@ -22,9 +22,13 @@ public class UnboundRealmsGame : Game
 	private Desktop? _desktop;
 	private Texture2D? _mapTexture;
 	private WorldMap? _world;
+	private Renderer? _renderer;
+	private TerrainRenderer? _terrainRenderer;
+	private bool _terrainView;
 
-	public UnboundRealmsGame()
+	public UnboundRealmsGame(bool startTerrain = false)
 	{
+		_terrainView = startTerrain;
 		_graphics = new GraphicsDeviceManager(this)
 		{
 			PreferredBackBufferWidth = 1900,
@@ -46,11 +50,16 @@ public class UnboundRealmsGame : Game
 		_mapTexture = WorldMapTextureBuilder.Build(GraphicsDevice, _world);
 
 		_cameraController = new CameraController(_camera);
+		var worldSize = _world.Parameters.WorldSizeMeters;
 		_camera.Position = new Vector3(
-			_world.Parameters.WorldSizeMeters * 0.5f,
-			_world.Parameters.Elevation * 0.5f,
-			_world.Parameters.WorldSizeMeters * 0.5f);
+			worldSize * 0.5f,
+			_world.Parameters.Elevation + 90f,
+			worldSize * 0.5f + 140f);
+		_camera.Pitch = -0.35f;
 		_camera.SetAspectRatio(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
+
+		_renderer = new Renderer(GraphicsDevice);
+		_terrainRenderer = new TerrainRenderer(_renderer, _world);
 
 		var root = new Panel();
 		root.Widgets.Add(new WorldMapWidget(_mapTexture, _world));
@@ -64,6 +73,9 @@ public class UnboundRealmsGame : Game
 		var keyboard = Keyboard.GetState();
 		if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed || keyboard.IsKeyDown(Keys.Escape))
 			Exit();
+
+		if (keyboard.IsKeyDown(Keys.Tab) && _previousKeyboard.IsKeyUp(Keys.Tab))
+			_terrainView = !_terrainView;
 
 		UpdateCamera(gameTime, keyboard);
 		_previousKeyboard = keyboard;
@@ -101,8 +113,19 @@ public class UnboundRealmsGame : Game
 
 	protected override void Draw(GameTime gameTime)
 	{
-		GraphicsDevice.Clear(new Color(14, 16, 22));
-		_desktop?.Render();
+		if (_terrainView)
+		{
+			_renderer!.BeginFrame(_camera);
+			_renderer.Clear(new Color(135, 180, 230));
+			_terrainRenderer?.Draw(_camera);
+			_renderer.EndFrame();
+		}
+		else
+		{
+			GraphicsDevice.Clear(new Color(14, 16, 22));
+			_desktop?.Render();
+		}
+
 		base.Draw(gameTime);
 	}
 
@@ -110,6 +133,7 @@ public class UnboundRealmsGame : Game
 	{
 		if (disposing)
 		{
+			_terrainRenderer?.Dispose();
 			_desktop?.Dispose();
 			_mapTexture?.Dispose();
 		}

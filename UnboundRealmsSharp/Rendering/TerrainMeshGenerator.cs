@@ -67,24 +67,24 @@ public sealed class TerrainMeshGenerator
 			}
 		}
 
-		var indices = new ushort[(columns - 1) * (rows - 1) * 6];
+		var indices = new int[(columns - 1) * (rows - 1) * 6];
 		var index = 0;
 
 		for (var row = 0; row < rows - 1; row++)
 		{
 			for (var col = 0; col < columns - 1; col++)
 			{
-				var topLeft = (ushort)(row * columns + col);
-				var topRight = (ushort)(topLeft + 1);
-				var bottomLeft = (ushort)((row + 1) * columns + col);
-				var bottomRight = (ushort)(bottomLeft + 1);
+				var topLeft = row * columns + col;
+				var topRight = topLeft + 1;
+				var bottomLeft = (row + 1) * columns + col;
+				var bottomRight = bottomLeft + 1;
 
 				indices[index++] = topLeft;
-				indices[index++] = bottomLeft;
+				indices[index++] = topRight;
 				indices[index++] = bottomRight;
 				indices[index++] = topLeft;
 				indices[index++] = bottomRight;
-				indices[index++] = topRight;
+				indices[index++] = bottomLeft;
 			}
 		}
 
