@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "efscriptgen": {
+      "version": "0.7.6",
+      "commands": [
+        "efscriptgen"
+      ],
+      "rollForward": false
+    }
+  }
+}

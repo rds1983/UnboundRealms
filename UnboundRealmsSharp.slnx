@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="UnboundRealmsSharp.Tests/UnboundRealmsSharp.Tests.csproj" />
+  <Project Path="UnboundRealmsSharp/UnboundRealmsSharp.csproj" />
+</Solution>

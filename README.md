@@ -25,6 +25,7 @@ Documentation/          Docs in markdown
 UnboundRealmsSharp/     Game code + csproj, Assets/ (non-shader assets by type), Effects/ (shaders)
 UnboundRealmsSharp.Tests/ xunit tests
 UnboundRealmsSharp.slnx Solution
+Licenses/               License tracking for libraries and assets
 README.md / TASKS.md / AGENTS.md
 ```
 
@@ -32,9 +33,9 @@ README.md / TASKS.md / AGENTS.md
 
 | Project | Files | LOC | Size |
 |---------|-------|-----|------|
-| UnboundRealmsSharp | 0 | 0 | 0 B |
-| UnboundRealmsSharp.Tests | 0 | 0 | 0 B |
-| **Total** | **0** | **0** | **0 B** |
+| UnboundRealmsSharp | 5 | 91 | 4.2 KB |
+| UnboundRealmsSharp.Tests | 2 | 34 | 0.9 KB |
+| **Total** | **7** | **125** | **5.0 KB** |
 
 Updated periodically as the project grows.
 

@@ -1,0 +1,43 @@
+# Libraries and Licenses
+
+All third-party libraries used by Unbound Realms, with their licenses.
+All must be compatible with this project's MIT license (`LICENSE` at repo root).
+
+## Direct Dependencies
+
+| Library | Version | License | License URL |
+|---|---|---|---|
+| MonoGame.Framework.DesktopGL | 3.8.6.1 | MS-PL | https://licenses.nuget.org/MS-PL |
+| DigitalRiseModel.MonoGame | 0.8.0 | MIT | https://github.com/rds1983/DigitalRiseModel/blob/master/LICENSE |
+| Myra | 1.6.8 | MIT | https://licenses.nuget.org/MIT |
+| efscriptgen (dotnet tool) | 0.7.6 | MIT | https://licenses.nuget.org/MIT |
+
+## Transitive Dependencies
+
+| Library | Version | License | License URL |
+|---|---|---|---|
+| XNAssets.MonoGame | 0.8.9 | MIT | https://licenses.nuget.org/MIT |
+| XNAssets.FontStashSharp.MonoGame | 0.8.9 | MIT | https://licenses.nuget.org/MIT |
+| AssetManagementBase | 0.7.3 | MIT | https://licenses.nuget.org/MIT |
+| FontStashSharp.Base | 1.2.9 | Zlib | https://licenses.nuget.org/Zlib |
+| FontStashSharp.MonoGame | 1.6.2 | Zlib | https://licenses.nuget.org/Zlib |
+| FontStashSharp.Rasterizers.StbTrueTypeSharp | 1.2.9 | Zlib | https://licenses.nuget.org/Zlib |
+| Cyotek.Drawing.BitmapFont | 2.0.4 | MIT | https://licenses.nuget.org/MIT |
+| glTF2Loader | 2.0.0 | BSD-2-Clause | https://licenses.nuget.org/BSD-2-Clause |
+| MonoGame.Library.OpenAL | 1.24.3.4 | BSD-3-Clause (portions) | https://aka.ms/deprecateLicenseUrl |
+| MonoGame.Library.SDL | 2.32.10.2 | Zlib | https://aka.ms/deprecateLicenseUrl |
+| NVorbis | 0.10.4 | MIT | https://aka.ms/deprecateLicenseUrl |
+| StbImageSharp | 2.30.16 | Unlicense OR MIT | https://licenses.nuget.org/Unlicense%20OR%20MIT |
+| StbTrueTypeSharp | 1.26.13 | Unlicense OR MIT | https://licenses.nuget.org/Unlicense%20OR%20MIT |
+| System.Memory | 4.5.3 | MIT | https://github.com/dotnet/corefx/blob/master/LICENSE.TXT |
+| System.Text.Json | 9.0.5 | MIT | https://licenses.nuget.org/MIT |
+| System.ValueTuple | 4.5.0 | MIT | https://github.com/dotnet/corefx/blob/master/LICENSE.TXT |
+
+## Test Dependencies
+
+| Library | Version | License |
+|---|---|---|
+| xunit | 2.9.3 | Apache-2.0 |
+| xunit.runner.visualstudio | 3.1.5 | Apache-2.0 |
+| Microsoft.NET.Test.Sdk | 17.14.1 | MIT |
+| coverlet.collector | 6.0.4 | MIT |

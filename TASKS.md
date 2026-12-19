@@ -4,13 +4,13 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 
 ## Phase 0 — Project Setup
 
-- [ ] Create `UnboundRealmsSharp.slnx` with the game and test projects
-- [ ] Create `UnboundRealmsSharp/UnboundRealmsSharp.csproj` (net8+, MonoGame desktop)
-- [ ] Create `UnboundRealmsSharp.Tests/UnboundRealmsSharp.Tests.csproj` (xunit)
-- [ ] Add and verify packages: MonoGame, DigitalRise Model, Myra (pulls XNAssets), efscriptgen
-- [ ] Set up asset pipeline: `Assets/` folders by type, `Effects/` for shaders
-- [ ] Smoke-test window: MonoGame app boots and renders a clear color
-- [ ] Create `Documentation/setup.md` describing build, run, and tool prerequisites
+- [x] Create `UnboundRealmsSharp.slnx` with the game and test projects
+- [x] Create `UnboundRealmsSharp/UnboundRealmsSharp.csproj` (net8+, MonoGame desktop)
+- [x] Create `UnboundRealmsSharp.Tests/UnboundRealmsSharp.Tests.csproj` (xunit)
+- [x] Add and verify packages: MonoGame, DigitalRise Model, Myra (pulls XNAssets), efscriptgen
+- [x] Set up asset pipeline: `Assets/` folders by type, `Effects/` for shaders
+- [x] Smoke-test window: MonoGame app boots and renders a clear color
+- [x] Create `Documentation/setup.md` describing build, run, and tool prerequisites
 
 ## Phase 1 — World Generation Core
 

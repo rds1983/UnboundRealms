@@ -17,3 +17,6 @@ Follow these steps for every task, in order.
 - Keep `README.md` minimal; put detailed docs in `Documentation/` as markdown.
 - Store non-shader assets under `UnboundRealmsSharp/Assets/<type>/`; shaders under `UnboundRealmsSharp/Effects/`.
 - Never mark a task done or commit/push without explicit developer confirmation.
+- Prefer external libraries (e.g., for noise generation) over writing code ourselves, provided the license is compatible with our MIT license.
+- Assets may either be created by the agent or downloaded for free, provided their license is compatible with our MIT license.
+- Keep all license documents in `Licenses/`, including a document tracking every used asset and library along with its license.

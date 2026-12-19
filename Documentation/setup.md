@@ -1,0 +1,47 @@
+# Setup
+
+## Prerequisites
+
+- .NET SDK 9.0+ (project targets `net9.0`; SDK 11 is installed locally)
+- Windows Desktop (MonoGame DesktopGL). Cross-platform-capable via DesktopGL.
+- Blender (for asset generation, installed locally)
+
+## Repository Layout
+
+```
+UnboundRealmsSharp.slnx        Solution (slnx format)
+dotnet-tools.json              Local dotnet tools manifest (efscriptgen)
+UnboundRealmsSharp/            Game project
+  Assets/Textures/             Textures (loaded via XNAssets)
+  Assets/Models/               3D models (glTF via DigitalRiseModel)
+  Assets/Audio/                Audio
+  Assets/Fonts/                Fonts (FontStashSharp via Myra/XNAssets)
+  Effects/                     Shaders (efscriptgen)
+UnboundRealmsSharp.Tests/      xUnit tests
+Documentation/                 Detailed docs
+```
+
+Non-shader assets are copied to the build output (`CopyToOutputDirectory=PreserveNewest`).
+There is no MonoGame Content Pipeline (MGCB) usage: assets are loaded at runtime through
+XNAssets / DigitalRiseModel.
+
+## Packages
+
+| Package | Version | Role |
+|---|---|---|
+| MonoGame.Framework.DesktopGL | 3.8.6.1 | Engine |
+| DigitalRiseModel.MonoGame | 0.8.0 | Runtime 3D model loading/rendering |
+| Myra | 1.6.8 | UI |
+| XNAssets.MonoGame | 0.8.9 (transitive) | Runtime asset loading |
+| efscriptgen | 0.7.6 (local tool) | Shader generation |
+
+## Commands
+
+```bash
+dotnet tool restore                # restore efscriptgen local tool
+dotnet build UnboundRealmsSharp.slnx
+dotnet test UnboundRealmsSharp.Tests/UnboundRealmsSharp.Tests.csproj
+dotnet run --project UnboundRealmsSharp
+```
+
+Run `dotnet efscriptgen --help` for shader generator options.
