@@ -171,6 +171,32 @@ public class LakeGeneratorTests
 	}
 
 	[Fact]
+	public void MinLakeDepthZero_PreservesBasinHeights()
+	{
+		var parameters = new WorldParameters { Seed = 1, Size = 1, WaterLevel = 0.1f };
+		var map = CreateMap(parameters, 3, 3, (x, y) => x == 1 && y == 1 ? 0.795f : 0.8f);
+		new LakeGenerator(minLakeCells: 1, minLakeDepth: 0f).Generate(map);
+
+		Assert.Equal(1, map.LakeCount);
+		Assert.True(map[1, 1].IsLake);
+		Assert.Equal(0.795f, map[1, 1].Height);
+	}
+
+	[Fact]
+	public void MinLakeCellsBoundary_IncludesExactSize()
+	{
+		var parameters = new WorldParameters { Seed = 1, Size = 1, WaterLevel = 0.1f };
+		var exact = CreateMap(parameters, 5, 5, (x, y) => x >= 1 && x <= 3 && y >= 1 && y <= 3 ? 0.5f : 0.8f);
+		new LakeGenerator(minLakeCells: 9).Generate(exact);
+		Assert.Equal(1, exact.LakeCount);
+		Assert.Equal(9, exact.GetLakeSize(0));
+
+		var smaller = CreateMap(parameters, 5, 5, (x, y) => x >= 1 && x <= 3 && y >= 1 && y <= 3 ? 0.5f : 0.8f);
+		new LakeGenerator(minLakeCells: 10).Generate(smaller);
+		Assert.Equal(0, smaller.LakeCount);
+	}
+
+	[Fact]
 	public void Generate_NullMap_Throws()
 	{
 		Assert.Throws<ArgumentNullException>(() => new LakeGenerator().Generate(null!));

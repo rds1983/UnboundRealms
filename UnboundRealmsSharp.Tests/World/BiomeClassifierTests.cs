@@ -122,6 +122,52 @@ public class BiomeClassifierTests
 	}
 
 	[Fact]
+	public void OceanWeight_ControlsEffectiveWaterLevel()
+	{
+		var baseParameters = new WorldParameters { Seed = 1234, Size = 1, WaterLevel = 0.35f };
+		var noOceanParameters = new WorldParameters { Seed = 1234, Size = 1, WaterLevel = 0.35f };
+		noOceanParameters.BiomeWeights.Ocean = 0f;
+
+		var wetMap = WorldTestHelpers.CreateFlatMap(baseParameters, 9, 9, 0.3f);
+		var dryMap = WorldTestHelpers.CreateFlatMap(noOceanParameters, 9, 9, 0.3f);
+		new BiomeClassifier().Classify(wetMap);
+		new BiomeClassifier().Classify(dryMap);
+
+		Assert.All(wetMap.Tiles, tile => Assert.True(tile.Biome is BiomeType.Ocean or BiomeType.Ice));
+		Assert.All(dryMap.Tiles, tile => Assert.True(tile.Biome is not (BiomeType.Ocean or BiomeType.Ice)));
+	}
+
+	[Fact]
+	public void HigherTundraWeight_IncreasesTundraCoverage()
+	{
+		var baseParameters = new WorldParameters { Seed = 1234, Size = 4, WaterLevel = 0.35f };
+		var tundraParameters = new WorldParameters { Seed = 1234, Size = 4, WaterLevel = 0.35f };
+		tundraParameters.BiomeWeights.Tundra = 5f;
+
+		var baseMap = WorldTestHelpers.CreateFlatMap(baseParameters, 65, 65, 0.5f);
+		var tundraMap = WorldTestHelpers.CreateFlatMap(tundraParameters, 65, 65, 0.5f);
+		new BiomeClassifier().Classify(baseMap);
+		new BiomeClassifier().Classify(tundraMap);
+
+		Assert.True(CountBiome(tundraMap, BiomeType.Tundra) > CountBiome(baseMap, BiomeType.Tundra));
+	}
+
+	[Fact]
+	public void HigherForestWeight_ReducesDesertCoverage()
+	{
+		var baseParameters = new WorldParameters { Seed = 1234, Size = 16, WaterLevel = 0.35f };
+		var forestParameters = new WorldParameters { Seed = 1234, Size = 16, WaterLevel = 0.35f };
+		forestParameters.BiomeWeights.Forest = 5f;
+
+		var baseMap = WorldTestHelpers.CreateFlatMap(baseParameters, 257, 257, 0.5f);
+		var forestMap = WorldTestHelpers.CreateFlatMap(forestParameters, 257, 257, 0.5f);
+		new BiomeClassifier().Classify(baseMap);
+		new BiomeClassifier().Classify(forestMap);
+
+		Assert.True(CountBiome(forestMap, BiomeType.Desert) < CountBiome(baseMap, BiomeType.Desert));
+	}
+
+	[Fact]
 	public void Classify_NullMap_Throws()
 	{
 		Assert.Throws<ArgumentNullException>(() => new BiomeClassifier().Classify(null!));

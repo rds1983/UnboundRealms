@@ -45,3 +45,13 @@ dotnet run --project UnboundRealmsSharp
 ```
 
 Run `dotnet efscriptgen --help` for shader generator options.
+
+## Test Suite
+
+`UnboundRealmsSharp.Tests` (xUnit) covers: parameter validation and seeded noise/random
+determinism, heightmap resolution/normalization/relief/continuity, biome classification and
+biome-weight thresholds, river flow accumulation/threshold boundaries/downhill termination,
+lake basin detection/carving/min-size boundaries, waterfall slope thresholds, ice mask latitude
+and weight behavior, contiguous region partitioning and themes, lake/river/region naming,
+map tile classification, label generation, chunk layout/lookup/shared borders, and full-pipeline
+world determinism.

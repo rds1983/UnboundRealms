@@ -186,6 +186,22 @@ public class RiverNetworkGeneratorTests
 	}
 
 	[Fact]
+	public void ThresholdBoundary_IncludesExactFlowAndExcludesAbove()
+	{
+		var parameters = new WorldParameters { Seed = 1, Size = 1, WaterLevel = 0.1f };
+
+		var exact = WorldTestHelpers.CreateMap(parameters, 2, 2, 0.8f, 0.4f, 0.6f, 0.2f);
+		new RiverNetworkGenerator(4f).Generate(exact);
+		Assert.True(exact[1, 1].IsRiver);
+		Assert.Equal(1, CountRiverCells(exact));
+
+		var above = WorldTestHelpers.CreateMap(parameters, 2, 2, 0.8f, 0.4f, 0.6f, 0.2f);
+		new RiverNetworkGenerator(4.0001f).Generate(above);
+		Assert.False(above[1, 1].IsRiver);
+		Assert.Equal(0, CountRiverCells(above));
+	}
+
+	[Fact]
 	public void Generate_NullMap_Throws()
 	{
 		Assert.Throws<ArgumentNullException>(() => new RiverNetworkGenerator().Generate(null!));

@@ -111,6 +111,52 @@ public class WorldNamingTests
 	}
 
 	[Fact]
+	public void WoodlandDominantRegion_UsesWoodlandNameTheme()
+	{
+		var map = new WorldMap(new WorldParameters { Seed = 7, Size = 1 }, 5, 5);
+		var region = map.AddRegion(25);
+		foreach (var tile in map.Tiles)
+		{
+			tile.Region = region;
+			tile.Biome = BiomeType.Forest;
+			tile.MapTile = MapTileType.Forest;
+		}
+
+		new WorldNaming().Assign(map);
+
+		Assert.Equal(RegionTheme.Woodland, region.Theme);
+		Assert.True(WoodlandSuffixes.Any(s => region.Name.EndsWith(s, StringComparison.Ordinal)), region.Name);
+	}
+
+	[Fact]
+	public void HalfFrozenRegion_UsesFrozenNameTheme()
+	{
+		var map = new WorldMap(new WorldParameters { Seed = 7, Size = 1 }, 4, 4);
+		var region = map.AddRegion(16);
+		for (var y = 0; y < 4; y++)
+		for (var x = 0; x < 4; x++)
+		{
+			var tile = map[x, y];
+			tile.Region = region;
+			if (y < 2)
+			{
+				tile.Biome = BiomeType.Snow;
+				tile.MapTile = MapTileType.Snow;
+			}
+			else
+			{
+				tile.Biome = BiomeType.Forest;
+				tile.MapTile = MapTileType.Forest;
+			}
+		}
+
+		new WorldNaming().Assign(map);
+
+		Assert.Equal(RegionTheme.Frozen, region.Theme);
+		Assert.True(FrozenSuffixes.Any(s => region.Name.EndsWith(s, StringComparison.Ordinal)), region.Name);
+	}
+
+	[Fact]
 	public void RiverComponents_AreLabeledAndNamed()
 	{
 		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 1 }, 5, 5);
