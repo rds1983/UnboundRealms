@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Myra;
 using Myra.Graphics2D.UI;
+using UnboundRealmsSharp.Rendering;
 using UnboundRealmsSharp.Ui;
 using UnboundRealmsSharp.World;
 
@@ -14,6 +15,10 @@ public class UnboundRealmsGame : Game
 	private const int DefaultSeed = 1234;
 
 	private readonly GraphicsDeviceManager _graphics;
+	private readonly Camera _camera = new();
+	private CameraController? _cameraController;
+	private KeyboardState _previousKeyboard;
+	private MouseState _previousMouse;
 	private Desktop? _desktop;
 	private Texture2D? _mapTexture;
 	private WorldMap? _world;
@@ -40,6 +45,13 @@ public class UnboundRealmsGame : Game
 		_world = new WorldGenerator().Generate(parameters);
 		_mapTexture = WorldMapTextureBuilder.Build(GraphicsDevice, _world);
 
+		_cameraController = new CameraController(_camera);
+		_camera.Position = new Vector3(
+			_world.Parameters.WorldSizeMeters * 0.5f,
+			_world.Parameters.Elevation * 0.5f,
+			_world.Parameters.WorldSizeMeters * 0.5f);
+		_camera.SetAspectRatio(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
+
 		var root = new Panel();
 		root.Widgets.Add(new WorldMapWidget(_mapTexture, _world));
 		root.Widgets.Add(WorldMapLegend.Build(parameters, _world));
@@ -49,12 +61,43 @@ public class UnboundRealmsGame : Game
 
 	protected override void Update(GameTime gameTime)
 	{
-		if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed || Keyboard.GetState().IsKeyDown(Keys.Escape))
+		var keyboard = Keyboard.GetState();
+		if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed || keyboard.IsKeyDown(Keys.Escape))
 			Exit();
+
+		UpdateCamera(gameTime, keyboard);
+		_previousKeyboard = keyboard;
 
 		_desktop?.UpdateInput();
 		base.Update(gameTime);
 	}
+
+	private void UpdateCamera(GameTime gameTime, KeyboardState keyboard)
+	{
+		if (_cameraController is null)
+			return;
+
+		if (keyboard.IsKeyDown(Keys.F1) && _previousKeyboard.IsKeyUp(Keys.F1))
+			_cameraController.CycleMode();
+
+		var forward = Axis(Keys.W, Keys.S, keyboard);
+		var right = Axis(Keys.D, Keys.A, keyboard);
+		var up = (keyboard.IsKeyDown(Keys.E) || keyboard.IsKeyDown(Keys.Space) ? 1f : 0f)
+			- (keyboard.IsKeyDown(Keys.Q) || keyboard.IsKeyDown(Keys.LeftControl) ? 1f : 0f);
+		var fast = keyboard.IsKeyDown(Keys.LeftShift) || keyboard.IsKeyDown(Keys.RightShift);
+
+		_cameraController.Update((float)gameTime.ElapsedGameTime.TotalSeconds, forward, right, up, fast);
+
+		var mouse = Mouse.GetState();
+		if (IsActive && mouse.RightButton == ButtonState.Pressed && _previousMouse.RightButton == ButtonState.Pressed)
+			_cameraController.Look(new Vector2(mouse.X - _previousMouse.X, mouse.Y - _previousMouse.Y));
+		_previousMouse = mouse;
+
+		_camera.SetAspectRatio(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
+	}
+
+	private static float Axis(Keys positive, Keys negative, KeyboardState keyboard) =>
+		(keyboard.IsKeyDown(positive) ? 1f : 0f) - (keyboard.IsKeyDown(negative) ? 1f : 0f);
 
 	protected override void Draw(GameTime gameTime)
 	{
