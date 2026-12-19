@@ -1,12 +1,11 @@
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using UnboundRealmsSharp.Rendering;
 using UnboundRealmsSharp.Tests.World;
 using UnboundRealmsSharp.World;
 
 namespace UnboundRealmsSharp.Tests.Rendering;
 
-public class TerrainMeshGeneratorTests
+public class TerrainPatchTests
 {
 	private const float SlopeX = 0.01f;
 	private const float SlopeZ = -0.005f;
@@ -45,27 +44,25 @@ public class TerrainMeshGeneratorTests
 
 		foreach (var (level, step, baseColumns, columns, rows) in cases)
 		{
-			var mesh = terrain.GenerateMesh(patch, level);
+			var mesh = patch.GenerateMeshData(map, level);
 
-			Assert.Same(patch, mesh.Patch);
-			Assert.Equal(level, mesh.Level);
 			Assert.Equal(step, mesh.Step);
 			Assert.Equal(columns, mesh.Columns);
 			Assert.Equal(rows, mesh.Rows);
 			Assert.True(mesh.HasSkirt);
-			Assert.Equal(columns * rows, mesh.VertexCount);
-			Assert.Equal((columns - 1) * (rows - 1) * 6, mesh.IndexCount);
-			Assert.Equal((columns - 1) * (rows - 1) * 2, mesh.TriangleCount);
+			Assert.Equal(columns * rows, mesh.Vertices.Length);
+			Assert.Equal((columns - 1) * (rows - 1) * 6, mesh.Indices.Length);
 			Assert.Equal(baseColumns + 2, columns);
 		}
 
-		var noSkirt = new TerrainMeshGenerator(detailLevels: 1, skirtScale: 0f);
-		var level0 = noSkirt.Generate(map, patch, 0);
+		var noSkirtTerrain = new Terrain(map, detailLevels: 1, skirtScale: 0f);
+		var noSkirtPatch = noSkirtTerrain.Patches[0];
+		var level0 = noSkirtPatch.GenerateMeshData(map, 0);
 		Assert.False(level0.HasSkirt);
 		Assert.Equal(17, level0.Columns);
 		Assert.Equal(17, level0.Rows);
-		Assert.Equal(289, level0.VertexCount);
-		Assert.Equal(16 * 16 * 6, level0.IndexCount);
+		Assert.Equal(289, level0.Vertices.Length);
+		Assert.Equal(16 * 16 * 6, level0.Indices.Length);
 	}
 
 	[Theory]
@@ -79,12 +76,12 @@ public class TerrainMeshGeneratorTests
 		new HeightmapGenerator().Generate(map);
 		var terrain = new Terrain(map);
 		var patch = terrain.Patches[0];
-		var mesh = terrain.GenerateMesh(patch, level);
+		var mesh = patch.GenerateMeshData(map, level);
 
 		var step = 1 << level;
 		var spanX = patch.SampleX2 - patch.SampleX1;
 		var spanZ = patch.SampleZ2 - patch.SampleZ1;
-		var skirtDepth = TerrainMeshGenerator.DefaultSkirtScale * parameters.Elevation;
+		var skirtDepth = Terrain.DefaultSkirtScale * parameters.Elevation;
 
 		for (var row = 0; row < mesh.Rows; row++)
 		{
@@ -126,7 +123,7 @@ public class TerrainMeshGeneratorTests
 
 		for (var level = 0; level < terrain.DetailLevels; level++)
 		{
-			var mesh = terrain.GenerateMesh(patch, level);
+			var mesh = patch.GenerateMeshData(map, level);
 			foreach (var vertex in mesh.Vertices)
 			{
 				AssertVectorNearlyEqual(expectedNormal, vertex.Normal);
@@ -142,7 +139,7 @@ public class TerrainMeshGeneratorTests
 		var parameters = new WorldParameters { Seed = 1, Size = 1 };
 		var map = CreatePlanarMap(parameters);
 		var terrain = new Terrain(map, detailLevels: 3, skirtScale: 0f);
-		var mesh = terrain.GenerateMesh(terrain.Patches[0], 0);
+		var mesh = terrain.Patches[0].GenerateMeshData(map, 0);
 
 		Assert.Equal(0, mesh.Indices[0]);
 		Assert.Equal(1, mesh.Indices[1]);
@@ -152,7 +149,7 @@ public class TerrainMeshGeneratorTests
 		Assert.Equal(17, mesh.Indices[5]);
 
 		foreach (var index in mesh.Indices)
-			Assert.InRange(index, 0, mesh.VertexCount - 1);
+			Assert.InRange(index, 0, mesh.Vertices.Length - 1);
 
 		for (var i = 0; i < mesh.Indices.Length; i += 3)
 		{
@@ -172,10 +169,10 @@ public class TerrainMeshGeneratorTests
 		var map = WorldTestHelpers.CreateFlatMap(parameters, 17, 17, 0.5f);
 		var terrain = new Terrain(map);
 		var patch = terrain.Patches[0];
-		var mesh = terrain.GenerateMesh(patch, 0);
+		var mesh = patch.GenerateMeshData(map, 0);
 
 		var surfaceY = 0.5f * parameters.Elevation;
-		var skirtDepth = TerrainMeshGenerator.DefaultSkirtScale * parameters.Elevation;
+		var skirtDepth = Terrain.DefaultSkirtScale * parameters.Elevation;
 		Assert.Equal(surfaceY - skirtDepth, mesh.Vertices[0].Position.Y, 4);
 		Assert.Equal(surfaceY - skirtDepth, mesh.Vertices[1].Position.Y, 4);
 		Assert.Equal(surfaceY, mesh.Vertices[mesh.Columns + 1].Position.Y, 4);
@@ -212,7 +209,7 @@ public class TerrainMeshGeneratorTests
 			}
 		}
 
-		// 18 x 18 grid quads * 2 triangles, minus the 4 degenerate corner cells * 2.
+		// Grid quads * 2 triangles, minus the 4 degenerate corner cells * 2.
 		Assert.Equal((mesh.Columns - 1) * (mesh.Rows - 1) * 2 - 8, nonDegenerateTriangles);
 	}
 
@@ -231,11 +228,11 @@ public class TerrainMeshGeneratorTests
 		Assert.Equal(0, patch.SampleZ1);
 		Assert.Equal(19, patch.SampleZ2);
 
-		var mesh = terrain.GenerateMesh(patch, 2);
+		var mesh = patch.GenerateMeshData(map, 2);
 		Assert.Equal(5, mesh.Columns);
 		Assert.Equal(8, mesh.Rows);
-		Assert.Equal(40, mesh.VertexCount);
-		Assert.Equal(4 * 7 * 6, mesh.IndexCount);
+		Assert.Equal(40, mesh.Vertices.Length);
+		Assert.Equal(4 * 7 * 6, mesh.Indices.Length);
 
 		var step = 4;
 		var spanX = patch.SampleX2 - patch.SampleX1;
@@ -269,41 +266,15 @@ public class TerrainMeshGeneratorTests
 		var map = CreatePlanarMap(parameters);
 		var terrain = new Terrain(map);
 		var patch = terrain.Patches[0];
-		var otherTerrain = new Terrain(CreatePlanarMap(parameters));
-		var otherPatch = otherTerrain.Patches[0];
 
-		Assert.Throws<ArgumentNullException>(() => terrain.GenerateMesh(null!, 0));
-		Assert.Throws<ArgumentOutOfRangeException>(() => terrain.GenerateMesh(patch, -1));
-		Assert.Throws<ArgumentOutOfRangeException>(() => terrain.GenerateMesh(patch, terrain.DetailLevels));
-		Assert.Throws<ArgumentOutOfRangeException>(() => new TerrainMeshGenerator(patchSize: 0));
-		Assert.Throws<ArgumentOutOfRangeException>(() => new TerrainMeshGenerator(detailLevels: 0));
-		Assert.Throws<ArgumentOutOfRangeException>(() => new TerrainMeshGenerator(detailLevels: 17));
-		Assert.Throws<ArgumentOutOfRangeException>(() => new TerrainMeshGenerator(skirtScale: -0.1f));
-		Assert.Throws<ArgumentOutOfRangeException>(() => new TerrainMeshGenerator(skirtScale: float.NaN));
-		Assert.NotSame(patch, otherPatch);
+		Assert.Throws<ArgumentNullException>(() => patch.GenerateMeshData(null!, 0));
+		Assert.Throws<ArgumentOutOfRangeException>(() => patch.GenerateMeshData(map, -1));
+		Assert.Throws<ArgumentOutOfRangeException>(() => patch.GenerateMeshData(map, terrain.DetailLevels));
+		Assert.Throws<ArgumentOutOfRangeException>(() => new Terrain(map, patchSize: 0));
+		Assert.Throws<ArgumentOutOfRangeException>(() => new Terrain(map, detailLevels: 0));
+		Assert.Throws<ArgumentOutOfRangeException>(() => new Terrain(map, detailLevels: 17));
+		Assert.Throws<ArgumentOutOfRangeException>(() => new Terrain(map, skirtScale: -0.1f));
+		Assert.Throws<ArgumentOutOfRangeException>(() => new Terrain(map, skirtScale: float.NaN));
 		Assert.Throws<ArgumentNullException>(() => new Terrain(null!));
-	}
-
-	[Fact]
-	public void TerrainMesh_ValidatesConstruction()
-	{
-		var parameters = new WorldParameters { Seed = 1, Size = 1 };
-		var map = CreatePlanarMap(parameters);
-		var patch = new Terrain(map).Patches[0];
-		var vertices = new VertexPositionNormalTexture[4];
-		var indices = new[] { 0, 1, 2, 0, 2, 3 };
-
-		var mesh = new TerrainMesh(patch, 0, 1, 2, 2, false, vertices, indices);
-		Assert.Equal(4, mesh.VertexCount);
-		Assert.Equal(6, mesh.IndexCount);
-		Assert.Equal(2, mesh.TriangleCount);
-
-		Assert.Throws<ArgumentNullException>(() => new TerrainMesh(null!, 0, 1, 2, 2, false, vertices, indices));
-		Assert.Throws<ArgumentOutOfRangeException>(() => new TerrainMesh(patch, -1, 1, 2, 2, false, vertices, indices));
-		Assert.Throws<ArgumentOutOfRangeException>(() => new TerrainMesh(patch, 0, 0, 2, 2, false, vertices, indices));
-		Assert.Throws<ArgumentOutOfRangeException>(() => new TerrainMesh(patch, 0, 1, 1, 2, false, vertices, indices));
-		Assert.Throws<ArgumentException>(() => new TerrainMesh(patch, 0, 1, 2, 2, false, new VertexPositionNormalTexture[3], indices));
-		Assert.Throws<ArgumentException>(() => new TerrainMesh(patch, 0, 1, 2, 2, false, vertices, new[] { 0, 1, 2 }));
-		Assert.Throws<ArgumentException>(() => new TerrainMesh(patch, 0, 1, 2, 2, false, vertices, new[] { 0, 1, 4, 0, 2, 3 }));
 	}
 }

@@ -1,11 +1,10 @@
 # Terrain
 
-`Rendering/Terrain.cs`, `TerrainPatch.cs`, `TerrainMeshGenerator.cs`, and `TerrainMesh.cs`
-implement the terrain geometry model. The patch/LOD/skirt design is adapted from
-GPlayEngine's `Terrain` / `TerrainPatch` / `HeightField` implementation (Apache-2.0; see
-`Licenses/libraries.md`) to our `WorldMap`, MonoGame renderer, and shader. The main change
-from the original is that meshes are indexed **triangle lists** instead of degenerate-stitched
-triangle strips.
+`Rendering/Terrain.cs`, `TerrainPatch.cs`, and `Scene.cs` implement the terrain geometry model. The patch/LOD/skirt design is adapted from GPlayEngine's `Terrain` /
+`TerrainPatch` / `HeightField` implementation (Apache-2.0; see `Licenses/libraries.md`) to our
+`WorldMap`, MonoGame renderer, and shader. The main change from the original is that meshes are
+indexed **triangle lists** instead of degenerate-stitched triangle strips. `TerrainPatch` owns
+mesh generation, the per-patch LOD array, and LOD selection.
 
 ## World Coordinates
 
@@ -19,13 +18,13 @@ For heightfield sample `(sampleX, sampleZ)`:
 ## Patches
 
 `Terrain` partitions the heightfield into a uniform grid of square patches on shared sample
-indices. Defaults come from `TerrainMeshGenerator`:
+indices. Defaults live on `Terrain`:
 
-- `PatchSize = 32` quads (128 m at 4 m sample spacing; a partial edge patch is created when the
-  map span is not divisible by the patch size).
-- `DetailLevels = 3` → LOD steps `1, 2, 4` samples (`step = 1 << level`).
-- `SkirtScale = 0.1` — skirt depth is a fraction of the terrain elevation (12 m at the default
-  120 m elevation).
+- `DefaultPatchSize = 32` quads (128 m at 4 m sample spacing; a partial edge patch is created
+  when the map span is not divisible by the patch size).
+- `DefaultDetailLevels = 3` → LOD steps `1, 2, 4` samples (`step = 1 << level`).
+- `DefaultSkirtScale = 0.1` — skirt depth is a fraction of the terrain elevation (12 m at the
+  default 120 m elevation).
 
 Each patch owns inclusive sample bounds `(SampleX1, SampleZ1) .. (SampleX2, SampleZ2)`.
 Because neighbouring patches share the same edge samples, meshes at different LOD always land
@@ -35,10 +34,18 @@ is tessellated. The resulting vertical gap (crack) is filled by skirts.
 `TerrainPatch.Bounds` is the patch's base-LOD world AABB computed directly from its height
 samples (skirt vertices are excluded). `Terrain.Bounds` merges all patch bounds.
 
+Each `TerrainPatch` also owns its LOD array: `Terrain.GenerateLods()` calls
+`TerrainPatch.GenerateLods(map)`, which builds each level's vertex/index data and uploads it to
+a `DrModelMeshPart` (using the ambient `UR.GraphicsDevice`) stored in `Lods` (indexed by LOD
+level). A patch selects its own LOD via `SelectLod(Camera)` (using `DetailLevels`) and returns
+the matching part from `SelectMeshPart(Camera)` / `GetMeshPart(level)`. Patches do not keep a
+`WorldMap` reference; the map is passed into `GenerateLods`/`GenerateMeshData`. `Dispose`
+releases all of the patch's vertex/index buffers.
+
 ## Mesh Generation
 
-`TerrainMeshGenerator.Generate(WorldMap map, TerrainPatch patch, int level)` builds one patch
-LOD:
+`TerrainPatch.GenerateMeshData(map, int level)` builds one patch LOD (used by `GenerateLods`
+and the tests; it returns `Step`, `Columns`, `Rows`, `HasSkirt`, `Vertices`, and `Indices`):
 
 ### Vertices
 
@@ -76,8 +83,8 @@ Topology for a full 32-quad patch:
 | 1 | 2 | 17 × 17 | 19 × 19 | 361 | 324 |
 | 2 | 4 | 9 × 9 | 11 × 11 | 121 | 100 |
 
-`TerrainMesh` records `Patch`, `Level`, `Step`, `Columns`, `Rows`, `HasSkirt`, `Vertices`,
-`Indices`, `VertexCount`, `IndexCount`, and `TriangleCount`, and validates the counts.
+`GenerateMeshData` returns `(Step, Columns, Rows, HasSkirt, Vertices, Indices)`; each generated
+LOD is stored as a `DrModelMeshPart` in the patch's `Lods` array.
 
 ## LOD Selection
 
@@ -94,8 +101,8 @@ GPlayEngine's screen-area metric:
 `TerrainPatch.SelectLod(Camera camera, int detailLevels)` uses `camera.ViewProjection`.
 With one detail level, the result is always `0`.
 
-`TerrainRenderer` calls the static selector once per patch per frame with the frame's
-`ViewProjection` and only builds/caches the GPU mesh for the selected level.
+`Scene` calls the static selector once per patch per frame with the frame's
+`ViewProjection` and draws the pre-generated GPU mesh part for the selected level.
 
 ## Height Sampling
 
@@ -152,22 +159,24 @@ Material textures live in `UnboundRealmsSharp/Assets/Textures/`: `terrain_grass.
 height). They are agent-generated periodic procedural patterns (sine/cosine FBM layers; no
 external source). `TextureAssetLoader` decodes them with StbImageSharp.
 
-## Terrain Renderer and View Switching
+## Scene and View Switching
 
 `TerrainEffect` (`Rendering/TerrainEffect.cs`, a `BaseEffect`) inherits the compiled `Terrain`
 effect, owns the splat texture and the four material textures, and updates all terrain shader
 parameters on demand in `OnApply` (with `cViewProjection` updated when its matrices change);
 `CompiledEffectLoader` loads `Effects/MonoGameOGL/bin/Terrain.efb`.
 
-`TerrainRenderer` (`Rendering/TerrainRenderer.cs`) is a high-level scene renderer: it owns the
-`TerrainEffect` and lazily converts each patch/LOD `TerrainMesh` into a GPU
-`DrModelMeshPart` (vertex buffer, 32-bit index buffer, triangle-list primitive type, bounding
-sphere from the patch base bounds excluding skirts), cached per `(patch, level)`. For each
-patch it selects the LOD from the camera's projected area and draws the part through
+`Scene` (`Rendering/Scene.cs`) is the high-level scene renderer (currently terrain-only; later
+visual objects are added here). It owns the `TerrainEffect`, calls `Terrain.GenerateLods` on
+startup so each `TerrainPatch` generates its array of GPU `DrModelMeshPart` LOD levels (vertex
+buffer, 32-bit index buffer, triangle-list primitive type, bounding sphere from the patch base
+bounds excluding skirts), then each frame asks each patch for its camera-selected part
+(`patch.SelectMeshPart(camera)`) and draws it through
 `Renderer.DrawMeshPart(part, Matrix.Identity, _effect)` (frustum culling, device state, matrix
-upload, effect application, and statistics live in `Renderer`; see [rendering.md](rendering.md)).
-Sun direction/color, ambient light, and detail tiling are properties on `TerrainEffect` with
-the previous values as defaults.
+upload, effect application, and statistics live in `Renderer`; see
+[rendering.md](rendering.md)). `Dispose` disposes the terrain (all patch LOD buffers) and the
+effect. Sun direction/color, ambient light, and detail tiling are properties on `TerrainEffect`
+with the previous values as defaults.
 
 `UnboundRealmsGame` starts in the 2D map view; clicking a map tile enters the 3D terrain view at
 that location, `M` returns to the map, and `Tab` toggles between the views. Passing `--terrain`

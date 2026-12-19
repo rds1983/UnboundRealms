@@ -80,7 +80,7 @@ are ordered by kind (regions, lakes, rivers) and by descending tile count within
 
 ## UI
 
-- `WorldMapTextureBuilder.Build(graphicsDevice, map)` converts a `WorldMap` into a `Texture2D`
+- `WorldMapTextureBuilder.Build(map)` converts a `WorldMap` into a `Texture2D` (using `UR.GraphicsDevice`)
   (one pixel per tile using `Tile.MapTile`).
 - `WorldMapWidget` is a custom `Myra.Graphics2D.UI.Widget` (overrides `InternalMeasure` and
   `InternalRender`); it sets Myra `Background`/`Border` properties and draws the map texture

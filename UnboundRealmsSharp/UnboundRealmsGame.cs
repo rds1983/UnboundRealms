@@ -23,7 +23,7 @@ public class UnboundRealmsGame : Game
 	private Texture2D? _mapTexture;
 	private WorldMap? _world;
 	private Renderer? _renderer;
-	private TerrainRenderer? _terrainRenderer;
+	private Scene? _scene;
 	private WorldMapWidget? _mapWidget;
 	private Widget? _mapLegend;
 	private DebugOverlay? _debugOverlay;
@@ -50,9 +50,11 @@ public class UnboundRealmsGame : Game
 
 	protected override void LoadContent()
 	{
+		UR.GraphicsDevice = GraphicsDevice;
+
 		var parameters = new WorldParameters { Seed = DefaultSeed, Size = DefaultWorldSize };
 		_world = new WorldGenerator().Generate(parameters);
-		_mapTexture = WorldMapTextureBuilder.Build(GraphicsDevice, _world);
+		_mapTexture = WorldMapTextureBuilder.Build(_world);
 
 		_cameraController = new CameraController(_camera);
 		var worldSize = _world.Parameters.WorldSizeMeters;
@@ -63,8 +65,8 @@ public class UnboundRealmsGame : Game
 		_camera.Pitch = -0.35f;
 		_camera.SetAspectRatio(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
 
-		_renderer = new Renderer(GraphicsDevice);
-		_terrainRenderer = new TerrainRenderer(_renderer, _world);
+		_renderer = new Renderer();
+		_scene = new Scene(_renderer, _world);
 
 		var root = new Panel
 		{
@@ -197,7 +199,7 @@ public class UnboundRealmsGame : Game
 		{
 			_renderer!.BeginFrame(_camera);
 			_renderer.Clear(new Color(135, 180, 230));
-			_terrainRenderer?.Draw(_camera);
+			_scene?.Draw(_camera);
 			_renderer.EndFrame();
 
 			if (_debugOverlay?.Visible == true)
@@ -216,7 +218,7 @@ public class UnboundRealmsGame : Game
 	{
 		if (disposing)
 		{
-			_terrainRenderer?.Dispose();
+			_scene?.Dispose();
 			_desktop?.Dispose();
 			_mapTexture?.Dispose();
 		}

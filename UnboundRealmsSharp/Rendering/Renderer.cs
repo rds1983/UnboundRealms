@@ -6,7 +6,6 @@ namespace UnboundRealmsSharp.Rendering;
 
 public sealed class Renderer
 {
-	private readonly GraphicsDevice _device;
 	private readonly BoundingFrustum _frustum = new(Matrix.Identity);
 
 	private bool _frameBegin;
@@ -17,15 +16,8 @@ public sealed class Renderer
 	private SamplerState _savedSamplerState = null!;
 	private Rectangle _savedScissorRectangle;
 
-	public GraphicsDevice GraphicsDevice => _device;
-
 	public int DrawCalls { get; private set; }
 	public int Triangles { get; private set; }
-
-	public Renderer(GraphicsDevice device)
-	{
-		_device = device ?? throw new ArgumentNullException(nameof(device));
-	}
 
 	public void BeginFrame(Camera camera)
 	{
@@ -37,11 +29,12 @@ public sealed class Renderer
 				$"{nameof(BeginFrame)} was called while a frame is already open. Call {nameof(EndFrame)} first.");
 		}
 
-		_savedBlendState = _device.BlendState;
-		_savedDepthStencilState = _device.DepthStencilState;
-		_savedRasterizerState = _device.RasterizerState;
-		_savedSamplerState = _device.SamplerStates[0];
-		_savedScissorRectangle = _device.ScissorRectangle;
+		var device = UR.GraphicsDevice;
+		_savedBlendState = device.BlendState;
+		_savedDepthStencilState = device.DepthStencilState;
+		_savedRasterizerState = device.RasterizerState;
+		_savedSamplerState = device.SamplerStates[0];
+		_savedScissorRectangle = device.ScissorRectangle;
 
 		DrawCalls = 0;
 		Triangles = 0;
@@ -50,11 +43,11 @@ public sealed class Renderer
 		_frustum.Matrix = camera.ViewProjection;
 		_frameBegin = true;
 
-		_device.BlendState = BlendState.Opaque;
-		_device.DepthStencilState = DepthStencilState.Default;
-		_device.RasterizerState = RasterizerState.CullCounterClockwise;
-		_device.SamplerStates[0] = SamplerState.LinearWrap;
-		_device.ScissorRectangle = _device.Viewport.Bounds;
+		device.BlendState = BlendState.Opaque;
+		device.DepthStencilState = DepthStencilState.Default;
+		device.RasterizerState = RasterizerState.CullCounterClockwise;
+		device.SamplerStates[0] = SamplerState.LinearWrap;
+		device.ScissorRectangle = device.Viewport.Bounds;
 	}
 
 	public void EndFrame()
@@ -64,17 +57,18 @@ public sealed class Renderer
 		_frameBegin = false;
 		_camera = null;
 
-		_device.BlendState = _savedBlendState;
-		_device.DepthStencilState = _savedDepthStencilState;
-		_device.RasterizerState = _savedRasterizerState;
-		_device.SamplerStates[0] = _savedSamplerState;
-		_device.ScissorRectangle = _savedScissorRectangle;
+		var device = UR.GraphicsDevice;
+		device.BlendState = _savedBlendState;
+		device.DepthStencilState = _savedDepthStencilState;
+		device.RasterizerState = _savedRasterizerState;
+		device.SamplerStates[0] = _savedSamplerState;
+		device.ScissorRectangle = _savedScissorRectangle;
 	}
 
 	public void Clear(Color color)
 	{
 		EnsureFrameOpen(nameof(Clear));
-		_device.Clear(color);
+		UR.GraphicsDevice.Clear(color);
 	}
 
 	public void DrawMeshPart(
@@ -107,9 +101,10 @@ public sealed class Renderer
 		foreach (var pass in effect.CurrentTechnique.Passes)
 			pass.Apply();
 
-		_device.SetVertexBuffer(part.VertexBuffer);
-		_device.Indices = part.IndexBuffer;
-		_device.DrawIndexedPrimitives(
+		var device = UR.GraphicsDevice;
+		device.SetVertexBuffer(part.VertexBuffer);
+		device.Indices = part.IndexBuffer;
+		device.DrawIndexedPrimitives(
 			part.PrimitiveType,
 			part.VertexOffset,
 			part.StartIndex,

@@ -83,9 +83,9 @@ public class TerrainTests
 		Assert.Equal(maxY, terrain.Bounds.Max.Y, 4);
 
 		// The base LOD mesh surface must not extend below the unpadded bounds (skirts excluded).
-		var mesh = terrain.GenerateMesh(terrain.Patches[0], 0);
+		var mesh = terrain.Patches[0].GenerateMeshData(map, 0);
 		var baseMinY = float.PositiveInfinity;
-		for (var i = 0; i < mesh.VertexCount; i++)
+		for (var i = 0; i < mesh.Vertices.Length; i++)
 		{
 			var row = i / mesh.Columns;
 			var col = i % mesh.Columns;
@@ -149,7 +149,7 @@ public class TerrainTests
 		var map = new WorldMap(parameters);
 		new HeightmapGenerator().Generate(map);
 		var terrain = new Terrain(map);
-		var skirtDepth = TerrainMeshGenerator.DefaultSkirtScale * parameters.Elevation;
+		var skirtDepth = Terrain.DefaultSkirtScale * parameters.Elevation;
 		var maxError = 0f;
 
 		foreach (var patch in terrain.Patches)
@@ -177,7 +177,7 @@ public class TerrainTests
 		}
 
 		var maxError = 0f;
-		for (var level = 0; level < TerrainMeshGenerator.DefaultDetailLevels - 1; level++)
+		for (var level = 0; level < Terrain.DefaultDetailLevels - 1; level++)
 		{
 			var fineOffsets = BuildEdgeOffsets(span, 1 << level);
 			var coarseOffsets = BuildEdgeOffsets(span, 1 << (level + 1));
@@ -276,10 +276,10 @@ public class TerrainTests
 			Yaw = 0f,
 			Pitch = 0f
 		};
-		var nearLod = patch.SelectLod(camera, terrain.DetailLevels);
+		var nearLod = patch.SelectLod(camera);
 
 		camera.Position = center + new Vector3(0f, 50f, 100000f);
-		var farLod = patch.SelectLod(camera, terrain.DetailLevels);
+		var farLod = patch.SelectLod(camera);
 
 		Assert.InRange(nearLod, 0, terrain.DetailLevels - 1);
 		Assert.Equal(terrain.DetailLevels - 1, farLod);
@@ -300,6 +300,27 @@ public class TerrainTests
 			Pitch = 0f
 		};
 
-		Assert.Equal(0, patch.SelectLod(camera, terrain.DetailLevels));
+		Assert.Equal(0, patch.SelectLod(camera));
+	}
+
+	[Fact]
+	public void TerrainPatch_Lods_AreGeneratedBeforeUse()
+	{
+		var parameters = new WorldParameters { Seed = 1, Size = 1 };
+		var map = new WorldMap(parameters);
+		new HeightmapGenerator().Generate(map);
+		var terrain = new Terrain(map);
+		var patch = terrain.Patches[0];
+		var camera = new Camera();
+
+		Assert.Equal(terrain.DetailLevels, patch.DetailLevels);
+		Assert.Empty(patch.Lods);
+		Assert.Throws<InvalidOperationException>(() => patch.GetMeshPart(0));
+		Assert.Throws<InvalidOperationException>(() => patch.SelectMeshPart(camera));
+		Assert.Throws<ArgumentNullException>(() => patch.GenerateLods(null!));
+		Assert.Throws<InvalidOperationException>(() => patch.GenerateLods(map));
+		Assert.Throws<ArgumentNullException>(() => patch.GenerateMeshData(null!, 0));
+		Assert.Throws<ArgumentNullException>(() => patch.SelectLod(null!));
+		Assert.Throws<InvalidOperationException>(() => terrain.GenerateLods());
 	}
 }

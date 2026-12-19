@@ -6,10 +6,8 @@ namespace UnboundRealmsSharp.Ui;
 
 public static class WorldMapTextureBuilder
 {
-	public static Texture2D Build(GraphicsDevice graphicsDevice, WorldMap map)
+	public static Texture2D Build(WorldMap map)
 	{
-		if (graphicsDevice is null)
-			throw new ArgumentNullException(nameof(graphicsDevice));
 		if (map is null)
 			throw new ArgumentNullException(nameof(map));
 
@@ -20,7 +18,7 @@ public static class WorldMapTextureBuilder
 				pixels[y * map.Width + x] = MapTilePalette.GetColor(map[x, y].MapTile);
 		}
 
-		var texture = new Texture2D(graphicsDevice, map.Width, map.Height, false, SurfaceFormat.Color);
+		var texture = new Texture2D(UR.GraphicsDevice, map.Width, map.Height, false, SurfaceFormat.Color);
 		texture.SetData(pixels);
 		return texture;
 	}

@@ -1,5 +1,13 @@
 # Rendering
 
+## Application Singletons
+
+`UR` (`UnboundRealmsSharp/UR.cs`) is a static class holding application-wide singleton services
+so methods that need them do not have to take them as parameters. `UnboundRealmsGame.LoadContent`
+initializes `UR.GraphicsDevice = GraphicsDevice`; renderer, effect, texture/material, map-texture,
+and terrain LOD generation code read `UR.GraphicsDevice` instead of receiving a device argument.
+Accessing an uninitialized singleton throws `InvalidOperationException`.
+
 ## Renderer
 
 `Rendering/Renderer.cs` is the low-level 3D GPU service, driven by our own custom effects
@@ -47,16 +55,20 @@ clear error when the effect has not been compiled.
 Scene renderers are high-level helpers: they own scene data, GPU meshes, culling/LOD selection,
 and effects, while all device state and draw calls go through `Renderer`.
 
-`TerrainRenderer` (`Rendering/TerrainRenderer.cs`):
+`Scene` (`Rendering/Scene.cs`) is the high-level scene renderer; it currently draws the terrain,
+and additional visual objects will be rendered from it as the scene grows:
 
-- Owns the `TerrainEffect` and the `Terrain` patch model, plus a lazy cache of GPU
-  `DrModelMeshPart`s keyed by patch + LOD level (vertex/index buffers and a bounding sphere
-  from the patch's base-LOD bounds; skirts excluded).
-- Selects each patch's LOD from its projected screen area (`TerrainPatch.SelectLod`) and draws
-  every visible triangle-list part with `renderer.DrawMeshPart(part, Matrix.Identity, _effect)`.
+- Owns the `TerrainEffect` and the `Terrain` patch model. On construction it calls
+  `Terrain.GenerateLods`, so every `TerrainPatch` builds its own array of LOD levels, each
+  holding a GPU `DrModelMeshPart` (vertex/index buffers and a bounding sphere from the patch's
+  base-LOD bounds; skirts excluded).
+- Each frame each patch selects its LOD from the projected screen area (`patch.SelectMeshPart(camera)`)
+  and the scene draws the returned triangle-list part with
+  `renderer.DrawMeshPart(part, Matrix.Identity, _effect)`. `Dispose` releases all patch LOD
+  buffers and the effect.
 
 `UnboundRealmsGame` wraps terrain rendering in `renderer.BeginFrame(camera)` →
-`renderer.Clear(skyColor)` → `terrainRenderer.Draw(camera)` → `renderer.EndFrame()`. After the
+`renderer.Clear(skyColor)` → `scene.Draw(camera)` → `renderer.EndFrame()`. After the
 world frame, the Myra `Desktop` renders the UI on top: the map view shows the map widget and
 legend, while the 3D view shows the debug overlay. The saved/restored device state keeps the
 world and UI from interfering across frames.

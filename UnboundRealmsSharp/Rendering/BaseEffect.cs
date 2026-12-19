@@ -52,13 +52,13 @@ public abstract class BaseEffect : Effect
 	public Matrix ViewProjection => _view * _projection;
 	public Matrix WorldViewProjection => _world * _view * _projection;
 
-	protected BaseEffect(GraphicsDevice device, byte[] effectCode)
-		: base(device, effectCode)
+	protected BaseEffect(byte[] effectCode)
+		: base(UR.GraphicsDevice, effectCode)
 	{
 	}
 
-	protected BaseEffect(GraphicsDevice device, byte[] effectCode, int index, int count)
-		: base(device, effectCode, index, count)
+	protected BaseEffect(byte[] effectCode, int index, int count)
+		: base(UR.GraphicsDevice, effectCode, index, count)
 	{
 	}
 

@@ -62,21 +62,20 @@ public sealed class TerrainEffect : BaseEffect
 		}
 	}
 
-	public TerrainEffect(GraphicsDevice device, WorldMap map)
-		: base(device, CompiledEffectLoader.LoadBytes("Terrain"))
+	public TerrainEffect(WorldMap map)
+		: base(CompiledEffectLoader.LoadBytes("Terrain"))
 	{
-		if (device is null)
-			throw new ArgumentNullException(nameof(device));
 		_map = map ?? throw new ArgumentNullException(nameof(map));
 
+		var device = UR.GraphicsDevice;
 		var splatColors = TerrainSplatMapBuilder.BuildColors(map);
 		_splatTexture = new Texture2D(device, map.Width, map.Height, false, SurfaceFormat.Color);
 		_splatTexture.SetData(splatColors);
 
-		_grassTexture = TextureAssetLoader.LoadFromFile(device, "Assets/Textures/terrain_grass.png");
-		_rockTexture = TextureAssetLoader.LoadFromFile(device, "Assets/Textures/terrain_rock.png");
-		_snowTexture = TextureAssetLoader.LoadFromFile(device, "Assets/Textures/terrain_snow.png");
-		_sandTexture = TextureAssetLoader.LoadFromFile(device, "Assets/Textures/terrain_sand.png");
+		_grassTexture = TextureAssetLoader.LoadFromFile("Assets/Textures/terrain_grass.png");
+		_rockTexture = TextureAssetLoader.LoadFromFile("Assets/Textures/terrain_rock.png");
+		_snowTexture = TextureAssetLoader.LoadFromFile("Assets/Textures/terrain_snow.png");
+		_sandTexture = TextureAssetLoader.LoadFromFile("Assets/Textures/terrain_sand.png");
 	}
 
 	protected override void UpdateMatrixParameters()

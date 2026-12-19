@@ -1,31 +1,45 @@
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using UnboundRealmsSharp.World;
 
 namespace UnboundRealmsSharp.Rendering;
 
 /// <summary>
 /// Terrain geometry model adapted from GPlayEngine's Terrain class: partitions the world
-/// heightfield into a uniform grid of square patches, exposes per-patch settings, and provides
-/// bilinear world-space height sampling.
+/// heightfield into a uniform grid of square patches, exposes terrain-wide LOD/skirt settings,
+/// and provides bilinear world-space height sampling. Patches own their GPU LOD levels; call
+/// <see cref="GenerateLods"/> with a graphics device before drawing.
 /// </summary>
-public sealed class Terrain
+public sealed class Terrain : IDisposable
 {
+	public const int DefaultPatchSize = 32;
+	public const int DefaultDetailLevels = 3;
+	public const float DefaultSkirtScale = 0.1f;
+
 	private readonly TerrainPatch[] _patches;
 
 	public WorldMap Map { get; }
-	public TerrainMeshGenerator MeshGenerator { get; }
 	public IReadOnlyList<TerrainPatch> Patches => _patches;
 	public BoundingBox Bounds { get; }
-	public int DetailLevels => MeshGenerator.DetailLevels;
+	public int DetailLevels { get; }
+	public float SkirtScale { get; }
 
 	public Terrain(
 		WorldMap map,
-		int patchSize = TerrainMeshGenerator.DefaultPatchSize,
-		int detailLevels = TerrainMeshGenerator.DefaultDetailLevels,
-		float skirtScale = TerrainMeshGenerator.DefaultSkirtScale)
+		int patchSize = DefaultPatchSize,
+		int detailLevels = DefaultDetailLevels,
+		float skirtScale = DefaultSkirtScale)
 	{
 		Map = map ?? throw new ArgumentNullException(nameof(map));
-		MeshGenerator = new TerrainMeshGenerator(patchSize, detailLevels, skirtScale);
+		if (patchSize < 1)
+			throw new ArgumentOutOfRangeException(nameof(patchSize), patchSize, "Patch size must be at least 1.");
+		if (detailLevels < 1 || detailLevels > 16)
+			throw new ArgumentOutOfRangeException(nameof(detailLevels), detailLevels, "Detail levels must be in the range 1..16.");
+		if (!float.IsFinite(skirtScale) || skirtScale < 0f)
+			throw new ArgumentOutOfRangeException(nameof(skirtScale), skirtScale, "Skirt scale must be a finite, non-negative number.");
+
+		DetailLevels = detailLevels;
+		SkirtScale = skirtScale;
 
 		// Cut the heightfield into square patches on shared sample indices. Neighbours share
 		// the same edge samples (x2/z2 of one patch equals x1/z1 of the next), which is what
@@ -41,7 +55,7 @@ public sealed class Terrain
 			{
 				var x1 = x;
 				var x2 = Math.Min(x1 + patchSize, map.Width - 1);
-				patches.Add(new TerrainPatch(patches.Count, row, column, map, x1, z1, x2, z2));
+				patches.Add(new TerrainPatch(patches.Count, row, column, map, x1, z1, x2, z2, detailLevels, skirtScale));
 			}
 		}
 
@@ -59,7 +73,12 @@ public sealed class Terrain
 		Bounds = new BoundingBox(min, max);
 	}
 
-	public TerrainMesh GenerateMesh(TerrainPatch patch, int level) => MeshGenerator.Generate(Map, patch, level);
+	/// <summary>Generates every patch's LOD mesh parts using <see cref="UR.GraphicsDevice"/>.</summary>
+	public void GenerateLods()
+	{
+		foreach (var patch in _patches)
+			patch.GenerateLods(Map);
+	}
 
 	/// <summary>
 	/// Bilinearly samples the terrain surface at a world-space X/Z position, clamped to the
@@ -85,5 +104,11 @@ public sealed class Terrain
 		var top = h00 + (h10 - h00) * fx;
 		var bottom = h01 + (h11 - h01) * fx;
 		return (top + (bottom - top) * fz) * Map.Parameters.Elevation;
+	}
+
+	public void Dispose()
+	{
+		foreach (var patch in _patches)
+			patch.Dispose();
 	}
 }
