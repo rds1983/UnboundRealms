@@ -1,0 +1,82 @@
+# Tasks
+
+Roadmap toward a Skyrim-like procedural world generator and explorer.
+
+## Phase 0 — Project Setup
+
+- [ ] Create `UnboundRealmsSharp.slnx` with the game and test projects
+- [ ] Create `UnboundRealmsSharp/UnboundRealmsSharp.csproj` (net8+, MonoGame desktop)
+- [ ] Create `UnboundRealmsSharp.Tests/UnboundRealmsSharp.Tests.csproj` (xunit)
+- [ ] Add and verify packages: MonoGame, DigitalRise Model, Myra (pulls XNAssets), efscriptgen
+- [ ] Set up asset pipeline: `Assets/` folders by type, `Effects/` for shaders
+- [ ] Smoke-test window: MonoGame app boots and renders a clear color
+- [ ] Create `Documentation/setup.md` describing build, run, and tool prerequisites
+
+## Phase 1 — World Generation Core
+
+- [ ] World parameters model: seed, size, elevation, water level, biome weights
+- [ ] Deterministic noise library (Perlin/Simplex/OpenSimplex) with seeded RNG
+- [ ] Heightmap generation (domain warping, mountain ridges)
+- [ ] Biome classification: forest, snowy, tundra, desert, ocean, ice
+- [ ] River network generation flowing from highlands to sea
+- [ ] Lake basins and water-level carving
+- [ ] Waterfall detection (steep drops along rivers)
+- [ ] Ice/sea-ice mask at cold latitudes
+- [ ] Chunked world data store (world partitioned into tiles)
+- [ ] Unit tests for determinism, heightmaps, biome thresholds, rivers
+
+## Phase 2 — Rendering (Forward)
+
+- [ ] Camera system (free-fly + first/third-person)
+- [ ] Terrain mesh generation per chunk with LOD
+- [ ] Terrain shader (efscriptgen) with splat/height-blended materials (grass, rock, snow, sand)
+- [ ] Sky and sun/atmosphere
+- [ ] Water rendering: lakes, rivers, ocean (animated normals, reflections/fresnel)
+- [ ] Waterfall rendering (flowing UVs, foam)
+- [ ] Foliage/vegetation: procedural trees, grass, snow cover
+- [ ] Ice rendering
+- [ ] Fog / distance culling
+
+## Phase 3 — Assets
+
+- [ ] Decide which assets are procedural in-code vs. authored (Blender) vs. generated textures
+- [ ] Generate textures (terrain splats, water normals, foliage)
+- [ ] Generate 3D models via Blender (trees, rocks, structures)
+- [ ] Import pipeline with XNAssets/DigitalRise Model
+- [ ] Documentation of asset sources and generation scripts
+
+## Phase 4 — Traversal & Gameplay
+
+- [ ] Player controller (walk, run, jump, gravity)
+- [ ] Terrain collision / height sampling
+- [ ] Water interaction (swim, buoyancy) if in scope
+- [ ] Streaming chunks around the player
+
+## Phase 5 — UI & World Map (Myra)
+
+- [ ] New World screen: input parameters (seed, size, etc.) and generate
+- [ ] HUD (position, compass, debug info)
+- [ ] World map view (overview of generated terrain)
+- [ ] Fast travel: click map point → teleport to location
+- [ ] Loading/progress overlay during generation
+
+## Phase 6 — Polish
+
+- [ ] Performance profiling and chunk generation budget
+- [ ] Day/night cycle (optional)
+- [ ] Weather/particles (snow, rain — optional)
+- [ ] Save/load world seed & player position
+
+## Phase 7 — Shadows (Lowest Priority)
+
+- [ ] Cascaded shadow maps (sun directional light)
+- [ ] Terrain/foliage shadow receivers and casters
+- [ ] Cascade fitting, peter-panning/ACNE mitigation, PCF filtering
+- [ ] Quality settings
+
+## Documentation
+
+- [ ] Architecture overview
+- [ ] World generation algorithm explanation
+- [ ] Rendering pipeline notes (forward + shaders)
+- [ ] Keep `README.md` metrics and screenshots current
