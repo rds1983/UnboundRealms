@@ -14,6 +14,7 @@ public sealed class Tile
 	public bool IsWaterfall { get; set; }
 	public float WaterfallDropMeters { get; set; }
 	public bool IsIce { get; set; }
+	public int RegionId { get; set; } = -1;
 	public MapTileType MapTile { get; set; }
 
 	public bool IsLake => LakeId >= 0;

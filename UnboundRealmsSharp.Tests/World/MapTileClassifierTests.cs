@@ -147,6 +147,7 @@ public class MapTileClassifierTests
 		Assert.True(landTiles > 0, "Expected land tiles.");
 		Assert.True(map.Count(MapTileType.Mountain) + map.Count(MapTileType.Hill) > 0,
 			"Expected hills or mountains.");
+		Assert.True(map.RegionCount > 0);
 	}
 
 	[Fact]

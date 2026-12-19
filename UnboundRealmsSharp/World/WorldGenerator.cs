@@ -16,6 +16,7 @@ public sealed class WorldGenerator
 		new WaterfallGenerator().Generate(map);
 		new IceMaskGenerator().Generate(map);
 		new MapTileClassifier().Classify(map);
+		new RegionPartitioner().Generate(map);
 		new WorldNaming().Assign(map);
 		return map;
 	}

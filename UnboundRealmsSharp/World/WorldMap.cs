@@ -15,6 +15,7 @@ public sealed class WorldMap
 	private readonly Tile[] _tiles;
 	private readonly List<int> _lakeSizes = [];
 	private readonly List<float> _lakeSurfaces = [];
+	private readonly List<int> _regionSizes = [];
 	private readonly Dictionary<int, string> _lakeNames = [];
 	private readonly Dictionary<int, string> _riverNames = [];
 
@@ -28,6 +29,7 @@ public sealed class WorldMap
 	public IReadOnlyDictionary<int, string> LakeNames => _lakeNames;
 	public IReadOnlyDictionary<int, string> RiverNames => _riverNames;
 	public int LakeCount => _lakeSizes.Count;
+	public int RegionCount => _regionSizes.Count;
 	public int RiverCount => _riverNames.Count;
 
 	public Tile this[int x, int y] => _tiles[y * Width + x];
@@ -108,6 +110,14 @@ public sealed class WorldMap
 		return _lakeSurfaces[lakeId];
 	}
 
+	public int GetRegionSize(int regionId)
+	{
+		if (regionId < 0 || regionId >= _regionSizes.Count)
+			throw new ArgumentOutOfRangeException(nameof(regionId), regionId, "Region id is out of range.");
+
+		return _regionSizes[regionId];
+	}
+
 	public bool HasLakeName(int lakeId) => _lakeNames.ContainsKey(lakeId);
 
 	public string GetLakeName(int lakeId)
@@ -151,6 +161,21 @@ public sealed class WorldMap
 	{
 		_lakeSizes.Clear();
 		_lakeSurfaces.Clear();
+	}
+
+	internal int AddRegion(int size)
+	{
+		if (size < 1)
+			throw new ArgumentOutOfRangeException(nameof(size), size, "Region size must be at least 1.");
+
+		var regionId = _regionSizes.Count;
+		_regionSizes.Add(size);
+		return regionId;
+	}
+
+	internal void ResetRegions()
+	{
+		_regionSizes.Clear();
 	}
 
 	internal void ResetNames()

@@ -48,6 +48,7 @@ public class WorldMapTests
 		Assert.Equal(-1, tile.RiverDirection);
 		Assert.Equal(-1, tile.RiverId);
 		Assert.Equal(-1, tile.LakeId);
+		Assert.Equal(-1, tile.RegionId);
 		Assert.False(tile.IsLake);
 		Assert.False(tile.IsRiver);
 		Assert.False(tile.IsWaterfall);
@@ -112,6 +113,24 @@ public class WorldMapTests
 
 		map.ResetLakes();
 		Assert.Equal(0, map.LakeCount);
+	}
+
+	[Fact]
+	public void RegionMetadata_IsTracked()
+	{
+		var map = new WorldMap(new WorldParameters { Size = 1 }, 2, 2);
+
+		Assert.Equal(0, map.RegionCount);
+		Assert.Equal(0, map.AddRegion(3));
+		Assert.Equal(1, map.AddRegion(1));
+		Assert.Equal(2, map.RegionCount);
+		Assert.Equal(3, map.GetRegionSize(0));
+		Assert.Equal(1, map.GetRegionSize(1));
+		Assert.Throws<ArgumentOutOfRangeException>(() => map.GetRegionSize(2));
+		Assert.Throws<ArgumentOutOfRangeException>(() => map.AddRegion(0));
+
+		map.ResetRegions();
+		Assert.Equal(0, map.RegionCount);
 	}
 
 	[Fact]

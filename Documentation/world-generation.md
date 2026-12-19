@@ -167,3 +167,20 @@ and lake tiles (land tiles are skipped):
   `latitudeTemp = 1 - |2 * latitude - 1|` is cold at poles, warm at the equator.
 - A water/lake tile freezes when temperature < `clamp(0.15 * IceWeight, 0, 1)`.
   `IceWeight <= 0` disables ice.
+
+## Regions
+
+`RegionPartitioner.Generate(WorldMap)` splits all land tiles (`Tile.IsLake || Height > WaterLevel`)
+into contiguous regions and sets `Tile.RegionId` (`-1` for water tiles):
+
+- **Desired count** — constructor `RegionPartitioner(int? desiredRegionCount = null)`;
+  when null, `Math.Clamp(Size / 2, 1, RegionPartitioner.MaxAutoRegions)` (default max 16).
+- **Seeds** — farthest-point sampling over land tiles, seeded from `WorldRandom(Seed + 1009)`;
+  the first seed is random, each next seed is the land tile farthest from all existing seeds
+  (ties resolved by row-major order).
+- **Growth** — a multi-source BFS over 8 neighbors assigns each unclaimed land tile to the
+  region of the tile it expands from, guaranteeing each region is connected.
+- **Islands** — land components not reached from any seed form their own regions.
+
+Results are stored on the map: `RegionCount`, `GetRegionSize(regionId)` (tile count), and
+`Tile.RegionId`. Region naming is a separate pass.
