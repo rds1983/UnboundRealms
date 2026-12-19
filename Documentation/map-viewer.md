@@ -57,6 +57,26 @@ creates a `WorldMap` and runs each pass on it:
 | Tundra | 144, 142, 110 |
 | Desert | 216, 194, 130 |
 
+## Labels
+
+`MapLabelGenerator.Generate(WorldMap)` produces `WorldMapLabel` entries for names on the map:
+
+- **Regions** — every named region (minimum 1 tile).
+- **Lakes** — lakes with at least `MapLabelGenerator.MinLakeSize` (24) tiles.
+- **Rivers** — river systems with at least `MapLabelGenerator.MinRiverSize` (16) tiles.
+
+Each label is anchored at the tile of its feature closest to the feature's tile centroid. Labels
+are ordered by kind (regions, lakes, rivers) and by descending tile count within each kind.
+
+`WorldMapWidget` draws labels with `RenderContext.DrawString` using Myra's built-in
+`DefaultAssets.DebugFontSystem` font (16 px regions, 11 px lakes, 10 px rivers):
+
+- Regions are drawn uppercase in pale gold; lakes in light cyan; rivers in pale blue-white,
+  each with a dark drop shadow for readability.
+- Labels are placed near their anchor tile with a simple overlap check and fallback offset
+  positions; any label that still cannot fit without overlapping earlier labels is skipped.
+- Tile coordinates convert to screen pixels via the map texture destination rectangle.
+
 ## UI
 
 - `WorldMapTextureBuilder.Build(graphicsDevice, map)` converts a `WorldMap` into a `Texture2D`

@@ -62,8 +62,8 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [ ] HUD (position, compass, debug info)
 - [x] Simple 2D tile map viewer (custom Myra widget) with tile classification and color legend
 - [ ] World map view enhancements (interactive pan/zoom, labels, fast travel integration)
-- [ ] Display region names on the world map
-- [ ] Display lake and river names on the world map
+- [x] Display region names on the world map
+- [x] Display lake and river names on the world map
 - [ ] Fast travel: click map point → teleport to location
 - [ ] Loading/progress overlay during generation
 
