@@ -62,7 +62,9 @@ public class UnboundRealmsGame : Game
 		_terrainRenderer = new TerrainRenderer(_renderer, _world);
 
 		var root = new Panel();
-		root.Widgets.Add(new WorldMapWidget(_mapTexture, _world));
+		var mapWidget = new WorldMapWidget(_mapTexture, _world);
+		mapWidget.TileClicked += OnMapTileClicked;
+		root.Widgets.Add(mapWidget);
 		root.Widgets.Add(WorldMapLegend.Build(parameters, _world));
 
 		_desktop = new Desktop { Root = root };
@@ -75,12 +77,20 @@ public class UnboundRealmsGame : Game
 			Exit();
 
 		if (keyboard.IsKeyDown(Keys.Tab) && _previousKeyboard.IsKeyUp(Keys.Tab))
+		{
 			_terrainView = !_terrainView;
+			_previousMouse = Mouse.GetState();
+		}
 
-		UpdateCamera(gameTime, keyboard);
+		if (keyboard.IsKeyDown(Keys.M) && _previousKeyboard.IsKeyUp(Keys.M) && _terrainView)
+		{
+			_terrainView = false;
+			_previousMouse = Mouse.GetState();
+		}
+
+		if (_terrainView)
+			UpdateCamera(gameTime, keyboard);
 		_previousKeyboard = keyboard;
-
-		_desktop?.UpdateInput();
 		base.Update(gameTime);
 	}
 
@@ -98,7 +108,12 @@ public class UnboundRealmsGame : Game
 			- (keyboard.IsKeyDown(Keys.Q) || keyboard.IsKeyDown(Keys.LeftControl) ? 1f : 0f);
 		var fast = keyboard.IsKeyDown(Keys.LeftShift) || keyboard.IsKeyDown(Keys.RightShift);
 
-		_cameraController.Update((float)gameTime.ElapsedGameTime.TotalSeconds, forward, right, up, fast);
+		var deltaTime = (float)gameTime.ElapsedGameTime.TotalSeconds;
+		_cameraController.Update(deltaTime, forward, right, up, fast);
+		_cameraController.Rotate(
+			deltaTime,
+			Axis(Keys.Right, Keys.Left, keyboard),
+			Axis(Keys.Up, Keys.Down, keyboard));
 
 		var mouse = Mouse.GetState();
 		if (IsActive && mouse.RightButton == ButtonState.Pressed && _previousMouse.RightButton == ButtonState.Pressed)
@@ -106,6 +121,29 @@ public class UnboundRealmsGame : Game
 		_previousMouse = mouse;
 
 		_camera.SetAspectRatio(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
+	}
+
+	private void OnMapTileClicked(int tileX, int tileY)
+	{
+		if (_world is null || !_world.InBounds(tileX, tileY))
+			return;
+
+		var parameters = _world.Parameters;
+		var elevation = parameters.Elevation;
+		var effectiveWaterLevel = Math.Clamp(
+			parameters.WaterLevel * (0.5f + 0.5f * parameters.BiomeWeights.Ocean),
+			0f,
+			1f);
+		var surfaceHeight = MathF.Max(_world[tileX, tileY].Height, effectiveWaterLevel) * elevation;
+		var eyeOffset = _camera.Mode == CameraMode.FreeFly ? _camera.EyeHeight : 0f;
+
+		_camera.Position = new Vector3(
+			tileX * _world.SpacingMeters,
+			surfaceHeight + eyeOffset,
+			tileY * _world.SpacingMeters);
+		_camera.Pitch = -0.2f;
+		_terrainView = true;
+		_previousMouse = Mouse.GetState();
 	}
 
 	private static float Axis(Keys positive, Keys negative, KeyboardState keyboard) =>

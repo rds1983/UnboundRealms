@@ -69,6 +69,27 @@ public class CameraControllerTests
 	}
 
 	[Fact]
+	public void Rotate_AppliesKeyboardLookSpeedAndClampsPitch()
+	{
+		var camera = new Camera();
+		var controller = new CameraController(camera) { KeyboardLookSpeed = 2f };
+
+		controller.Rotate(0.5f, yawInput: 1f, pitchInput: -1f);
+		Assert.Equal(1f, camera.Yaw, 4);
+		Assert.Equal(-1f, camera.Pitch, 4);
+
+		controller.Rotate(0.25f, yawInput: -2f, pitchInput: 100f);
+		Assert.Equal(0f, camera.Yaw, 4);
+		Assert.Equal(Camera.MaxPitch, camera.Pitch, 4);
+
+		controller.Rotate(1f, yawInput: 0f, pitchInput: -100f);
+		Assert.Equal(-Camera.MaxPitch, camera.Pitch, 4);
+
+		Assert.Throws<ArgumentOutOfRangeException>(() => controller.Rotate(-1f, 0f, 0f));
+		Assert.Throws<ArgumentOutOfRangeException>(() => controller.Rotate(float.NaN, 0f, 0f));
+	}
+
+	[Fact]
 	public void CycleMode_CyclesThroughAllModes()
 	{
 		var camera = new Camera();
@@ -103,6 +124,8 @@ public class CameraControllerTests
 		Assert.Throws<ArgumentOutOfRangeException>(() => controller.FastMoveMultiplier = float.NaN);
 		Assert.Throws<ArgumentOutOfRangeException>(() => controller.LookSensitivity = 0f);
 		Assert.Throws<ArgumentOutOfRangeException>(() => controller.LookSensitivity = float.NaN);
+		Assert.Throws<ArgumentOutOfRangeException>(() => controller.KeyboardLookSpeed = 0f);
+		Assert.Throws<ArgumentOutOfRangeException>(() => controller.KeyboardLookSpeed = float.NaN);
 
 		Assert.Throws<ArgumentOutOfRangeException>(() => controller.Update(-1f, 0f, 0f, 0f));
 		Assert.Throws<ArgumentOutOfRangeException>(() => controller.Update(float.NaN, 0f, 0f, 0f));

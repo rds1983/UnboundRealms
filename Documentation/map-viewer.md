@@ -85,6 +85,11 @@ are ordered by kind (regions, lakes, rivers) and by descending tile count within
 - `WorldMapWidget` is a custom `Myra.Graphics2D.UI.Widget` (overrides `InternalMeasure` and
   `InternalRender`); it sets Myra `Background`/`Border` properties and draws the map texture
   centered as a square using nearest-neighbor filtering.
+- `WorldMapLayout` computes the centered square map destination and converts clicks inside it to
+  tile coordinates. `WorldMapWidget.OnTouchDown` raises `TileClicked(tileX, tileY)`;
+  `UnboundRealmsGame` spawns the camera at the tile's 3D surface and switches to the terrain
+  view. `M` returns from terrain to the map, and the Myra desktop only receives input while the
+  map view is active.
 - `WorldMapLegend` is a Myra `VerticalStackPanel` overlay showing the title (seed, chunk and
   tile dimensions) and color swatches with `WorldMap.Count(...)` tile counts.
 - `UnboundRealmsGame` hosts the widgets in a Myra `Desktop` with a `Panel` root.

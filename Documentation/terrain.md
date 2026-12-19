@@ -14,15 +14,23 @@ For sample `(sampleX, sampleY)`:
 
 ## LOD Levels
 
-| LOD | Sample step | Standard chunk grid | Vertices | Triangles |
-|---|---|---|---|---|
-| `L0` | 1 | 17 × 17 | 289 | 512 |
-| `L1` | 2 | 9 × 9 | 81 | 128 |
-| `L2` | 4 | 5 × 5 | 25 | 32 |
-| `L3` | 8 | 3 × 3 | 9 | 8 |
+| LOD | Sample step | Standard chunk grid | Base vertices | Base triangles | Skirt vertices | Skirt triangles |
+|---|---|---|---|---|---|---|
+| `L0` | 1 | 17 × 17 | 289 | 512 | 68 | 128 |
+| `L1` | 2 | 9 × 9 | 81 | 128 | 36 | 64 |
+| `L2` | 4 | 5 × 5 | 25 | 32 | 20 | 32 |
+| `L3` | 8 | 3 × 3 | 9 | 8 | 12 | 16 |
 
 Partial edge chunks always include the final edge sample even when the span is not divisible
 by the step (`SampleOffsetsX` / `SampleOffsetsY` record the offsets).
+
+## Skirts
+
+Every chunk mesh includes a 16 m skirt (`TerrainMeshGenerator.SkirtDepthMeters`) around all four
+edges. The border vertices of each edge are duplicated with Y lowered by the skirt depth while
+keeping the edge vertex's normal and texture coordinate. Skirt strips are appended after the base
+terrain indices with outward-facing winding, so the vertical faces close LOD cracks between
+neighbouring chunks rendered at different resolutions.
 
 ## Vertices and Indices
 
@@ -38,6 +46,7 @@ by the step (`SampleOffsetsX` / `SampleOffsetsY` record the offsets).
 
 `TerrainMeshGenerator.Generate(WorldMap, WorldChunk, TerrainLod lod = TerrainLod.L0)` returns a
 `TerrainMesh` with `Chunk`, `Lod`, `Step`, `SampleOffsetsX/Y`, `Columns`, `Rows`,
+`BaseVertexCount`, `BaseTriangleCount`, `SkirtVertexCount`, `SkirtTriangleCount`,
 `Vertices`, `Indices`, `VertexCount`, `IndexCount`, and `TriangleCount`.
 
 LOD selection:
@@ -46,8 +55,7 @@ LOD selection:
 - `SelectLod(WorldChunk, Vector3 cameraPosition)` — horizontal distance from the camera to the
   chunk's XZ bounds.
 
-Chunks at different LOD levels form independent grids; LOD seam stitching and GPU buffers are
-later work.
+Chunks at different LOD levels form independent grids; edge skirts hide the resulting seams.
 
 ## Terrain Shader
 
@@ -113,10 +121,11 @@ upload, effect application, and statistics live in `Renderer`; see [rendering.md
 Sun direction/color, ambient light, and detail tiling are properties on `TerrainEffect` with
 the previous values as defaults.
 
-`UnboundRealmsGame` starts in the 2D map view; `Tab` toggles between the map and 3D terrain
-views. Passing `--terrain` on the command line starts directly in the 3D terrain view (used for
+`UnboundRealmsGame` starts in the 2D map view; clicking a map tile enters the 3D terrain view at
+that location, `M` returns to the map, and `Tab` toggles between the views. Passing `--terrain`
+on the command line starts directly in the 3D terrain view (used for
 screenshots/verification). Camera controls: `WASD`, `E`/`Space` and `Q`/`Ctrl` (free-fly),
-`Shift` (fast), right mouse (look), `F1` (cycle camera mode).
+`Shift` (fast), arrow keys (rotate), right mouse (look), `F1` (cycle camera mode).
 
 ![Terrain rendering](Images/terrain-view.png)
 

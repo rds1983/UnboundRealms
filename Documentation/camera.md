@@ -40,8 +40,11 @@ Movement helpers: `Move(delta)`, `MoveFreeFly(forward, right, up)` along the cam
 
 `CameraController` wraps a `Camera`:
 
-- `MoveSpeed` (25 m/s), `FastMoveMultiplier` (4), `LookSensitivity` (0.0025 rad/pixel).
+- `MoveSpeed` (25 m/s), `FastMoveMultiplier` (4), `LookSensitivity` (0.0025 rad/pixel),
+  `KeyboardLookSpeed` (1.6 rad/s).
 - `Look(pixelDelta)` — `Yaw += dx * sensitivity`, `Pitch -= dy * sensitivity` (pitch clamped).
+- `Rotate(deltaTime, yawInput, pitchInput)` — keyboard look scaled by `KeyboardLookSpeed × deltaTime`
+  (pitch clamped).
 - `Update(deltaTime, forward, right, up, fast)` — normalizes input length to ≤ 1 (no faster
   diagonals), scales by speed × delta, and applies free-fly (3D) or ground (XZ) movement.
   `fast` multiplies speed by `FastMoveMultiplier`.
@@ -55,7 +58,12 @@ Movement helpers: `Move(delta)`, `MoveFreeFly(forward, right, up)` along the cam
 - `W/A/S/D` — forward/back/left/right.
 - `E` or `Space` / `Q` or `LeftControl` — up/down (free-fly only).
 - `Shift` — fast movement.
+- `Arrow Right/Left` — rotate yaw; `Arrow Up/Down` — rotate pitch.
 - Hold right mouse button — mouse look (pixel delta).
 - Aspect ratio is refreshed from the viewport each frame.
 
-The camera is not drawn yet; terrain meshing and the 3D renderer consume it next.
+Camera updates only run in the 3D terrain view. Clicking a tile on the world map enters the
+terrain view with the camera placed at that tile's surface (clamped to the water level) plus eye
+height in free-fly mode and a slight downward pitch; `M` returns to the map view, and `Tab`
+toggles between both views. Keyboard rotation and movement are disabled while the map is shown
+so map clicks are not disturbed.

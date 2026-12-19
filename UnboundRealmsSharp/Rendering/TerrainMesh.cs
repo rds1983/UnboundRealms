@@ -13,9 +13,13 @@ public sealed class TerrainMesh
 	public int[] SampleOffsetsY { get; }
 	public int Columns => SampleOffsetsX.Length;
 	public int Rows => SampleOffsetsY.Length;
+	public int BaseVertexCount => Columns * Rows;
+	public int BaseTriangleCount => (Columns - 1) * (Rows - 1) * 2;
 	public int VertexCount => Vertices.Length;
 	public int IndexCount => Indices.Length;
 	public int TriangleCount => Indices.Length / 3;
+	public int SkirtVertexCount => VertexCount - BaseVertexCount;
+	public int SkirtTriangleCount => TriangleCount - BaseTriangleCount;
 
 	public VertexPositionNormalTexture[] Vertices { get; }
 	public int[] Indices { get; }
@@ -46,13 +50,15 @@ public sealed class TerrainMesh
 		if (sampleOffsetsY.Length < 2)
 			throw new ArgumentException("At least two sample offsets are required on the Y axis.", nameof(sampleOffsetsY));
 
-		var expectedVertexCount = sampleOffsetsX.Length * sampleOffsetsY.Length;
+		var columns = sampleOffsetsX.Length;
+		var rows = sampleOffsetsY.Length;
+		var expectedVertexCount = columns * rows + 2 * (columns + rows);
 		if (vertices.Length != expectedVertexCount)
-			throw new ArgumentException("Vertex count must equal Columns * Rows.", nameof(vertices));
+			throw new ArgumentException("Vertex count must equal Columns * Rows plus the 2 * (Columns + Rows) skirt vertices.", nameof(vertices));
 
-		var expectedIndexCount = (sampleOffsetsX.Length - 1) * (sampleOffsetsY.Length - 1) * 6;
+		var expectedIndexCount = (columns - 1) * (rows - 1) * 6 + (2 * (columns - 1) + 2 * (rows - 1)) * 6;
 		if (indices.Length != expectedIndexCount)
-			throw new ArgumentException("Index count must equal (Columns - 1) * (Rows - 1) * 6.", nameof(indices));
+			throw new ArgumentException("Index count must equal the terrain and skirt triangle counts * 3.", nameof(indices));
 
 		foreach (var index in indices)
 		{

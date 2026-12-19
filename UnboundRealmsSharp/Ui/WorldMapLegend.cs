@@ -36,6 +36,13 @@ public static class WorldMapLegend
 		{
 			Text = $"{parameters.Size}x{parameters.Size} chunks - {map.Width}x{map.Height} tiles",
 			TextColor = new Color(190, 200, 214),
+			Margin = new Thickness(0, 0, 0, 2)
+		});
+
+		panel.Widgets.Add(new Label
+		{
+			Text = "Click map to travel - M returns to map",
+			TextColor = new Color(160, 176, 196),
 			Margin = new Thickness(0, 0, 0, 6)
 		});
 

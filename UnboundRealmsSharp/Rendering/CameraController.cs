@@ -7,10 +7,12 @@ public sealed class CameraController
 	public const float DefaultMoveSpeed = 25f;
 	public const float DefaultFastMoveMultiplier = 4f;
 	public const float DefaultLookSensitivity = 0.0025f;
+	public const float DefaultKeyboardLookSpeed = 1.6f;
 
 	private float _moveSpeed = DefaultMoveSpeed;
 	private float _fastMoveMultiplier = DefaultFastMoveMultiplier;
 	private float _lookSensitivity = DefaultLookSensitivity;
+	private float _keyboardLookSpeed = DefaultKeyboardLookSpeed;
 
 	public Camera Camera { get; }
 
@@ -50,6 +52,18 @@ public sealed class CameraController
 		}
 	}
 
+	public float KeyboardLookSpeed
+	{
+		get => _keyboardLookSpeed;
+		set
+		{
+			if (!float.IsFinite(value) || value <= 0f)
+				throw new ArgumentOutOfRangeException(nameof(value), value, "Keyboard look speed must be a finite, positive number.");
+
+			_keyboardLookSpeed = value;
+		}
+	}
+
 	public CameraController(Camera camera)
 	{
 		Camera = camera ?? throw new ArgumentNullException(nameof(camera));
@@ -59,6 +73,16 @@ public sealed class CameraController
 	{
 		Camera.Yaw += pixelDelta.X * _lookSensitivity;
 		Camera.Pitch -= pixelDelta.Y * _lookSensitivity;
+	}
+
+	public void Rotate(float deltaTime, float yawInput, float pitchInput)
+	{
+		if (!float.IsFinite(deltaTime) || deltaTime < 0f)
+			throw new ArgumentOutOfRangeException(nameof(deltaTime), deltaTime, "Delta time must be finite and non-negative.");
+
+		var angle = _keyboardLookSpeed * deltaTime;
+		Camera.Yaw += yawInput * angle;
+		Camera.Pitch += pitchInput * angle;
 	}
 
 	public void Update(float deltaTime, float forward, float right, float up, bool fast = false)

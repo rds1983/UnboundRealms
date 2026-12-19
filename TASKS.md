@@ -36,6 +36,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Terrain mesh generation per chunk with LOD
 - [x] Terrain shader (efscriptgen) with splat/height-blended materials (grass, rock, snow, sand)
 - [x] Low-level Renderer service (BaseEffect effects, DrModelMeshPart drawing, frame state and statistics)
+- [x] Terrain edge skirts to hide LOD seams between chunks
 - [ ] Sky and sun/atmosphere
 - [ ] Water rendering: lakes, rivers, ocean (animated normals, reflections/fresnel)
 - [ ] Waterfall rendering (flowing UVs, foam)
@@ -66,7 +67,8 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [ ] World map view enhancements (interactive pan/zoom, labels, fast travel integration)
 - [x] Display region names on the world map
 - [x] Display lake and river names on the world map
-- [ ] Fast travel: click map point → teleport to location
+- [x] Map click travel: click map tile to enter 3D terrain at that location; M returns to map
+- [x] Keyboard camera rotation (arrow keys)
 - [ ] Loading/progress overlay during generation
 
 ## Phase 6 — Polish
@@ -87,5 +89,4 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 
 - [ ] Architecture overview
 - [ ] World generation algorithm explanation
-- [ ] Rendering pipeline notes (forward + shaders)
-- [ ] Keep `README.md` metrics and screenshots current
+- [ ] Rendering pipeline not

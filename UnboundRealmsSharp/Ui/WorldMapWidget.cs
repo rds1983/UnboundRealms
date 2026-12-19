@@ -26,6 +26,8 @@ public sealed class WorldMapWidget : Widget
 	private readonly SpriteFontBase _lakeFont;
 	private readonly SpriteFontBase _riverFont;
 
+	public event Action<int, int>? TileClicked;
+
 	public WorldMapWidget(Texture2D mapTexture, WorldMap world)
 	{
 		_mapTexture = mapTexture ?? throw new ArgumentNullException(nameof(mapTexture));
@@ -53,19 +55,25 @@ public sealed class WorldMapWidget : Widget
 		if (bounds.Width <= 0 || bounds.Height <= 0)
 			return;
 
-		const int padding = 16;
-		var side = Math.Min(bounds.Width, bounds.Height) - padding * 2;
-		if (side <= 0)
+		var destination = WorldMapLayout.GetMapBounds(bounds);
+		if (destination.Width <= 0 || destination.Height <= 0)
 			return;
-
-		var destination = new Rectangle(
-			bounds.X + (bounds.Width - side) / 2,
-			bounds.Y + (bounds.Height - side) / 2,
-			side,
-			side);
 
 		context.Draw(_mapTexture, destination, null, Color.White, 0f, 0f, TextureFiltering.Nearest);
 		DrawLabels(context, destination);
+	}
+
+	public override void OnTouchDown()
+	{
+		base.OnTouchDown();
+
+		var local = LocalMousePosition;
+		if (local is null)
+			return;
+
+		var position = new Point(ActualBounds.X + local.Value.X, ActualBounds.Y + local.Value.Y);
+		if (WorldMapLayout.TryGetTile(position, ActualBounds, _world.Width, _world.Height, out var tileX, out var tileY))
+			TileClicked?.Invoke(tileX, tileY);
 	}
 
 	private void DrawLabels(RenderContext context, Rectangle destination)

@@ -10,6 +10,7 @@ public sealed class TerrainMeshGenerator
 	public const float Lod1DistanceMeters = 96f;
 	public const float Lod2DistanceMeters = 192f;
 	public const float Lod3DistanceMeters = 384f;
+	public const float SkirtDepthMeters = 16f;
 
 	public static readonly int[] LodSteps = [1, 2, 4, 8];
 
@@ -31,7 +32,9 @@ public sealed class TerrainMeshGenerator
 		var offsetsY = BuildOffsets(chunk.Height - 1, step);
 		var columns = offsetsX.Length;
 		var rows = offsetsY.Length;
-		var vertices = new VertexPositionNormalTexture[columns * rows];
+		var baseVertexCount = columns * rows;
+		var skirtVertexCount = 2 * (columns + rows);
+		var vertices = new VertexPositionNormalTexture[baseVertexCount + skirtVertexCount];
 
 		var spacing = map.SpacingMeters;
 		var elevation = map.Parameters.Elevation;
@@ -67,7 +70,9 @@ public sealed class TerrainMeshGenerator
 			}
 		}
 
-		var indices = new int[(columns - 1) * (rows - 1) * 6];
+		var baseIndexCount = (columns - 1) * (rows - 1) * 6;
+		var skirtQuadCount = 2 * (columns - 1) + 2 * (rows - 1);
+		var indices = new int[baseIndexCount + skirtQuadCount * 6];
 		var index = 0;
 
 		for (var row = 0; row < rows - 1; row++)
@@ -88,7 +93,75 @@ public sealed class TerrainMeshGenerator
 			}
 		}
 
+		var vertexCursor = baseVertexCount;
+		var indexCursor = baseIndexCount;
+
+		var topEdge = new int[columns];
+		var bottomEdge = new int[columns];
+		for (var col = 0; col < columns; col++)
+		{
+			topEdge[col] = col;
+			bottomEdge[col] = (rows - 1) * columns + col;
+		}
+
+		var leftEdge = new int[rows];
+		var rightEdge = new int[rows];
+		for (var row = 0; row < rows; row++)
+		{
+			leftEdge[row] = row * columns;
+			rightEdge[row] = row * columns + columns - 1;
+		}
+
+		AddSkirtEdge(vertices, ref vertexCursor, indices, ref indexCursor, topEdge, reverseWinding: true);
+		AddSkirtEdge(vertices, ref vertexCursor, indices, ref indexCursor, bottomEdge, reverseWinding: false);
+		AddSkirtEdge(vertices, ref vertexCursor, indices, ref indexCursor, leftEdge, reverseWinding: false);
+		AddSkirtEdge(vertices, ref vertexCursor, indices, ref indexCursor, rightEdge, reverseWinding: true);
+
 		return new TerrainMesh(chunk, lod, step, offsetsX, offsetsY, vertices, indices);
+	}
+
+	private static void AddSkirtEdge(
+		VertexPositionNormalTexture[] vertices,
+		ref int vertexCursor,
+		int[] indices,
+		ref int indexCursor,
+		int[] edge,
+		bool reverseWinding)
+	{
+		var lowerStart = vertexCursor;
+		for (var i = 0; i < edge.Length; i++)
+		{
+			var lowered = vertices[edge[i]];
+			lowered.Position.Y -= SkirtDepthMeters;
+			vertices[vertexCursor++] = lowered;
+		}
+
+		for (var i = 0; i < edge.Length - 1; i++)
+		{
+			var a = edge[i];
+			var b = edge[i + 1];
+			var lowerA = lowerStart + i;
+			var lowerB = lowerA + 1;
+
+			if (reverseWinding)
+			{
+				indices[indexCursor++] = a;
+				indices[indexCursor++] = lowerB;
+				indices[indexCursor++] = b;
+				indices[indexCursor++] = a;
+				indices[indexCursor++] = lowerA;
+				indices[indexCursor++] = lowerB;
+			}
+			else
+			{
+				indices[indexCursor++] = a;
+				indices[indexCursor++] = b;
+				indices[indexCursor++] = lowerB;
+				indices[indexCursor++] = a;
+				indices[indexCursor++] = lowerB;
+				indices[indexCursor++] = lowerA;
+			}
+		}
 	}
 
 	public static TerrainLod SelectLod(float distanceMeters)
