@@ -49,10 +49,11 @@ and effects, while all device state and draw calls go through `Renderer`.
 
 `TerrainRenderer` (`Rendering/TerrainRenderer.cs`):
 
-- Owns the `TerrainEffect` and a cache of GPU `DrModelMeshPart`s keyed by chunk + LOD
-  (vertex/index buffers and bounding sphere built directly from `TerrainMesh`).
-- Selects each chunk's LOD from the camera and draws every visible part with
-  `renderer.DrawMeshPart(part, Matrix.Identity, _effect)`.
+- Owns the `TerrainEffect` and the `Terrain` patch model, plus a lazy cache of GPU
+  `DrModelMeshPart`s keyed by patch + LOD level (vertex/index buffers and a bounding sphere
+  from the patch's base-LOD bounds; skirts excluded).
+- Selects each patch's LOD from its projected screen area (`TerrainPatch.SelectLod`) and draws
+  every visible triangle-list part with `renderer.DrawMeshPart(part, Matrix.Identity, _effect)`.
 
 `UnboundRealmsGame` wraps terrain rendering in `renderer.BeginFrame(camera)` →
 `renderer.Clear(skyColor)` → `terrainRenderer.Draw(camera)` → `renderer.EndFrame()`. After the

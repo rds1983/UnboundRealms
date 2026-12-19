@@ -5,21 +5,36 @@ using UnboundRealmsSharp.World;
 
 namespace UnboundRealmsSharp.Rendering;
 
+/// <summary>
+/// High-level terrain scene renderer. Owns the terrain effect and lazily converts each
+/// patch/LOD <see cref="TerrainMesh"/> into GPU buffers, selects the LOD for each patch per
+/// frame from the camera's projected patch area, and submits every patch through
+/// <see cref="Renderer.DrawMeshPart"/> (which handles frustum culling and device state).
+/// </summary>
 public sealed class TerrainRenderer : IDisposable
 {
 	private readonly Renderer _renderer;
 	private readonly GraphicsDevice _graphicsDevice;
-	private readonly WorldMap _map;
+	private readonly Terrain _terrain;
 	private readonly TerrainEffect _effect;
-	private readonly TerrainMeshGenerator _meshGenerator = new();
-	private readonly Dictionary<(int ChunkX, int ChunkY, TerrainLod Lod), DrModelMeshPart> _meshes = new();
+
+	// GPU parts are created on first use per (patch, level) pair rather than all upfront,
+	// keeping memory bounded for large worlds.
+	private readonly Dictionary<(int Patch, int Level), DrModelMeshPart> _meshes = new();
+
+	public Terrain Terrain => _terrain;
 
 	public TerrainRenderer(Renderer renderer, WorldMap map)
+		: this(renderer, new Terrain(map))
+	{
+	}
+
+	public TerrainRenderer(Renderer renderer, Terrain terrain)
 	{
 		_renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
-		_map = map ?? throw new ArgumentNullException(nameof(map));
+		_terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
 		_graphicsDevice = renderer.GraphicsDevice;
-		_effect = new TerrainEffect(_graphicsDevice, map);
+		_effect = new TerrainEffect(_graphicsDevice, terrain.Map);
 	}
 
 	public void Draw(Camera camera)
@@ -27,21 +42,23 @@ public sealed class TerrainRenderer : IDisposable
 		if (camera is null)
 			throw new ArgumentNullException(nameof(camera));
 
-		foreach (var chunk in _map.Chunks)
+		var viewProjection = camera.ViewProjection;
+		var detailLevels = _terrain.DetailLevels;
+		foreach (var patch in _terrain.Patches)
 		{
-			var lod = TerrainMeshGenerator.SelectLod(chunk, camera.ViewPosition);
-			var part = GetMesh(chunk, lod);
+			var level = TerrainPatch.SelectLod(patch.Bounds, viewProjection, detailLevels);
+			var part = GetMesh(patch, level);
 			_renderer.DrawMeshPart(part, Matrix.Identity, _effect);
 		}
 	}
 
-	private DrModelMeshPart GetMesh(WorldChunk chunk, TerrainLod lod)
+	private DrModelMeshPart GetMesh(TerrainPatch patch, int level)
 	{
-		var key = (chunk.ChunkX, chunk.ChunkY, lod);
+		var key = (patch.Index, level);
 		if (_meshes.TryGetValue(key, out var part))
 			return part;
 
-		var cpuMesh = _meshGenerator.Generate(_map, chunk, lod);
+		var cpuMesh = _terrain.GenerateMesh(patch, level);
 		part = CreateMeshPart(_graphicsDevice, cpuMesh);
 		_meshes[key] = part;
 		return part;
@@ -73,26 +90,16 @@ public sealed class TerrainRenderer : IDisposable
 			PrimitiveType = PrimitiveType.TriangleList,
 			StartIndex = 0,
 			VertexOffset = 0,
-			BoundingSphere = ComputeBoundingSphere(mesh.Vertices)
+			BoundingSphere = ComputeBoundingSphere(mesh.Patch.Bounds)
 		};
 	}
 
-	private static BoundingSphere ComputeBoundingSphere(VertexPositionNormalTexture[] vertices)
+	/// <summary>Bounding sphere around the patch's base-LOD AABB (skirts excluded).</summary>
+	private static BoundingSphere ComputeBoundingSphere(BoundingBox bounds)
 	{
-		var min = new Vector3(float.PositiveInfinity);
-		var max = new Vector3(float.NegativeInfinity);
-		foreach (var vertex in vertices)
-		{
-			min = Vector3.Min(min, vertex.Position);
-			max = Vector3.Max(max, vertex.Position);
-		}
-
-		var center = (min + max) * 0.5f;
-		var radiusSquared = 0f;
-		foreach (var vertex in vertices)
-			radiusSquared = MathF.Max(radiusSquared, Vector3.DistanceSquared(center, vertex.Position));
-
-		return new BoundingSphere(center, MathF.Sqrt(radiusSquared));
+		var center = (bounds.Min + bounds.Max) * 0.5f;
+		var radius = Vector3.Distance(bounds.Min, bounds.Max) * 0.5f;
+		return new BoundingSphere(center, radius);
 	}
 
 	public void Dispose()

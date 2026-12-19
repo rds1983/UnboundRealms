@@ -1,76 +1,75 @@
-using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using UnboundRealmsSharp.World;
 
 namespace UnboundRealmsSharp.Rendering;
 
+/// <summary>
+/// Immutable CPU mesh for one terrain patch at one LOD level. The vertex grid already includes
+/// the skirt ring (when <see cref="HasSkirt"/> is true), so the triangle list covers both the
+/// terrain surface and its vertical skirts.
+/// </summary>
 public sealed class TerrainMesh
 {
-	public WorldChunk Chunk { get; }
-	public TerrainLod Lod { get; }
+	public TerrainPatch Patch { get; }
+	public int Level { get; }
 	public int Step { get; }
-	public int[] SampleOffsetsX { get; }
-	public int[] SampleOffsetsY { get; }
-	public int Columns => SampleOffsetsX.Length;
-	public int Rows => SampleOffsetsY.Length;
-	public int BaseVertexCount => Columns * Rows;
-	public int BaseTriangleCount => (Columns - 1) * (Rows - 1) * 2;
+
+	// Vertex grid dimensions, including the two skirt rows/columns when hasSkirt is true.
+	public int Columns { get; }
+	public int Rows { get; }
+	public bool HasSkirt { get; }
 	public int VertexCount => Vertices.Length;
 	public int IndexCount => Indices.Length;
 	public int TriangleCount => Indices.Length / 3;
-	public int SkirtVertexCount => VertexCount - BaseVertexCount;
-	public int SkirtTriangleCount => TriangleCount - BaseTriangleCount;
 
 	public VertexPositionNormalTexture[] Vertices { get; }
 	public int[] Indices { get; }
 
 	public TerrainMesh(
-		WorldChunk chunk,
-		TerrainLod lod,
+		TerrainPatch patch,
+		int level,
 		int step,
-		int[] sampleOffsetsX,
-		int[] sampleOffsetsY,
+		int columns,
+		int rows,
+		bool hasSkirt,
 		VertexPositionNormalTexture[] vertices,
 		int[] indices)
 	{
-		if (chunk is null)
-			throw new ArgumentNullException(nameof(chunk));
-		if (sampleOffsetsX is null)
-			throw new ArgumentNullException(nameof(sampleOffsetsX));
-		if (sampleOffsetsY is null)
-			throw new ArgumentNullException(nameof(sampleOffsetsY));
+		if (patch is null)
+			throw new ArgumentNullException(nameof(patch));
 		if (vertices is null)
 			throw new ArgumentNullException(nameof(vertices));
 		if (indices is null)
 			throw new ArgumentNullException(nameof(indices));
+		if (level < 0)
+			throw new ArgumentOutOfRangeException(nameof(level), level, "Level must be non-negative.");
 		if (step < 1)
 			throw new ArgumentOutOfRangeException(nameof(step), step, "Step must be at least 1.");
-		if (sampleOffsetsX.Length < 2)
-			throw new ArgumentException("At least two sample offsets are required on the X axis.", nameof(sampleOffsetsX));
-		if (sampleOffsetsY.Length < 2)
-			throw new ArgumentException("At least two sample offsets are required on the Y axis.", nameof(sampleOffsetsY));
+		if (columns < 2)
+			throw new ArgumentOutOfRangeException(nameof(columns), columns, "Columns must be at least 2.");
+		if (rows < 2)
+			throw new ArgumentOutOfRangeException(nameof(rows), rows, "Rows must be at least 2.");
 
-		var columns = sampleOffsetsX.Length;
-		var rows = sampleOffsetsY.Length;
-		var expectedVertexCount = columns * rows + 2 * (columns + rows);
+		var expectedVertexCount = columns * rows;
 		if (vertices.Length != expectedVertexCount)
-			throw new ArgumentException("Vertex count must equal Columns * Rows plus the 2 * (Columns + Rows) skirt vertices.", nameof(vertices));
+			throw new ArgumentException("Vertex count must equal Columns * Rows.", nameof(vertices));
 
-		var expectedIndexCount = (columns - 1) * (rows - 1) * 6 + (2 * (columns - 1) + 2 * (rows - 1)) * 6;
+		// Triangle list: two triangles (six indices) per grid quad.
+		var expectedIndexCount = (columns - 1) * (rows - 1) * 6;
 		if (indices.Length != expectedIndexCount)
-			throw new ArgumentException("Index count must equal the terrain and skirt triangle counts * 3.", nameof(indices));
+			throw new ArgumentException("Index count does not match the terrain triangle-list topology.", nameof(indices));
 
 		foreach (var index in indices)
 		{
-			if (index >= vertices.Length)
+			if (index < 0 || index >= vertices.Length)
 				throw new ArgumentException("Index refers to a vertex outside the vertex array.", nameof(indices));
 		}
 
-		Chunk = chunk;
-		Lod = lod;
+		Patch = patch;
+		Level = level;
 		Step = step;
-		SampleOffsetsX = sampleOffsetsX;
-		SampleOffsetsY = sampleOffsetsY;
+		Columns = columns;
+		Rows = rows;
+		HasSkirt = hasSkirt;
 		Vertices = vertices;
 		Indices = indices;
 	}

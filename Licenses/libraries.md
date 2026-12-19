@@ -13,6 +13,12 @@ All must be compatible with this project's MIT license (`LICENSE` at repo root).
 | efscriptgen (dotnet tool) | 0.7.6 | MIT | https://licenses.nuget.org/MIT |
 | Udun.FastNoiseLite | 1.0.1 | MIT | https://licenses.nuget.org/MIT |
 
+## Adapted Source Code
+
+| Project | File(s) | License | License URL | Notes |
+|---|---|---|---|---|
+| GPlayEngine (https://github.com/fredakilla/GPlayEngine) | `src/graphics/Terrain.h/.cpp`, `TerrainPatch.h/.cpp`, `HeightField.h/.cpp` | Apache-2.0 (original copyright (c) 2015 Sean Taylor / GamePlay3D; modifications copyright (C) 2018 fredakilla) | https://www.apache.org/licenses/LICENSE-2.0 | Terrain patch/LOD/skirt architecture and heightfield sampling adapted into `UnboundRealmsSharp/Rendering/Terrain*.cs`; modified to use `WorldMap` heights, indexed triangle lists, our renderer, and our shader. |
+
 ## Transitive Dependencies
 
 | Library | Version | License | License URL |

@@ -1,61 +1,108 @@
-# Terrain Meshing
+# Terrain
 
-`Rendering/TerrainMeshGenerator.cs`, `TerrainMesh.cs`, and `TerrainLod.cs` turn a `WorldMap`
-chunk (a `WorldChunk` view, 17×17 samples including shared borders) into CPU mesh data.
+`Rendering/Terrain.cs`, `TerrainPatch.cs`, `TerrainMeshGenerator.cs`, and `TerrainMesh.cs`
+implement the terrain geometry model. The patch/LOD/skirt design is adapted from
+GPlayEngine's `Terrain` / `TerrainPatch` / `HeightField` implementation (Apache-2.0; see
+`Licenses/libraries.md`) to our `WorldMap`, MonoGame renderer, and shader. The main change
+from the original is that meshes are indexed **triangle lists** instead of degenerate-stitched
+triangle strips.
 
 ## World Coordinates
 
-For sample `(sampleX, sampleY)`:
+For heightfield sample `(sampleX, sampleZ)`:
 
 - `X = sampleX * WorldMap.SpacingMeters` (4 m for standard maps)
-- `Z = sampleY * WorldMap.SpacingMeters`
+- `Z = sampleZ * WorldMap.SpacingMeters`
 - `Y = Tile.Height * WorldParameters.Elevation` (meters)
 - `UV = (X / ChunkSizeMeters, Z / ChunkSizeMeters)` (world-tiled texture coordinates, 64 m period)
 
-## LOD Levels
+## Patches
 
-| LOD | Sample step | Standard chunk grid | Base vertices | Base triangles | Skirt vertices | Skirt triangles |
-|---|---|---|---|---|---|---|
-| `L0` | 1 | 17 × 17 | 289 | 512 | 68 | 128 |
-| `L1` | 2 | 9 × 9 | 81 | 128 | 36 | 64 |
-| `L2` | 4 | 5 × 5 | 25 | 32 | 20 | 32 |
-| `L3` | 8 | 3 × 3 | 9 | 8 | 12 | 16 |
+`Terrain` partitions the heightfield into a uniform grid of square patches on shared sample
+indices. Defaults come from `TerrainMeshGenerator`:
 
-Partial edge chunks always include the final edge sample even when the span is not divisible
-by the step (`SampleOffsetsX` / `SampleOffsetsY` record the offsets).
+- `PatchSize = 32` quads (128 m at 4 m sample spacing; a partial edge patch is created when the
+  map span is not divisible by the patch size).
+- `DetailLevels = 3` → LOD steps `1, 2, 4` samples (`step = 1 << level`).
+- `SkirtScale = 0.1` — skirt depth is a fraction of the terrain elevation (12 m at the default
+  120 m elevation).
 
-## Skirts
+Each patch owns inclusive sample bounds `(SampleX1, SampleZ1) .. (SampleX2, SampleZ2)`.
+Because neighbouring patches share the same edge samples, meshes at different LOD always land
+on the same X/Z coordinates along the shared edge; the only difference is how densely that edge
+is tessellated. The resulting vertical gap (crack) is filled by skirts.
 
-Every chunk mesh includes a 16 m skirt (`TerrainMeshGenerator.SkirtDepthMeters`) around all four
-edges. The border vertices of each edge are duplicated with Y lowered by the skirt depth while
-keeping the edge vertex's normal and texture coordinate. Skirt strips are appended after the base
-terrain indices with outward-facing winding, so the vertical faces close LOD cracks between
-neighbouring chunks rendered at different resolutions.
+`TerrainPatch.Bounds` is the patch's base-LOD world AABB computed directly from its height
+samples (skirt vertices are excluded). `Terrain.Bounds` merges all patch bounds.
 
-## Vertices and Indices
+## Mesh Generation
+
+`TerrainMeshGenerator.Generate(WorldMap map, TerrainPatch patch, int level)` builds one patch
+LOD:
+
+### Vertices
+
+The vertex grid walks the patch from `x1` to `x2` and `z1` to `z2` in `step`-sized increments,
+always forcing the final step to land on `x2` / `z2` so coarse meshes still touch the patch
+edges (and the shared edge samples of neighbours).
+
+When skirts are enabled (`SkirtScale > 0`) the grid gains a duplicate ring around its border:
+the loop emits a skirt copy before `x1` and after `x2` (and likewise along Z), so `Columns` and
+`Rows` include two extra rows/columns. Skirt vertices keep the same X/Z, normal, and UV as
+their border sample but have Y lowered by `SkirtScale * Elevation`. Because the ring is part of
+the regular grid, the normal triangle-list loop automatically builds all four skirt walls (the
+four corner cells are degenerate and contribute no area). Bounds never include the lowered
+skirt ring.
 
 - Vertex format: `VertexPositionNormalTexture` (`Position`, `Normal`, `TextureCoordinate`).
-- Normals are computed from the heightfield gradient using neighboring map samples (clamped /
-  one-sided at map borders):
-  `normal = normalize(-dH/dx, 1, -dH/dz)` where derivatives are in world meters/meter.
-- Indexing is row-major (`row * Columns + col`) with `int` indices. Each quad emits two
-  triangles in front-face winding order for MonoGame's default rasterizer:
-  `(topLeft, topRight, bottomRight)` and `(topLeft, bottomRight, bottomLeft)`.
+- Normals come from the heightfield gradient using fixed full-resolution neighbours (clamped at
+  map borders): `normal = normalize(-dH/dx, 1, -dH/dz)` in world units. Using fixed neighbours
+  instead of the LOD step keeps normals and lighting continuous across patch/LOD boundaries.
 
-## API
+### Indices
 
-`TerrainMeshGenerator.Generate(WorldMap, WorldChunk, TerrainLod lod = TerrainLod.L0)` returns a
-`TerrainMesh` with `Chunk`, `Lod`, `Step`, `SampleOffsetsX/Y`, `Columns`, `Rows`,
-`BaseVertexCount`, `BaseTriangleCount`, `SkirtVertexCount`, `SkirtTriangleCount`,
-`Vertices`, `Indices`, `VertexCount`, `IndexCount`, and `TriangleCount`.
+Indices are 32-bit `int[]` forming a triangle list: two triangles per grid quad, six indices
+per quad, in row-major order (`row * Columns + col`). Winding matches MonoGame's
+`CullCounterClockwise` front face:
 
-LOD selection:
+- `(topLeft, topRight, bottomRight)`
+- `(topLeft, bottomRight, bottomLeft)`
 
-- `SelectLod(float distanceMeters)` — `L0` < 96 m, `L1` < 192 m, `L2` < 384 m, else `L3`.
-- `SelectLod(WorldChunk, Vector3 cameraPosition)` — horizontal distance from the camera to the
-  chunk's XZ bounds.
+Topology for a full 32-quad patch:
 
-Chunks at different LOD levels form independent grids; edge skirts hide the resulting seams.
+| Level | Step | Base grid | Grid with skirt | Vertices | Triangles |
+|---|---|---|---|---|---|
+| 0 | 1 | 33 × 33 | 35 × 35 | 1225 | 1156 |
+| 1 | 2 | 17 × 17 | 19 × 19 | 361 | 324 |
+| 2 | 4 | 9 × 9 | 11 × 11 | 121 | 100 |
+
+`TerrainMesh` records `Patch`, `Level`, `Step`, `Columns`, `Rows`, `HasSkirt`, `Vertices`,
+`Indices`, `VertexCount`, `IndexCount`, and `TriangleCount`, and validates the counts.
+
+## LOD Selection
+
+`TerrainPatch.SelectLod(BoundingBox bounds, Matrix viewProjection, int detailLevels)` adapts
+GPlayEngine's screen-area metric:
+
+1. Project the eight corners of the patch AABB into normalized device coordinates.
+2. If any corner is behind the camera (`clip.W <= 0`), return `0` (full detail).
+3. Compute the projected area as a fraction of the viewport:
+   `areaFraction = (maxX - minX) * (maxY - minY) / 4`.
+4. `error = 0.1 / areaFraction` (target projected area is 10% of the viewport).
+5. Return `clamp(floor(error), 0, detailLevels - 1)`.
+
+`TerrainPatch.SelectLod(Camera camera, int detailLevels)` uses `camera.ViewProjection`.
+With one detail level, the result is always `0`.
+
+`TerrainRenderer` calls the static selector once per patch per frame with the frame's
+`ViewProjection` and only builds/caches the GPU mesh for the selected level.
+
+## Height Sampling
+
+`Terrain.GetHeight(float x, float z)` returns the world-space surface height at an X/Z position
+using clamped bilinear interpolation between neighbouring heightfield samples (adapted from
+GPlayEngine's `Terrain::getHeight` / `HeightField::getHeight`). Map-click travel currently
+still places the camera from exact tile heights, which match this sampling at sample positions.
 
 ## Terrain Shader
 
@@ -113,9 +160,10 @@ parameters on demand in `OnApply` (with `cViewProjection` updated when its matri
 `CompiledEffectLoader` loads `Effects/MonoGameOGL/bin/Terrain.efb`.
 
 `TerrainRenderer` (`Rendering/TerrainRenderer.cs`) is a high-level scene renderer: it owns the
-`TerrainEffect` and converts each `TerrainMesh` into a GPU `DrModelMeshPart` (vertex/index
-buffers + bounding sphere, cached directly per chunk+LOD), selects LODs from the camera
-(`TerrainMeshGenerator.SelectLod(chunk, camera.ViewPosition)`), and draws parts through
+`TerrainEffect` and lazily converts each patch/LOD `TerrainMesh` into a GPU
+`DrModelMeshPart` (vertex buffer, 32-bit index buffer, triangle-list primitive type, bounding
+sphere from the patch base bounds excluding skirts), cached per `(patch, level)`. For each
+patch it selects the LOD from the camera's projected area and draws the part through
 `Renderer.DrawMeshPart(part, Matrix.Identity, _effect)` (frustum culling, device state, matrix
 upload, effect application, and statistics live in `Renderer`; see [rendering.md](rendering.md)).
 Sun direction/color, ambient light, and detail tiling are properties on `TerrainEffect` with
@@ -129,4 +177,3 @@ screenshots/verification). Camera controls: `WASD`, `E`/`Space` and `Q`/`Ctrl` (
 debug overlay).
 
 ![Terrain rendering](Images/terrain-view.png)
-

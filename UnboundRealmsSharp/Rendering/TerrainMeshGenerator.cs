@@ -4,208 +4,186 @@ using UnboundRealmsSharp.World;
 
 namespace UnboundRealmsSharp.Rendering;
 
+/// <summary>
+/// Builds terrain patch meshes. The layout and LOD/skirt scheme are adapted from GPlayEngine's
+/// Terrain/TerrainPatch implementation, with one deliberate change: meshes are emitted as
+/// indexed triangle lists instead of degenerate-stitched triangle strips.
+/// </summary>
 public sealed class TerrainMeshGenerator
 {
-	public const int MaxLod = 3;
-	public const float Lod1DistanceMeters = 96f;
-	public const float Lod2DistanceMeters = 192f;
-	public const float Lod3DistanceMeters = 384f;
-	public const float SkirtDepthMeters = 16f;
+	public const int DefaultPatchSize = 32;
+	public const int DefaultDetailLevels = 3;
+	public const float DefaultSkirtScale = 0.1f;
 
-	public static readonly int[] LodSteps = [1, 2, 4, 8];
+	public int PatchSize { get; }
+	public int DetailLevels { get; }
 
-	public TerrainMesh Generate(WorldMap map, WorldChunk chunk, TerrainLod lod = TerrainLod.L0)
+	// Skirt depth as a fraction of the terrain's elevation range (GPlayEngine's skirtScale).
+	public float SkirtScale { get; }
+	public int MaxStep => 1 << (DetailLevels - 1);
+
+	public TerrainMeshGenerator(
+		int patchSize = DefaultPatchSize,
+		int detailLevels = DefaultDetailLevels,
+		float skirtScale = DefaultSkirtScale)
+	{
+		if (patchSize < 1)
+			throw new ArgumentOutOfRangeException(nameof(patchSize), patchSize, "Patch size must be at least 1.");
+		if (detailLevels < 1 || detailLevels > 16)
+			throw new ArgumentOutOfRangeException(nameof(detailLevels), detailLevels, "Detail levels must be in the range 1..16.");
+		if (!float.IsFinite(skirtScale) || skirtScale < 0f)
+			throw new ArgumentOutOfRangeException(nameof(skirtScale), skirtScale, "Skirt scale must be a finite, non-negative number.");
+
+		PatchSize = patchSize;
+		DetailLevels = detailLevels;
+		SkirtScale = skirtScale;
+	}
+
+	public TerrainMesh Generate(WorldMap map, TerrainPatch patch, int level)
 	{
 		if (map is null)
 			throw new ArgumentNullException(nameof(map));
-		if (chunk is null)
-			throw new ArgumentNullException(nameof(chunk));
-		if (!ReferenceEquals(chunk.World, map))
-			throw new ArgumentException("Chunk must belong to the specified map.", nameof(chunk));
+		if (patch is null)
+			throw new ArgumentNullException(nameof(patch));
+		if (level < 0 || level >= DetailLevels)
+			throw new ArgumentOutOfRangeException(nameof(level), level, "Invalid terrain LOD level.");
 
-		var lodIndex = (int)lod;
-		if (lodIndex < 0 || lodIndex >= LodSteps.Length)
-			throw new ArgumentOutOfRangeException(nameof(lod), lod, "Invalid terrain LOD.");
+		var step = 1 << level;
+		var x1 = patch.SampleX1;
+		var z1 = patch.SampleZ1;
+		var x2 = patch.SampleX2;
+		var z2 = patch.SampleZ2;
+		var hasSkirt = SkirtScale > 0f;
 
-		var step = LodSteps[lodIndex];
-		var offsetsX = BuildOffsets(chunk.Width - 1, step);
-		var offsetsY = BuildOffsets(chunk.Height - 1, step);
-		var columns = offsetsX.Length;
-		var rows = offsetsY.Length;
-		var baseVertexCount = columns * rows;
-		var skirtVertexCount = 2 * (columns + rows);
-		var vertices = new VertexPositionNormalTexture[baseVertexCount + skirtVertexCount];
+		// Base vertex grid walks the patch in 'step'-sized samples but always ends on x2/z2.
+		var baseColumns = CeilDivide(x2 - x1, step) + 1;
+		var baseRows = CeilDivide(z2 - z1, step) + 1;
+
+		// Skirt ring adds one duplicated row/column on each side, giving corners for free.
+		var columns = baseColumns + (hasSkirt ? 2 : 0);
+		var rows = baseRows + (hasSkirt ? 2 : 0);
 
 		var spacing = map.SpacingMeters;
 		var elevation = map.Parameters.Elevation;
+		var skirtDepth = SkirtScale * elevation;
 		var chunkSizeMeters = WorldParameters.ChunkSizeMeters;
 
-		for (var row = 0; row < rows; row++)
+		// Emit row-major vertices. For every z the loop walks x1 -> x2 emitting a lowered
+		// skirt copy before x1 and after x2 when skirts are enabled; the same duplicated
+		// first/last iteration happens along z. Vertices flagged xSkirt or zSkirt sit at the
+		// same X/Z and UV as their surface neighbour but drop Y by skirtDepth, forming the
+		// vertical curtain that fills cracks between patches of different LOD.
+		var vertices = new VertexPositionNormalTexture[columns * rows];
+		var vertexIndex = 0;
+		var z = z1;
+		var zSkirt = hasSkirt;
+		while (true)
 		{
-			var sampleY = chunk.OriginY + offsetsY[row];
-			var worldZ = sampleY * spacing;
-
-			for (var col = 0; col < columns; col++)
+			var x = x1;
+			var xSkirt = hasSkirt;
+			while (true)
 			{
-				var sampleX = chunk.OriginX + offsetsX[col];
-				var worldX = sampleX * spacing;
-				var worldY = map[sampleX, sampleY].Height * elevation;
+				var worldX = x * spacing;
+				var worldZ = z * spacing;
+				var worldY = map[x, z].Height * elevation;
+				if (xSkirt || zSkirt)
+					worldY -= skirtDepth;
 
-				var leftX = Math.Max(0, sampleX - 1);
-				var rightX = Math.Min(map.Width - 1, sampleX + 1);
-				var upY = Math.Max(0, sampleY - 1);
-				var downY = Math.Min(map.Height - 1, sampleY + 1);
-
-				var dx = (map[rightX, sampleY].Height - map[leftX, sampleY].Height) * elevation /
-					((rightX - leftX) * spacing);
-				var dz = (map[sampleX, downY].Height - map[sampleX, upY].Height) * elevation /
-					((downY - upY) * spacing);
-				var normal = Vector3.Normalize(new Vector3(-dx, 1f, -dz));
-				var uv = new Vector2(worldX / chunkSizeMeters, worldZ / chunkSizeMeters);
-
-				vertices[row * columns + col] = new VertexPositionNormalTexture(
+				vertices[vertexIndex++] = new VertexPositionNormalTexture(
 					new Vector3(worldX, worldY, worldZ),
-					normal,
-					uv);
+					ComputeNormal(map, x, z, elevation, spacing),
+					new Vector2(worldX / chunkSizeMeters, worldZ / chunkSizeMeters));
+
+				// Advance along X: emit the trailing skirt duplicate at x2, then stop;
+				// otherwise emit the leading skirt duplicate at x1 before stepping.
+				if (x == x2)
+				{
+					if (!hasSkirt || xSkirt)
+						break;
+					xSkirt = true;
+				}
+				else if (xSkirt)
+				{
+					xSkirt = false;
+				}
+				else
+				{
+					x = Math.Min(x + step, x2);
+				}
+			}
+
+			// Advance along Z the same way (leading skirt row, stepped rows, trailing skirt row).
+			if (z == z2)
+			{
+				if (!hasSkirt || zSkirt)
+					break;
+				zSkirt = true;
+			}
+			else if (zSkirt)
+			{
+				zSkirt = false;
+			}
+			else
+			{
+				z = Math.Min(z + step, z2);
 			}
 		}
 
-		var baseIndexCount = (columns - 1) * (rows - 1) * 6;
-		var skirtQuadCount = 2 * (columns - 1) + 2 * (rows - 1);
-		var indices = new int[baseIndexCount + skirtQuadCount * 6];
+		var indices = BuildTriangleListIndices(columns, rows);
+		return new TerrainMesh(patch, level, step, columns, rows, hasSkirt, vertices, indices);
+	}
+
+	/// <summary>
+	/// Heightfield gradient normal from the full-resolution map (clamped at map borders).
+	/// Computing it from fixed neighbours instead of the LOD step keeps lighting continuous
+	/// across patch and LOD boundaries.
+	/// </summary>
+	private static Vector3 ComputeNormal(WorldMap map, int sampleX, int sampleZ, float elevation, float spacing)
+	{
+		var leftX = Math.Max(0, sampleX - 1);
+		var rightX = Math.Min(map.Width - 1, sampleX + 1);
+		var upZ = Math.Max(0, sampleZ - 1);
+		var downZ = Math.Min(map.Height - 1, sampleZ + 1);
+
+		var dx = (map[rightX, sampleZ].Height - map[leftX, sampleZ].Height) * elevation /
+			((rightX - leftX) * spacing);
+		var dz = (map[sampleX, downZ].Height - map[sampleX, upZ].Height) * elevation /
+			((downZ - upZ) * spacing);
+		return Vector3.Normalize(new Vector3(-dx, 1f, -dz));
+	}
+
+	/// <summary>
+	/// Emits two triangles per grid quad in the winding order expected by MonoGame's
+	/// CullCounterClockwise rasterizer (cross product points down/away for front faces).
+	/// The vertex grid includes the skirt ring, so the same loop also covers all skirt quads.
+	/// </summary>
+	private static int[] BuildTriangleListIndices(int columns, int rows)
+	{
+		var indices = new int[(columns - 1) * (rows - 1) * 6];
 		var index = 0;
 
 		for (var row = 0; row < rows - 1; row++)
 		{
-			for (var col = 0; col < columns - 1; col++)
+			for (var column = 0; column < columns - 1; column++)
 			{
-				var topLeft = row * columns + col;
+				var topLeft = row * columns + column;
 				var topRight = topLeft + 1;
-				var bottomLeft = (row + 1) * columns + col;
+				var bottomLeft = (row + 1) * columns + column;
 				var bottomRight = bottomLeft + 1;
 
 				indices[index++] = topLeft;
 				indices[index++] = topRight;
 				indices[index++] = bottomRight;
+
 				indices[index++] = topLeft;
 				indices[index++] = bottomRight;
 				indices[index++] = bottomLeft;
 			}
 		}
 
-		var vertexCursor = baseVertexCount;
-		var indexCursor = baseIndexCount;
-
-		var topEdge = new int[columns];
-		var bottomEdge = new int[columns];
-		for (var col = 0; col < columns; col++)
-		{
-			topEdge[col] = col;
-			bottomEdge[col] = (rows - 1) * columns + col;
-		}
-
-		var leftEdge = new int[rows];
-		var rightEdge = new int[rows];
-		for (var row = 0; row < rows; row++)
-		{
-			leftEdge[row] = row * columns;
-			rightEdge[row] = row * columns + columns - 1;
-		}
-
-		AddSkirtEdge(vertices, ref vertexCursor, indices, ref indexCursor, topEdge, reverseWinding: true);
-		AddSkirtEdge(vertices, ref vertexCursor, indices, ref indexCursor, bottomEdge, reverseWinding: false);
-		AddSkirtEdge(vertices, ref vertexCursor, indices, ref indexCursor, leftEdge, reverseWinding: false);
-		AddSkirtEdge(vertices, ref vertexCursor, indices, ref indexCursor, rightEdge, reverseWinding: true);
-
-		return new TerrainMesh(chunk, lod, step, offsetsX, offsetsY, vertices, indices);
+		return indices;
 	}
 
-	private static void AddSkirtEdge(
-		VertexPositionNormalTexture[] vertices,
-		ref int vertexCursor,
-		int[] indices,
-		ref int indexCursor,
-		int[] edge,
-		bool reverseWinding)
-	{
-		var lowerStart = vertexCursor;
-		for (var i = 0; i < edge.Length; i++)
-		{
-			var lowered = vertices[edge[i]];
-			lowered.Position.Y -= SkirtDepthMeters;
-			vertices[vertexCursor++] = lowered;
-		}
-
-		for (var i = 0; i < edge.Length - 1; i++)
-		{
-			var a = edge[i];
-			var b = edge[i + 1];
-			var lowerA = lowerStart + i;
-			var lowerB = lowerA + 1;
-
-			if (reverseWinding)
-			{
-				indices[indexCursor++] = a;
-				indices[indexCursor++] = lowerB;
-				indices[indexCursor++] = b;
-				indices[indexCursor++] = a;
-				indices[indexCursor++] = lowerA;
-				indices[indexCursor++] = lowerB;
-			}
-			else
-			{
-				indices[indexCursor++] = a;
-				indices[indexCursor++] = b;
-				indices[indexCursor++] = lowerB;
-				indices[indexCursor++] = a;
-				indices[indexCursor++] = lowerB;
-				indices[indexCursor++] = lowerA;
-			}
-		}
-	}
-
-	public static TerrainLod SelectLod(float distanceMeters)
-	{
-		if (!float.IsFinite(distanceMeters) || distanceMeters < 0f)
-			throw new ArgumentOutOfRangeException(nameof(distanceMeters), distanceMeters, "Distance must be finite and non-negative.");
-
-		if (distanceMeters < Lod1DistanceMeters)
-			return TerrainLod.L0;
-		if (distanceMeters < Lod2DistanceMeters)
-			return TerrainLod.L1;
-		if (distanceMeters < Lod3DistanceMeters)
-			return TerrainLod.L2;
-		return TerrainLod.L3;
-	}
-
-	public static TerrainLod SelectLod(WorldChunk chunk, Vector3 cameraPosition)
-	{
-		if (chunk is null)
-			throw new ArgumentNullException(nameof(chunk));
-
-		var minX = chunk.OriginWorldX;
-		var maxX = minX + chunk.WorldWidthMeters;
-		var minZ = chunk.OriginWorldY;
-		var maxZ = minZ + chunk.WorldHeightMeters;
-
-		var nearestX = Math.Clamp(cameraPosition.X, minX, maxX);
-		var nearestZ = Math.Clamp(cameraPosition.Z, minZ, maxZ);
-		var dx = cameraPosition.X - nearestX;
-		var dz = cameraPosition.Z - nearestZ;
-		var distance = MathF.Sqrt(dx * dx + dz * dz);
-
-		return SelectLod(distance);
-	}
-
-	private static int[] BuildOffsets(int span, int step)
-	{
-		var offsets = new List<int>();
-		for (var offset = 0; offset < span; offset += step)
-			offsets.Add(offset);
-
-		if (offsets.Count == 0 || offsets[^1] != span)
-			offsets.Add(span);
-
-		return offsets.ToArray();
-	}
+	private static int CeilDivide(int value, int divisor) =>
+		value / divisor + (value % divisor == 0 ? 0 : 1);
 }
