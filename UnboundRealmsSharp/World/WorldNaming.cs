@@ -13,6 +13,9 @@ public sealed class WorldNaming
 
 		var nameGenerator = new NameGenerator(map.Parameters.Seed);
 
+		for (var regionId = 0; regionId < map.RegionCount; regionId++)
+			map.SetRegionName(regionId, nameGenerator.NextRegionName());
+
 		for (var lakeId = 0; lakeId < map.LakeCount; lakeId++)
 			map.SetLakeName(lakeId, nameGenerator.NextLakeName());
 

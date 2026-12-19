@@ -134,6 +134,31 @@ public class WorldMapTests
 	}
 
 	[Fact]
+	public void RegionNames_AreTracked()
+	{
+		var map = new WorldMap(new WorldParameters { Size = 1 }, 2, 2);
+		map.AddRegion(1);
+
+		Assert.False(map.HasRegionName(0));
+		Assert.Throws<ArgumentOutOfRangeException>(() => map.GetRegionName(0));
+		Assert.Throws<ArgumentException>(() => map.SetRegionName(0, " "));
+		Assert.Throws<ArgumentOutOfRangeException>(() => map.SetRegionName(-1, "Falmarch"));
+		Assert.Throws<ArgumentOutOfRangeException>(() => map.SetRegionName(1, "Falmarch"));
+
+		map.SetRegionName(0, "Falmarch");
+		Assert.True(map.HasRegionName(0));
+		Assert.Equal("Falmarch", map.GetRegionName(0));
+		Assert.Equal("Falmarch", map.RegionNames[0]);
+
+		map[1, 1].RegionId = 0;
+		Assert.Equal("Falmarch", map.GetRegionNameAt(1, 1));
+		Assert.Null(map.GetRegionNameAt(0, 0));
+
+		map.ResetNames();
+		Assert.Empty(map.RegionNames);
+	}
+
+	[Fact]
 	public void NamesAndLakeState_AreTracked()
 	{
 		var map = new WorldMap(new WorldParameters { Size = 1 }, 2, 2);
@@ -166,6 +191,7 @@ public class WorldMapTests
 		Assert.Equal(0, map.RiverCount);
 		Assert.Empty(map.LakeNames);
 		Assert.Empty(map.RiverNames);
+		Assert.Empty(map.RegionNames);
 	}
 
 	[Fact]

@@ -43,6 +43,14 @@ name endings, and name suffixes. Add to these pools to broaden the generated voc
   `WorldMap.RiverNames`; read with `GetRiverName(id)`, `GetRiverNameAt(x, y)`,
   `HasRiverName(id)`.
 
-Names are drawn from one `NameGenerator(parameters.Seed)` per world (lakes first, then river
-systems in row-major discovery order), so the same seed and map produce the same names.
+Names are drawn from one `NameGenerator(parameters.Seed)` per world (regions first, then lakes,
+then river systems in row-major discovery order), so the same seed and map produce the same
+names.
+
+## Region Naming
+
+`WorldNaming.Assign` also names every region (`0..WorldMap.RegionCount-1`) with
+`NameGenerator.NextRegionName()`. Names are stored in `WorldMap.RegionNames`
+(`Dictionary<int, string>` keyed by region id) and read with `GetRegionName(id)`,
+`HasRegionName(id)`, or `GetRegionNameAt(x, y)` (via `Tile.RegionId`, `null` for water tiles).
 

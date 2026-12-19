@@ -182,5 +182,6 @@ into contiguous regions and sets `Tile.RegionId` (`-1` for water tiles):
   region of the tile it expands from, guaranteeing each region is connected.
 - **Islands** — land components not reached from any seed form their own regions.
 
-Results are stored on the map: `RegionCount`, `GetRegionSize(regionId)` (tile count), and
-`Tile.RegionId`. Region naming is a separate pass.
+Results are stored on the map: `RegionCount`, `GetRegionSize(regionId)` (tile count),
+`Tile.RegionId`, and the generated `RegionNames` dictionary (`GetRegionName(id)`,
+`GetRegionNameAt(x, y)`), filled by the naming pass.

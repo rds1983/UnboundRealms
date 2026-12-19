@@ -25,7 +25,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] High-fantasy (Skyrim-like) name generator for regions, lakes, and rivers
 - [x] Lake and river naming
 - [x] Region partitioning: split the final map into contiguous regions (Skyrim hold-style)
-- [ ] Region naming
+- [x] Region naming
 - [ ] Chunked world data store (world partitioned into tiles)
 - [ ] Unit tests for determinism, heightmaps, biome thresholds, rivers, lakes, regions, names
 
