@@ -106,8 +106,9 @@ public sealed class Renderer : IDisposable
 		effect.View = _camera!.View;
 		effect.Projection = _camera.Projection;
 
-		foreach (var pass in effect.CurrentTechnique.Passes)
-			pass.Apply();
+		var passes = effect.CurrentTechnique.Passes;
+		for (var i = 0; i < passes.Count; i++)
+			passes[i].Apply();
 
 		var device = UR.GraphicsDevice;
 		device.SetVertexBuffer(part.VertexBuffer);
@@ -145,8 +146,9 @@ public sealed class Renderer : IDisposable
 		effect.Projection = _camera.Projection;
 		effect.DiffuseColor = color.ToVector3();
 		effect.Alpha = color.A / 255f;
-		foreach (var pass in effect.CurrentTechnique.Passes)
-			pass.Apply();
+		var passes = effect.CurrentTechnique.Passes;
+		for (var i = 0; i < passes.Count; i++)
+			passes[i].Apply();
 
 		var mesh = _boundingSphereMesh!;
 		device.SetVertexBuffer(mesh.VertexBuffer);

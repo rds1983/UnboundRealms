@@ -1,4 +1,4 @@
-namespace UnboundRealmsSharp.Rendering;
+namespace UnboundRealmsSharp.Utility;
 
 public static class CompiledEffectLoader
 {

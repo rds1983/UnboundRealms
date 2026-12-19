@@ -38,6 +38,13 @@ Responsibilities:
 `Renderer` stores no effects itself (the debug `BasicEffect` is created lazily only for
 bounding-sphere drawing).
 
+Per-frame code avoids heap allocations where practical: the `BoundingBox` extension
+`GeometryUtils.Transform(this BoundingBox, Matrix)` in `Utility/GeometryUtils.cs` reuses a static
+`Vector3[8]` corner buffer for LOD projection instead of allocating, `Scene.Draw` iterates
+patches by index, and `Renderer` iterates effect passes by index. Generic utility classes live
+under `UnboundRealmsSharp/Utility/` (`GeometryUtils`, `TextureAssetLoader`,
+`CompiledEffectLoader`).
+
 `DebugSettings` (`UnboundRealmsSharp/DebugSettings.cs`) holds global debug-drawing switches:
 
 - `DrawBoundingSphere` — draw a wireframe bounding sphere after each mesh (checkbox

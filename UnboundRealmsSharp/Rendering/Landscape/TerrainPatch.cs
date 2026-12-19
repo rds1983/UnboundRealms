@@ -1,6 +1,7 @@
 using DigitalRiseModel;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using UnboundRealmsSharp.Utility;
 using UnboundRealmsSharp.World;
 
 namespace UnboundRealmsSharp.Rendering.Landscape;
@@ -293,30 +294,15 @@ public sealed class TerrainPatch : IDisposable
 		if (detailLevels == 1)
 			return 0;
 
-		var minX = float.PositiveInfinity;
-		var minY = float.PositiveInfinity;
-		var maxX = float.NegativeInfinity;
-		var maxY = float.NegativeInfinity;
-
-		foreach (var corner in bounds.GetCorners())
-		{
-			var clip = Vector4.Transform(new Vector4(corner, 1f), viewProjection);
-
-			// A corner behind the camera makes the projected area meaningless; the patch is
-			// either right next to or behind the viewer, so use full detail.
-			if (clip.W <= 0f)
-				return 0;
-
-			var x = clip.X / clip.W;
-			var y = clip.Y / clip.W;
-			minX = MathF.Min(minX, x);
-			minY = MathF.Min(minY, y);
-			maxX = MathF.Max(maxX, x);
-			maxY = MathF.Max(maxY, y);
-		}
+		// Project the patch AABB into normalized device coordinates. If a corner is behind the
+		// camera the projected area is meaningless, so use full detail.
+		var projected = bounds.Transform(viewProjection);
+		if (!float.IsFinite(projected.Min.X) || !float.IsFinite(projected.Min.Y) ||
+			!float.IsFinite(projected.Max.X) || !float.IsFinite(projected.Max.Y))
+			return 0;
 
 		// NDC spans [-1, 1] on each axis, so dx * dy / 4 is the fraction of the viewport covered.
-		var areaFraction = (maxX - minX) * (maxY - minY) * 0.25f;
+		var areaFraction = (projected.Max.X - projected.Min.X) * (projected.Max.Y - projected.Min.Y) * 0.25f;
 		if (float.IsNaN(areaFraction) || areaFraction <= 0f)
 			return detailLevels - 1;
 

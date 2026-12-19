@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using UnboundRealmsSharp.Rendering;
 using UnboundRealmsSharp.Rendering.Landscape;
 using UnboundRealmsSharp.Tests.World;
+using UnboundRealmsSharp.Utility;
 using UnboundRealmsSharp.World;
 
 namespace UnboundRealmsSharp.Tests.Rendering;
@@ -219,6 +220,23 @@ public class TerrainTests
 			offsets.Add(offset);
 		offsets.Add(span);
 		return offsets;
+	}
+
+	[Fact]
+	public void GeometryUtils_Transform_ProjectsBoundingBox()
+	{
+		var bounds = new BoundingBox(new Vector3(-1f, -2f, -3f), new Vector3(4f, 5f, 6f));
+
+		var translated = bounds.Transform(Matrix.CreateTranslation(1f, 2f, 3f));
+		AssertVectorNearlyEqual(new Vector3(0f, 0f, 0f), translated.Min);
+		AssertVectorNearlyEqual(new Vector3(5f, 7f, 9f), translated.Max);
+
+		// A corner behind the camera yields infinite bounds (SelectLod treats that as full detail).
+		var behind = new BoundingBox(new Vector3(-1f, -1f, 5f), new Vector3(1f, 1f, 7f))
+			.Transform(Matrix.CreateLookAt(Vector3.Zero, new Vector3(0f, 0f, -1f), Vector3.Up) *
+				Matrix.CreatePerspectiveFieldOfView(MathHelper.PiOver4, 16f / 9f, 0.1f, 100f));
+		Assert.True(float.IsNegativeInfinity(behind.Min.X));
+		Assert.True(float.IsPositiveInfinity(behind.Max.X));
 	}
 
 	[Fact]

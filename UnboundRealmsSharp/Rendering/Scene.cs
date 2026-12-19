@@ -37,9 +37,11 @@ public sealed class Scene : IDisposable
 		if (camera is null)
 			throw new ArgumentNullException(nameof(camera));
 
-		foreach (var patch in _terrain.Patches)
+		// Indexed loop over the list-backed patches avoids enumerator allocation each frame.
+		var patches = _terrain.Patches;
+		for (var i = 0; i < patches.Count; i++)
 		{
-			var part = patch.SelectMeshPart(camera);
+			var part = patches[i].SelectMeshPart(camera);
 			_renderer.DrawMeshPart(part, Matrix.Identity, _effect);
 		}
 	}

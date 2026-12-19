@@ -2,7 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StbImageSharp;
 
-namespace UnboundRealmsSharp.Rendering;
+namespace UnboundRealmsSharp.Utility;
 
 public static class TextureAssetLoader
 {
