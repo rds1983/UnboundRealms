@@ -93,5 +93,27 @@ Climate model:
 | Desert | moisture threshold `0.35 * Desert / Forest` |
 | Forest | divides the desert threshold (higher forest weight → less desert) |
 
+## Rivers
+
+`RiverNetworkGenerator.Generate(WorldParameters, Heightmap)` builds a `RiverMap` using a D8
+steepest-descent flow model:
+
+1. Each land cell (height > `WaterLevel`) picks its steepest downhill neighbor among its 8
+   neighbors (slope = drop / distance; diagonal distance ≈ 1.414). Water cells and cells with
+   no lower neighbor are outlets/sinks and do not flow further.
+2. Every cell contributes 1 unit of flow; cells are processed from highest to lowest and pass
+   their accumulated flow to their downhill neighbor. This yields flow accumulation in cell
+   units, flowing from highlands toward water/sinks.
+3. A land cell is a river cell when accumulated flow ≥ `RiverThreshold`
+   (`RiverNetworkGenerator.DefaultRiverThreshold = 96`, configurable via the constructor).
+
+`RiverMap` exposes `Width`, `Height`, `GetFlow(x, y)`, `HasRiver(x, y)`,
+`GetRiverStrength(x, y)` (0..1 scaled by threshold × 8), `TryGetDownhill(x, y, out nx, out ny)`,
+and `CountRiverCells()`.
+
+Rivers are rendered as water later; depressions/sinks are addressed by the lake-basin pass and
+steep drops by waterfall detection.
+
+
 
 
