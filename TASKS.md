@@ -33,7 +33,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 ## Phase 2 — Rendering (Forward)
 
 - [x] Camera system (free-fly + first/third-person)
-- [ ] Terrain mesh generation per chunk with LOD
+- [x] Terrain mesh generation per chunk with LOD
 - [ ] Terrain shader (efscriptgen) with splat/height-blended materials (grass, rock, snow, sand)
 - [ ] Sky and sun/atmosphere
 - [ ] Water rendering: lakes, rivers, ocean (animated normals, reflections/fresnel)
