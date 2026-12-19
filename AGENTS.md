@@ -21,6 +21,16 @@ Follow these steps for every task, in order.
 - Assets may either be created by the agent or downloaded for free, provided their license is compatible with our MIT license.
 - Keep all license documents in `Licenses/`, including a document tracking every used asset and library along with its license.
 
+## Command Line Arguments
+
+Command line arguments are parsed in `UnboundRealmsSharp/Program.cs` (case-insensitive match):
+
+- `--terrain` — start directly in the 3D terrain view instead of the 2D map view.
+- `--draw-bounding-spheres` — enable `DebugSettings.DrawBoundingSphere` (wireframe bounding spheres drawn after each mesh; same switch as the debug overlay checkbox).
+
+For every `DebugSettings` debug switch added, also add a matching `--kebab-case` command-line
+argument that sets it at startup, and document the argument in this list (and in `Documentation/`).
+
 ## Myra UI
 
 - UI is built with Myra. `.xmmp` files are the source of truth for UI forms; do not hand-write layouts in C#.

@@ -4,9 +4,11 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace UnboundRealmsSharp.Rendering;
 
-public sealed class Renderer
+public sealed class Renderer : IDisposable
 {
 	private readonly BoundingFrustum _frustum = new(Matrix.Identity);
+	private BasicEffect? _boundingSphereEffect;
+	private DrModelMeshPart? _boundingSphereMesh;
 
 	private bool _frameBegin;
 	private Camera? _camera;
@@ -87,12 +89,9 @@ public sealed class Renderer
 		if (!IsDrawable(part))
 			return;
 
-		if (cull)
-		{
-			var sphere = TransformSphere(bounds ?? part.BoundingSphere, transform);
-			if (!_frustum.Intersects(sphere))
-				return;
-		}
+		var sphere = TransformSphere(bounds ?? part.BoundingSphere, transform);
+		if (cull && !_frustum.Intersects(sphere))
+			return;
 
 		effect.World = transform;
 		effect.View = _camera!.View;
@@ -112,6 +111,67 @@ public sealed class Renderer
 
 		DrawCalls++;
 		Triangles += PrimitiveCountToTriangles(part.PrimitiveType, part.PrimitiveCount);
+
+		if (DebugSettings.DrawBoundingSphere)
+			DrawBoundingSphere(sphere, Color.Yellow);
+	}
+
+	/// <summary>
+	/// Draws a wireframe bounding sphere using an ordinary <see cref="BasicEffect"/> and a
+	/// line-list sphere mesh created with DigitalRiseModel's <see cref="MeshPrimitives"/>.
+	/// The unit sphere is scaled by the radius and translated to the sphere center each draw.
+	/// </summary>
+	public void DrawBoundingSphere(BoundingSphere sphere, Color color)
+	{
+		EnsureFrameOpen(nameof(DrawBoundingSphere));
+		if (_camera is null || sphere.Radius <= 0f)
+			return;
+
+		var device = UR.GraphicsDevice;
+		EnsureBoundingSphereResources(device);
+
+		var effect = _boundingSphereEffect!;
+		effect.World = Matrix.CreateScale(sphere.Radius) * Matrix.CreateTranslation(sphere.Center);
+		effect.View = _camera.View;
+		effect.Projection = _camera.Projection;
+		effect.DiffuseColor = color.ToVector3();
+		effect.Alpha = color.A / 255f;
+		foreach (var pass in effect.CurrentTechnique.Passes)
+			pass.Apply();
+
+		var mesh = _boundingSphereMesh!;
+		device.SetVertexBuffer(mesh.VertexBuffer);
+		device.Indices = mesh.IndexBuffer;
+		device.DrawIndexedPrimitives(
+			mesh.PrimitiveType,
+			mesh.VertexOffset,
+			mesh.StartIndex,
+			mesh.PrimitiveCount);
+
+		DrawCalls++;
+		Triangles += PrimitiveCountToTriangles(mesh.PrimitiveType, mesh.PrimitiveCount);
+	}
+
+	private void EnsureBoundingSphereResources(GraphicsDevice device)
+	{
+		if (_boundingSphereMesh is not null)
+			return;
+
+		_boundingSphereEffect = new BasicEffect(device)
+		{
+			LightingEnabled = false,
+			TextureEnabled = false,
+			VertexColorEnabled = false
+		};
+		_boundingSphereMesh = MeshPrimitives.CreateSphereLines(device, 1f, 16, 8);
+	}
+
+	public void Dispose()
+	{
+		_boundingSphereMesh?.Dispose();
+		_boundingSphereEffect?.Dispose();
+		_boundingSphereMesh = null;
+		_boundingSphereEffect = null;
 	}
 
 	private static bool IsDrawable(DrModelMeshPart part) =>

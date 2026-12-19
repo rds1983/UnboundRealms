@@ -37,6 +37,9 @@ public sealed class TerrainPatch : IDisposable
 	// World-space bounds of the base-LOD surface, excluding skirt vertices.
 	public BoundingBox Bounds { get; }
 
+	// Sphere enclosing Bounds (computed once; used for culling and debug drawing).
+	public BoundingSphere BoundingSphere { get; }
+
 	// Generated LOD mesh parts indexed by level; empty until GenerateLods has been called.
 	public IReadOnlyList<DrModelMeshPart> Lods => _lods ?? Array.Empty<DrModelMeshPart>();
 
@@ -81,6 +84,7 @@ public sealed class TerrainPatch : IDisposable
 		Bounds = new BoundingBox(
 			new Vector3(x1 * spacing, minY, z1 * spacing),
 			new Vector3(x2 * spacing, maxY, z2 * spacing));
+		BoundingSphere = ComputeBoundingSphere(Bounds);
 	}
 
 	/// <summary>
@@ -352,7 +356,7 @@ public sealed class TerrainPatch : IDisposable
 			PrimitiveType = PrimitiveType.TriangleList,
 			StartIndex = 0,
 			VertexOffset = 0,
-			BoundingSphere = ComputeBoundingSphere(Bounds)
+			BoundingSphere = this.BoundingSphere
 		};
 	}
 

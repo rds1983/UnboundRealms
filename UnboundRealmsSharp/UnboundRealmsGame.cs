@@ -219,6 +219,7 @@ public class UnboundRealmsGame : Game
 		if (disposing)
 		{
 			_scene?.Dispose();
+			_renderer?.Dispose();
 			_desktop?.Dispose();
 			_mapTexture?.Dispose();
 		}

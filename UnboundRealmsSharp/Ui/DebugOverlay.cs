@@ -21,6 +21,10 @@ namespace UnboundRealmsSharp.Ui
 		public DebugOverlay()
 		{
 			BuildUI();
+
+			// Checkbox toggles the global renderer debug switch.
+			_checkDrawBoundingSpheres.IsCheckedChanged += (_, _) =>
+				DebugSettings.DrawBoundingSphere = _checkDrawBoundingSpheres.IsChecked;
 		}
 
 		public void Update(GameTime gameTime, Camera camera, Renderer renderer)

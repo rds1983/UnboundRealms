@@ -95,6 +95,12 @@ public class TerrainTests
 		}
 
 		Assert.Equal(terrain.Patches[0].Bounds.Min.Y, baseMinY, 4);
+
+		var patch = terrain.Patches[0];
+		var expectedCenter = (patch.Bounds.Min + patch.Bounds.Max) * 0.5f;
+		var expectedRadius = Vector3.Distance(patch.Bounds.Min, patch.Bounds.Max) * 0.5f;
+		AssertVectorNearlyEqual(expectedCenter, patch.BoundingSphere.Center);
+		Assert.Equal(expectedRadius, patch.BoundingSphere.Radius, 4);
 	}
 
 	[Fact]

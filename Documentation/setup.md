@@ -48,7 +48,12 @@ dotnet build UnboundRealmsSharp.slnx
 dotnet test UnboundRealmsSharp.Tests/UnboundRealmsSharp.Tests.csproj
 dotnet run --project UnboundRealmsSharp
 dotnet run --project UnboundRealmsSharp -- --terrain
+dotnet run --project UnboundRealmsSharp -- --terrain --draw-bounding-spheres
 ```
+
+Command line arguments: `--terrain` starts in the 3D terrain view; `--draw-bounding-spheres`
+enables the `DebugSettings.DrawBoundingSphere` debug switch (wireframe bounding spheres drawn
+after each rendered mesh, same as the debug overlay checkbox).
 
 `mgfxc` (MonoGame effect compiler, installed locally as `dotnet-mgfxc`) must be on `PATH` to
 compile effects. Compiled `.efb` files go to `Effects/MonoGameOGL/bin/` and are copied to the

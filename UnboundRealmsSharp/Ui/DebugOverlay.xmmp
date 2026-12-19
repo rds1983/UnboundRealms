@@ -10,5 +10,8 @@
     <Label Id="_labelMode" Text="Mode: FreeFly" TextColor="#E8E8E8" />
     <Label Id="_labelDrawCalls" Text="Draw calls: 0" TextColor="#E8E8E8" />
     <Label Id="_labelTriangles" Text="Triangles: 0" TextColor="#E8E8E8" />
+    <CheckButton Id="_checkDrawBoundingSpheres">
+      <Label Text="Draw Bounding Spheres" TextColor="#E8E8E8" />
+    </CheckButton>
   </VerticalStackPanel>
 </Project>

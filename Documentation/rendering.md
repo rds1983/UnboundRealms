@@ -27,10 +27,19 @@ Responsibilities:
   `Projection` matrices from the transform and frame camera, applies the effect's passes
   (switching effects as needed), binds the vertex/index buffers, and calls
   `DrawIndexedPrimitives` with the part's `VertexOffset`, `StartIndex`, and `PrimitiveCount`.
+- **Debug bounding spheres** — when `DebugSettings.DrawBoundingSphere` is true,
+  `DrawMeshPart` draws the mesh's transformed bounding sphere right after the mesh using
+  `DrawBoundingSphere`: an ordinary MonoGame `BasicEffect` plus a unit wireframe sphere
+  (`PrimitiveType.LineList`) created with DigitalRiseModel's
+  `MeshPrimitives.CreateSphereLines`, scaled and translated to the sphere.
 - **Render statistics** — `DrawCalls` and `Triangles` are counted per frame and reset in
   `BeginFrame`.
 
-`Renderer` stores no effects itself.
+`Renderer` stores no effects itself (the debug `BasicEffect` is created lazily only for
+bounding-sphere drawing).
+
+`DebugSettings` (`UnboundRealmsSharp/DebugSettings.cs`) holds global debug-drawing switches
+(currently `DrawBoundingSphere`).
 
 ## Effects
 
@@ -91,6 +100,10 @@ after `Renderer.EndFrame()` so the frame's counters are final. It displays:
 - FPS (computed over a half-second window), elapsed game time
 - Camera position, yaw and pitch (degrees), and camera mode
 - `Renderer.DrawCalls` and `Renderer.Triangles`, formatted with thousands separators
+- A "Draw Bounding Spheres" checkbox that toggles `DebugSettings.DrawBoundingSphere` (via the
+  checkbox's `IsCheckedChanged` event); when enabled, `Renderer` draws a wireframe bounding
+  sphere after each mesh it renders. The same switch can be enabled at startup with
+  `--draw-bounding-spheres`.
 
 The layout is authored in `UnboundRealmsSharp/Ui/DebugOverlay.xmmp` and exported with
 `myra-export DebugOverlay.xmmp` (run from `UnboundRealmsSharp/Ui`). The exporter writes
