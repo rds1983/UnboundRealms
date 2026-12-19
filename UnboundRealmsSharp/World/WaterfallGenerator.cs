@@ -3,7 +3,6 @@ namespace UnboundRealmsSharp.World;
 public sealed class WaterfallGenerator
 {
 	public const float DefaultMinSlope = 0.5f;
-	private const float DiagonalDistance = 1.41421356f;
 
 	public float MinSlope { get; }
 
@@ -15,52 +14,36 @@ public sealed class WaterfallGenerator
 		MinSlope = minSlope;
 	}
 
-	public WaterfallMap Generate(WorldParameters parameters, Heightmap heightmap, RiverMap riverMap)
+	public void Generate(WorldMap map)
 	{
-		if (parameters is null)
-			throw new ArgumentNullException(nameof(parameters));
-		if (heightmap is null)
-			throw new ArgumentNullException(nameof(heightmap));
-		if (riverMap is null)
-			throw new ArgumentNullException(nameof(riverMap));
-		if (riverMap.Width != heightmap.Width || riverMap.Height != heightmap.Height)
-			throw new ArgumentException("River map dimensions must match the heightmap.", nameof(riverMap));
-		parameters.Validate();
+		if (map is null)
+			throw new ArgumentNullException(nameof(map));
 
-		var width = heightmap.Width;
-		var height = heightmap.Height;
-		var count = width * height;
-		var spacing = parameters.WorldSizeMeters / (width - 1);
-		var isWaterfall = new bool[count];
-		var dropMeters = new float[count];
+		var parameters = map.Parameters;
 
-		for (var y = 0; y < height; y++)
+		foreach (var tile in map.Tiles)
 		{
-			for (var x = 0; x < width; x++)
+			tile.IsWaterfall = false;
+			tile.WaterfallDropMeters = 0f;
+		}
+
+		for (var y = 0; y < map.Height; y++)
+		{
+			for (var x = 0; x < map.Width; x++)
 			{
-				if (!riverMap.HasRiver(x, y))
+				var tile = map[x, y];
+				if (!tile.IsRiver || tile.Slope < MinSlope)
 					continue;
-				if (!riverMap.TryGetDownhill(x, y, out var nx, out var ny))
+				if (!map.TryGetDownhill(x, y, out var nx, out var ny))
 					continue;
 
-				var drop = heightmap[x, y] - heightmap[nx, ny];
+				var drop = tile.Height - map[nx, ny].Height;
 				if (drop <= 0f)
 					continue;
 
-				var horizontalDistance = nx != x && ny != y
-					? spacing * DiagonalDistance
-					: spacing;
-				var dropInMeters = drop * parameters.Elevation;
-				var slope = dropInMeters / horizontalDistance;
-				if (slope < MinSlope)
-					continue;
-
-				var index = y * width + x;
-				isWaterfall[index] = true;
-				dropMeters[index] = dropInMeters;
+				tile.IsWaterfall = true;
+				tile.WaterfallDropMeters = drop * parameters.Elevation;
 			}
 		}
-
-		return new WaterfallMap(width, height, isWaterfall, dropMeters, MinSlope);
 	}
 }

@@ -3,7 +3,6 @@ namespace UnboundRealmsSharp.World;
 public sealed class RiverNetworkGenerator
 {
 	public const float DefaultRiverThreshold = 96f;
-	private const float DiagonalDistance = 1.41421356f;
 
 	public float RiverThreshold { get; }
 
@@ -15,49 +14,55 @@ public sealed class RiverNetworkGenerator
 		RiverThreshold = riverThreshold;
 	}
 
-	public RiverMap Generate(WorldParameters parameters, Heightmap heightmap)
+	public void Generate(WorldMap map)
 	{
-		if (parameters is null)
-			throw new ArgumentNullException(nameof(parameters));
-		if (heightmap is null)
-			throw new ArgumentNullException(nameof(heightmap));
-		parameters.Validate();
+		if (map is null)
+			throw new ArgumentNullException(nameof(map));
 
-		var width = heightmap.Width;
-		var height = heightmap.Height;
+		var parameters = map.Parameters;
+		var width = map.Width;
+		var height = map.Height;
 		var count = width * height;
 		var waterLevel = parameters.WaterLevel;
+		var slopeScale = parameters.Elevation / map.SpacingMeters;
+		map.RiverThreshold = RiverThreshold;
+
+		foreach (var tile in map.Tiles)
+		{
+			tile.RiverFlow = 0f;
+			tile.IsRiver = false;
+			tile.RiverDirection = -1;
+			tile.RiverId = -1;
+			tile.Slope = 0f;
+		}
 
 		var downstream = new int[count];
 		Array.Fill(downstream, -1);
-		var downhill = new sbyte[count];
-		Array.Fill(downhill, (sbyte)-1);
 
 		for (var y = 0; y < height; y++)
 		{
 			for (var x = 0; x < width; x++)
 			{
-				var index = y * width + x;
-				var surfaceHeight = heightmap[x, y];
-				if (surfaceHeight <= waterLevel)
+				var tile = map[x, y];
+				if (tile.Height <= waterLevel)
 					continue;
 
 				var bestSlope = 0f;
 				var bestDirection = -1;
 
-				for (var d = 0; d < RiverMap.Directions.Length; d++)
+				for (var d = 0; d < WorldMap.Directions.Length; d++)
 				{
-					var (dx, dy) = RiverMap.Directions[d];
+					var (dx, dy) = WorldMap.Directions[d];
 					var nx = x + dx;
 					var ny = y + dy;
 					if (nx < 0 || nx >= width || ny < 0 || ny >= height)
 						continue;
 
-					var drop = surfaceHeight - heightmap[nx, ny];
+					var drop = tile.Height - map[nx, ny].Height;
 					if (drop <= 0f)
 						continue;
 
-					var distance = dx != 0 && dy != 0 ? DiagonalDistance : 1f;
+					var distance = dx != 0 && dy != 0 ? WorldMap.DiagonalDistance : 1f;
 					var slope = drop / distance;
 					if (slope > bestSlope)
 					{
@@ -68,9 +73,10 @@ public sealed class RiverNetworkGenerator
 
 				if (bestDirection >= 0)
 				{
-					var (dx, dy) = RiverMap.Directions[bestDirection];
-					downhill[index] = (sbyte)bestDirection;
-					downstream[index] = (y + dy) * width + (x + dx);
+					var (dx, dy) = WorldMap.Directions[bestDirection];
+					tile.RiverDirection = (sbyte)bestDirection;
+					tile.Slope = bestSlope * slopeScale;
+					downstream[y * width + x] = (y + dy) * width + (x + dx);
 				}
 			}
 		}
@@ -85,7 +91,7 @@ public sealed class RiverNetworkGenerator
 			for (var x = 0; x < width; x++)
 			{
 				var index = y * width + x;
-				keys[index] = heightmap[x, y];
+				keys[index] = map[x, y].Height;
 				order[index] = index;
 			}
 		}
@@ -100,16 +106,15 @@ public sealed class RiverNetworkGenerator
 				flow[target] += flow[index];
 		}
 
-		var isRiver = new bool[count];
 		for (var y = 0; y < height; y++)
 		{
 			for (var x = 0; x < width; x++)
 			{
+				var tile = map[x, y];
 				var index = y * width + x;
-				isRiver[index] = heightmap[x, y] > waterLevel && flow[index] >= RiverThreshold;
+				tile.RiverFlow = flow[index];
+				tile.IsRiver = tile.Height > waterLevel && flow[index] >= RiverThreshold;
 			}
 		}
-
-		return new RiverMap(width, height, flow, downhill, isRiver, RiverThreshold);
 	}
 }

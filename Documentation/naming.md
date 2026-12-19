@@ -30,3 +30,19 @@ API:
 
 Name pools live as static lists inside `NameGenerator`: roots, prefixes, region suffixes,
 name endings, and name suffixes. Add to these pools to broaden the generated vocabulary.
+
+## Lake and River Naming
+
+`WorldNaming.Assign(WorldMap)` runs on the shared `WorldMap` and fills its name dictionaries:
+
+- **Lakes** — for every lake (`0..WorldMap.LakeCount-1`) it adds a name to
+  `WorldMap.LakeNames` (`Dictionary<int, string>` keyed by lake id); read with
+  `GetLakeName(id)` / `HasLakeName(id)`.
+- **Rivers** — labels each 8-connected component of river tiles as one river system
+  (`0..WorldMap.RiverCount-1`), storing the id in `Tile.RiverId` and the name in
+  `WorldMap.RiverNames`; read with `GetRiverName(id)`, `GetRiverNameAt(x, y)`,
+  `HasRiverName(id)`.
+
+Names are drawn from one `NameGenerator(parameters.Seed)` per world (lakes first, then river
+systems in row-major discovery order), so the same seed and map produce the same names.
+

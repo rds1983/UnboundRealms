@@ -16,7 +16,7 @@ public class UnboundRealmsGame : Game
 	private readonly GraphicsDeviceManager _graphics;
 	private Desktop? _desktop;
 	private Texture2D? _mapTexture;
-	private GeneratedWorld? _world;
+	private WorldMap? _world;
 
 	public UnboundRealmsGame()
 	{
@@ -38,11 +38,11 @@ public class UnboundRealmsGame : Game
 	{
 		var parameters = new WorldParameters { Seed = DefaultSeed, Size = DefaultWorldSize };
 		_world = new WorldGenerator().Generate(parameters);
-		_mapTexture = WorldMapTextureBuilder.Build(GraphicsDevice, _world.MapTiles);
+		_mapTexture = WorldMapTextureBuilder.Build(GraphicsDevice, _world);
 
 		var root = new Panel();
-		root.Widgets.Add(new WorldMapWidget(_mapTexture, _world.MapTiles));
-		root.Widgets.Add(WorldMapLegend.Build(parameters, _world.MapTiles));
+		root.Widgets.Add(new WorldMapWidget(_mapTexture, _world));
+		root.Widgets.Add(WorldMapLegend.Build(parameters, _world));
 
 		_desktop = new Desktop { Root = root };
 	}

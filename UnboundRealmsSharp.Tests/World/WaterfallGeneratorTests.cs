@@ -6,131 +6,128 @@ public class WaterfallGeneratorTests
 {
 	private static readonly WorldParameters Parameters = new() { Seed = 1234, Size = 16 };
 
-	private static (Heightmap Heightmap, RiverMap Rivers, WorldParameters Parameters) MakeSteepWorld()
+	private static WorldMap BuildMap(WorldParameters parameters)
 	{
-		var heightmap = new Heightmap(2, 2, [0.9f, 0.4f, 0.6f, 0.1f]);
+		var map = new WorldMap(parameters);
+		new HeightmapGenerator().Generate(map);
+		new RiverNetworkGenerator().Generate(map);
+		new LakeGenerator().Generate(map);
+		return map;
+	}
+
+	private static int CountWaterfalls(WorldMap map) => map.Tiles.Count(t => t.IsWaterfall);
+
+	private static (WorldMap Map, WorldParameters Parameters) MakeSteepWorld()
+	{
 		var parameters = new WorldParameters { Seed = 1, Size = 1, WaterLevel = 0.1f, Elevation = 120f };
-		var rivers = new RiverNetworkGenerator(1f).Generate(parameters, heightmap);
-		return (heightmap, rivers, parameters);
+		var map = WorldTestHelpers.CreateMap(parameters, 2, 2, 0.9f, 0.4f, 0.6f, 0.1f);
+		new RiverNetworkGenerator(1f).Generate(map);
+		return (map, parameters);
 	}
 
 	[Fact]
 	public void SameSeed_ProducesIdenticalWaterfalls()
 	{
-		var heightmap = new HeightmapGenerator().Generate(Parameters);
-		var rivers = new RiverNetworkGenerator().Generate(Parameters, heightmap);
-		var lakes = new LakeGenerator().Generate(Parameters, heightmap);
+		var a = BuildMap(Parameters);
+		var b = BuildMap(new WorldParameters { Seed = 1234, Size = 16 });
+		new WaterfallGenerator().Generate(a);
+		new WaterfallGenerator().Generate(b);
 
-		var a = new WaterfallGenerator().Generate(Parameters, lakes.Heightmap, rivers);
-		var b = new WaterfallGenerator().Generate(new WorldParameters { Seed = 1234, Size = 16 }, lakes.Heightmap, rivers);
-
-		Assert.Equal(a.Width, b.Width);
-		Assert.Equal(a.Height, b.Height);
-		Assert.Equal(a.CountWaterfalls(), b.CountWaterfalls());
+		Assert.Equal(CountWaterfalls(a), CountWaterfalls(b));
 		for (var y = 0; y < a.Height; y++)
 		for (var x = 0; x < a.Width; x++)
 		{
-			Assert.Equal(a.HasWaterfall(x, y), b.HasWaterfall(x, y));
-			Assert.Equal(a.GetDropMeters(x, y), b.GetDropMeters(x, y));
+			Assert.Equal(a[x, y].IsWaterfall, b[x, y].IsWaterfall);
+			Assert.Equal(a[x, y].WaterfallDropMeters, b[x, y].WaterfallDropMeters);
 		}
 	}
 
 	[Fact]
 	public void GeneratedWorld_ContainsWaterfallsOnSteepRivers()
 	{
-		var heightmap = new HeightmapGenerator().Generate(Parameters);
-		var rivers = new RiverNetworkGenerator().Generate(Parameters, heightmap);
-		var lakes = new LakeGenerator().Generate(Parameters, heightmap);
-		var waterfalls = new WaterfallGenerator().Generate(Parameters, lakes.Heightmap, rivers);
+		var map = BuildMap(Parameters);
+		new WaterfallGenerator().Generate(map);
 
-		Assert.True(waterfalls.CountWaterfalls() > 0);
+		Assert.True(CountWaterfalls(map) > 0);
 
-		for (var y = 0; y < waterfalls.Height; y++)
-		for (var x = 0; x < waterfalls.Width; x++)
+		for (var y = 0; y < map.Height; y++)
+		for (var x = 0; x < map.Width; x++)
 		{
-			if (!waterfalls.HasWaterfall(x, y))
+			var tile = map[x, y];
+			if (!tile.IsWaterfall)
 				continue;
 
-			Assert.True(rivers.HasRiver(x, y));
-			Assert.True(rivers.TryGetDownhill(x, y, out var nx, out var ny));
-			Assert.True(lakes.Heightmap[nx, ny] < lakes.Heightmap[x, y]);
-			Assert.True(waterfalls.GetDropMeters(x, y) > 0f);
+			Assert.True(tile.IsRiver);
+			Assert.True(tile.Slope >= WaterfallGenerator.DefaultMinSlope);
+			Assert.True(map.TryGetDownhill(x, y, out var nx, out var ny));
+			Assert.True(map[nx, ny].Height < tile.Height);
+			Assert.True(tile.WaterfallDropMeters > 0f);
 		}
 	}
 
 	[Fact]
 	public void SyntheticSlope_FlagsOnlySteepEnoughDrops()
 	{
-		var (heightmap, rivers, parameters) = MakeSteepWorld();
-		var waterfalls = new WaterfallGenerator(0.8f).Generate(parameters, heightmap, rivers);
+		var (map, _) = MakeSteepWorld();
+		new WaterfallGenerator(0.8f).Generate(map);
 
-		Assert.True(waterfalls.HasWaterfall(0, 0));
-		Assert.False(waterfalls.HasWaterfall(1, 0));
-		Assert.True(waterfalls.HasWaterfall(0, 1));
-		Assert.False(waterfalls.HasWaterfall(1, 1));
+		Assert.True(map[0, 0].IsWaterfall);
+		Assert.False(map[1, 0].IsWaterfall);
+		Assert.True(map[0, 1].IsWaterfall);
+		Assert.False(map[1, 1].IsWaterfall);
 
-		Assert.Equal(96f, waterfalls.GetDropMeters(0, 0), 3);
-		Assert.Equal(60f, waterfalls.GetDropMeters(0, 1), 3);
+		Assert.Equal(96f, map[0, 0].WaterfallDropMeters, 3);
+		Assert.Equal(60f, map[0, 1].WaterfallDropMeters, 3);
 	}
 
 	[Fact]
 	public void LowerSlopeThreshold_FlagsMoreWaterfalls()
 	{
-		var (heightmap, rivers, parameters) = MakeSteepWorld();
+		var (map, _) = MakeSteepWorld();
 
-		var steep = new WaterfallGenerator(0.9f).Generate(parameters, heightmap, rivers);
-		var gentle = new WaterfallGenerator(0.5f).Generate(parameters, heightmap, rivers);
+		new WaterfallGenerator(0.9f).Generate(map);
+		var steep = CountWaterfalls(map);
 
-		Assert.Equal(2, steep.CountWaterfalls());
-		Assert.Equal(3, gentle.CountWaterfalls());
+		new WaterfallGenerator(0.5f).Generate(map);
+		var gentle = CountWaterfalls(map);
+
+		Assert.Equal(2, steep);
+		Assert.Equal(3, gentle);
 	}
 
 	[Fact]
 	public void OnlyRiverCells_CanBeWaterfalls()
 	{
-		var heightmap = new Heightmap(2, 2, [0.9f, 0.4f, 0.6f, 0.1f]);
 		var parameters = new WorldParameters { Seed = 1, Size = 1, WaterLevel = 0.1f, Elevation = 120f };
-		var count = 4;
-		var isRiver = new[] { true, false, false, false };
-		var flow = Enumerable.Repeat(1f, count).ToArray();
-		var downhill = new sbyte[count];
-		Array.Fill(downhill, (sbyte)-1);
-		downhill[0] = 7;
-		var rivers = new RiverMap(2, 2, flow, downhill, isRiver, 1f);
+		var map = WorldTestHelpers.CreateMap(parameters, 2, 2, 0.9f, 0.4f, 0.6f, 0.1f);
+		map[0, 0].IsRiver = true;
+		map[0, 0].RiverDirection = 7;
+		map[0, 0].Slope = 1f;
 
-		var waterfalls = new WaterfallGenerator(0.5f).Generate(parameters, heightmap, rivers);
+		new WaterfallGenerator(0.5f).Generate(map);
 
-		Assert.True(waterfalls.HasWaterfall(0, 0));
-		Assert.Equal(1, waterfalls.CountWaterfalls());
+		Assert.True(map[0, 0].IsWaterfall);
+		Assert.Equal(1, CountWaterfalls(map));
 	}
 
 	[Fact]
 	public void Threshold_ControlsCoverageOnGeneratedWorld()
 	{
-		var heightmap = new HeightmapGenerator().Generate(Parameters);
-		var rivers = new RiverNetworkGenerator().Generate(Parameters, heightmap);
-		var lakes = new LakeGenerator().Generate(Parameters, heightmap);
+		var map = BuildMap(Parameters);
 
-		var gentle = new WaterfallGenerator(0.4f).Generate(Parameters, lakes.Heightmap, rivers);
-		var steep = new WaterfallGenerator(0.9f).Generate(Parameters, lakes.Heightmap, rivers);
+		new WaterfallGenerator(0.4f).Generate(map);
+		var gentle = CountWaterfalls(map);
 
-		Assert.True(gentle.CountWaterfalls() > steep.CountWaterfalls());
+		new WaterfallGenerator(0.9f).Generate(map);
+		var steep = CountWaterfalls(map);
+
+		Assert.True(gentle > steep);
 	}
 
 	[Fact]
-	public void Generate_ValidatesInput()
+	public void Generate_NullMap_Throws()
 	{
-		var heightmap = new Heightmap(2, 2, [0.9f, 0.4f, 0.6f, 0.1f]);
-		var parameters = new WorldParameters { Seed = 1, Size = 1, WaterLevel = 0.1f };
-		var rivers = new RiverNetworkGenerator(1f).Generate(parameters, heightmap);
-		var generator = new WaterfallGenerator();
-
-		Assert.Throws<ArgumentNullException>(() => generator.Generate(null!, heightmap, rivers));
-		Assert.Throws<ArgumentNullException>(() => generator.Generate(parameters, null!, rivers));
-		Assert.Throws<ArgumentNullException>(() => generator.Generate(parameters, heightmap, null!));
-
-		var wrongSize = new Heightmap(3, 3, Enumerable.Repeat(0.5f, 9).ToArray());
-		Assert.Throws<ArgumentException>(() => generator.Generate(parameters, wrongSize, rivers));
+		Assert.Throws<ArgumentNullException>(() => new WaterfallGenerator().Generate(null!));
 	}
 
 	[Theory]
@@ -140,13 +137,5 @@ public class WaterfallGeneratorTests
 	public void InvalidMinSlope_Throws(float minSlope)
 	{
 		Assert.Throws<ArgumentOutOfRangeException>(() => new WaterfallGenerator(minSlope));
-	}
-
-	[Fact]
-	public void WaterfallMap_ValidatesInput()
-	{
-		Assert.Throws<ArgumentException>(() => new WaterfallMap(2, 2, [true], [1f, 1f, 1f, 1f], 0.5f));
-		Assert.Throws<ArgumentException>(() => new WaterfallMap(2, 2, [true, false, false, false], [1f], 0.5f));
-		Assert.Throws<ArgumentOutOfRangeException>(() => new WaterfallMap(2, 2, [false, false, false, false], [0f, 0f, 0f, 0f], 0f));
 	}
 }

@@ -6,29 +6,32 @@ color-coded 2D map using a custom Myra widget.
 ## Pipeline
 
 `WorldGenerator.Generate(WorldParameters)` (`UnboundRealmsSharp/World/WorldGenerator.cs`)
-runs the generation pipeline and returns a `GeneratedWorld`:
+creates a `WorldMap` and runs each pass on it:
 
-1. `HeightmapGenerator` -> normalized `Heightmap`.
-2. `BiomeClassifier` -> `BiomeMap` (ocean, ice, snow, tundra, forest, desert).
-3. `RiverNetworkGenerator` -> `RiverMap` (D8 flow accumulation + river cells).
-4. `LakeGenerator` -> `LakeResult` (priority-flood lakes + carved `Heightmap`).
-5. `WaterfallGenerator` -> `WaterfallMap` (river cells with steep downhill slopes).
-6. `IceMaskGenerator` -> `IceMap` (frozen sea and lake cells at cold latitudes).
-7. `MapTileClassifier` -> `MapTileMap` (visual tile classification for the map viewer).
+1. `HeightmapGenerator.Generate(map)` — fills normalized `Tile.Height`.
+2. `BiomeClassifier.Classify(map)` — sets `Tile.Biome`.
+3. `RiverNetworkGenerator.Generate(map)` — sets `Tile.RiverFlow`, `Tile.IsRiver`,
+   `Tile.RiverDirection`, `Tile.Slope`.
+4. `LakeGenerator.Generate(map)` — sets `Tile.LakeId`, `Tile.LakeSurfaceLevel`, carves
+   `Tile.Height`, and records lake metadata on the map.
+5. `WaterfallGenerator.Generate(map)` — sets `Tile.IsWaterfall`, `Tile.WaterfallDropMeters`.
+6. `IceMaskGenerator.Generate(map)` — sets `Tile.IsIce`.
+7. `MapTileClassifier.Classify(map)` — sets `Tile.MapTile`.
+8. `WorldNaming.Assign(map)` — labels river systems (`Tile.RiverId`) and fills
+   `WorldMap.LakeNames` / `RiverNames`.
 
 ## Map Tile Classification
 
-`MapTileClassifier` maps each sample to a `MapTileType`, checked in this order:
+`MapTileClassifier` maps each tile to `Tile.MapTile` (`MapTileType`), checked in this order:
 
-1. **Lake** — lake cell; **Ice** instead when frozen by the ice mask (or `Snow` biome when no
-   ice mask is supplied).
-2. **River** — river cell; **Waterfall** when a waterfall map is supplied and marks it.
-3. **Water** — height <= `WaterLevel`:
-   - **Ice** when frozen by the ice mask (or `Ice` biome when no mask is supplied);
+1. **Lake** — `Tile.IsLake`; **Ice** instead when `Tile.IsIce`.
+2. **River** — `Tile.IsRiver`; **Waterfall** when `Tile.IsWaterfall`.
+3. **Water** — `Tile.Height <= WaterLevel`:
+   - **Ice** when `Tile.IsIce`;
    - **DeepWater** when height < `WaterLevel - 0.12`;
    - otherwise **Water**.
 4. **Land**:
-   - **Snow** when biome is `Snow`;
+   - **Snow** when `Tile.Biome == Snow`;
    - **Mountain** when normalized altitude above water >= 0.62;
    - **Hill** when normalized altitude >= 0.32;
    - otherwise by biome: **Forest**, **Desert**, **Tundra**, and **Grassland** fallback.
@@ -55,12 +58,13 @@ runs the generation pipeline and returns a `GeneratedWorld`:
 
 ## UI
 
-- `WorldMapTextureBuilder` converts a `MapTileMap` into a `Texture2D` (one pixel per sample).
+- `WorldMapTextureBuilder.Build(graphicsDevice, map)` converts a `WorldMap` into a `Texture2D`
+  (one pixel per tile using `Tile.MapTile`).
 - `WorldMapWidget` is a custom `Myra.Graphics2D.UI.Widget` (overrides `InternalMeasure` and
   `InternalRender`); it sets Myra `Background`/`Border` properties and draws the map texture
   centered as a square using nearest-neighbor filtering.
-- `WorldMapLegend` is a Myra `VerticalStackPanel` overlay showing the title (seed, size) and
-  color swatches with tile counts.
+- `WorldMapLegend` is a Myra `VerticalStackPanel` overlay showing the title (seed, chunk and
+  tile dimensions) and color swatches with `WorldMap.Count(...)` tile counts.
 - `UnboundRealmsGame` hosts the widgets in a Myra `Desktop` with a `Panel` root.
 
 Run with defaults (seed 1234, 16x16 chunks, 1900x1200 window):

@@ -9,15 +9,15 @@ public sealed class HeightmapGenerator
 	private const float MaskFrequency = 1f / 1600f;
 	private const float DetailFrequency = 1f / 90f;
 
-	public Heightmap Generate(WorldParameters parameters)
+	public void Generate(WorldMap map)
 	{
-		if (parameters is null)
-			throw new ArgumentNullException(nameof(parameters));
-		parameters.Validate();
+		if (map is null)
+			throw new ArgumentNullException(nameof(map));
 
-		var width = parameters.Size * Heightmap.SamplesPerChunk + 1;
-		var height = parameters.Size * Heightmap.SamplesPerChunk + 1;
-		var spacing = parameters.WorldSizeMeters / (width - 1);
+		var parameters = map.Parameters;
+		var width = map.Width;
+		var height = map.Height;
+		var spacing = map.SpacingMeters;
 		var seed = parameters.Seed;
 
 		var warper = new ProceduralNoise(unchecked(seed + 7), NoiseAlgorithm.OpenSimplex2);
@@ -35,7 +35,6 @@ public sealed class HeightmapGenerator
 		var detailNoise = new ProceduralNoise(unchecked(seed + 401), NoiseAlgorithm.OpenSimplex2, DetailFrequency);
 		detailNoise.EnableFbm(3);
 
-		var heights = new float[width * height];
 		var min = float.PositiveInfinity;
 		var max = float.NegativeInfinity;
 
@@ -56,25 +55,15 @@ public sealed class HeightmapGenerator
 				var raw = baseValue * (1f - 0.45f * mountainMask) + ridgeValue * 0.55f * mountainMask;
 				raw += (detailValue - 0.5f) * 0.05f;
 
-				heights[y * width + x] = raw;
+				map[x, y].Height = raw;
 				if (raw < min) min = raw;
 				if (raw > max) max = raw;
 			}
 		}
 
-		// Normalize to 0..1 so WaterLevel stays comparable across seeds.
 		var range = max - min;
-		if (range > 0f)
-		{
-			for (var i = 0; i < heights.Length; i++)
-				heights[i] = (heights[i] - min) / range;
-		}
-		else
-		{
-			Array.Fill(heights, 0.5f);
-		}
-
-		return new Heightmap(width, height, heights);
+		foreach (var tile in map.Tiles)
+			tile.Height = range > 0f ? (tile.Height - min) / range : 0.5f;
 	}
 
 	private static float SmoothStep(float edge0, float edge1, float value)

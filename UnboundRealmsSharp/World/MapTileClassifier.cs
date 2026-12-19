@@ -6,91 +6,51 @@ public sealed class MapTileClassifier
 	public const float MountainAltitude = 0.62f;
 	public const float HillAltitude = 0.32f;
 
-	public MapTileMap Classify(
-		WorldParameters parameters,
-		Heightmap heightmap,
-		BiomeMap biomes,
-		RiverMap rivers,
-		LakeMap lakes,
-		WaterfallMap? waterfalls = null,
-		IceMap? iceMask = null)
+	public void Classify(WorldMap map)
 	{
-		if (parameters is null)
-			throw new ArgumentNullException(nameof(parameters));
-		if (heightmap is null)
-			throw new ArgumentNullException(nameof(heightmap));
-		if (biomes is null)
-			throw new ArgumentNullException(nameof(biomes));
-		if (rivers is null)
-			throw new ArgumentNullException(nameof(rivers));
-		if (lakes is null)
-			throw new ArgumentNullException(nameof(lakes));
+		if (map is null)
+			throw new ArgumentNullException(nameof(map));
 
-		parameters.Validate();
-
-		var width = heightmap.Width;
-		var height = heightmap.Height;
-
-		if (biomes.Width != width || biomes.Height != height)
-			throw new ArgumentException("Biome map dimensions must match the heightmap.", nameof(biomes));
-		if (rivers.Width != width || rivers.Height != height)
-			throw new ArgumentException("River map dimensions must match the heightmap.", nameof(rivers));
-		if (lakes.Width != width || lakes.Height != height)
-			throw new ArgumentException("Lake map dimensions must match the heightmap.", nameof(lakes));
-		if (waterfalls is not null && (waterfalls.Width != width || waterfalls.Height != height))
-			throw new ArgumentException("Waterfall map dimensions must match the heightmap.", nameof(waterfalls));
-		if (iceMask is not null && (iceMask.Width != width || iceMask.Height != height))
-			throw new ArgumentException("Ice mask dimensions must match the heightmap.", nameof(iceMask));
-
+		var parameters = map.Parameters;
 		var waterLevel = parameters.WaterLevel;
 		var landRange = MathF.Max(1f - waterLevel, 0.0001f);
-		var tiles = new MapTileType[width * height];
 
-		for (var y = 0; y < height; y++)
+		for (var y = 0; y < map.Height; y++)
 		{
-			for (var x = 0; x < width; x++)
+			for (var x = 0; x < map.Width; x++)
 			{
-				var surfaceHeight = heightmap[x, y];
-				var biome = biomes[x, y];
-				MapTileType tile;
+				var tile = map[x, y];
+				MapTileType mapTile;
 
-				if (lakes.HasLake(x, y))
+				if (tile.IsLake)
 				{
-					var isFrozen = iceMask is not null
-						? iceMask.HasIce(x, y)
-						: biome == BiomeType.Snow;
-					tile = isFrozen ? MapTileType.Ice : MapTileType.Lake;
+					mapTile = tile.IsIce ? MapTileType.Ice : MapTileType.Lake;
 				}
-				else if (rivers.HasRiver(x, y))
+				else if (tile.IsRiver)
 				{
-					tile = waterfalls is not null && waterfalls.HasWaterfall(x, y)
-						? MapTileType.Waterfall
-						: MapTileType.River;
+					mapTile = tile.IsWaterfall ? MapTileType.Waterfall : MapTileType.River;
 				}
-				else if (surfaceHeight <= waterLevel)
+				else if (tile.Height <= waterLevel)
 				{
-					var isFrozen = iceMask is not null
-						? iceMask.HasIce(x, y)
-						: biome == BiomeType.Ice;
-					if (isFrozen)
-						tile = MapTileType.Ice;
-					else if (surfaceHeight < waterLevel - DeepWaterDepth)
-						tile = MapTileType.DeepWater;
+					if (tile.IsIce)
+						mapTile = MapTileType.Ice;
+					else if (tile.Height < waterLevel - DeepWaterDepth)
+						mapTile = MapTileType.DeepWater;
 					else
-						tile = MapTileType.Water;
+						mapTile = MapTileType.Water;
 				}
 				else
 				{
-					var altitude = Math.Clamp((surfaceHeight - waterLevel) / landRange, 0f, 1f);
+					var altitude = Math.Clamp((tile.Height - waterLevel) / landRange, 0f, 1f);
 
-					if (biome == BiomeType.Snow)
-						tile = MapTileType.Snow;
+					if (tile.Biome == BiomeType.Snow)
+						mapTile = MapTileType.Snow;
 					else if (altitude >= MountainAltitude)
-						tile = MapTileType.Mountain;
+						mapTile = MapTileType.Mountain;
 					else if (altitude >= HillAltitude)
-						tile = MapTileType.Hill;
+						mapTile = MapTileType.Hill;
 					else
-						tile = biome switch
+						mapTile = tile.Biome switch
 						{
 							BiomeType.Forest => MapTileType.Forest,
 							BiomeType.Desert => MapTileType.Desert,
@@ -100,10 +60,8 @@ public sealed class MapTileClassifier
 						};
 				}
 
-				tiles[y * width + x] = tile;
+				tile.MapTile = mapTile;
 			}
 		}
-
-		return new MapTileMap(width, height, tiles);
 	}
 }

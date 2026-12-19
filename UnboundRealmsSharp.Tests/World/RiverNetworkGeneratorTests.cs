@@ -6,18 +6,31 @@ public class RiverNetworkGeneratorTests
 {
 	private static readonly WorldParameters Parameters = new() { Seed = 1234, Size = 16 };
 
+	private static WorldMap CreateRiverMap(WorldParameters parameters, RiverNetworkGenerator? generator = null)
+	{
+		var map = new WorldMap(parameters);
+		new HeightmapGenerator().Generate(map);
+		(generator ?? new RiverNetworkGenerator()).Generate(map);
+		return map;
+	}
+
+	private static int CountRiverCells(WorldMap map) => map.Tiles.Count(t => t.IsRiver);
+
 	[Fact]
 	public void SameSeed_ProducesIdenticalRiverNetwork()
 	{
-		var heightmap = new HeightmapGenerator().Generate(Parameters);
-		var a = new RiverNetworkGenerator().Generate(Parameters, heightmap);
-		var b = new RiverNetworkGenerator().Generate(new WorldParameters { Seed = 1234, Size = 16 }, heightmap);
+		var a = CreateRiverMap(Parameters);
+		var b = CreateRiverMap(new WorldParameters { Seed = 1234, Size = 16 });
 
 		for (var y = 0; y < a.Height; y++)
 		for (var x = 0; x < a.Width; x++)
 		{
-			Assert.Equal(a.GetFlow(x, y), b.GetFlow(x, y));
-			Assert.Equal(a.HasRiver(x, y), b.HasRiver(x, y));
+			var ta = a[x, y];
+			var tb = b[x, y];
+			Assert.Equal(ta.RiverFlow, tb.RiverFlow);
+			Assert.Equal(ta.IsRiver, tb.IsRiver);
+			Assert.Equal(ta.RiverDirection, tb.RiverDirection);
+			Assert.Equal(ta.Slope, tb.Slope);
 			Assert.Equal(a.TryGetDownhill(x, y, out var ax, out var ay), b.TryGetDownhill(x, y, out var bx, out var by));
 			if (a.TryGetDownhill(x, y, out ax, out ay))
 			{
@@ -31,14 +44,13 @@ public class RiverNetworkGeneratorTests
 	[Fact]
 	public void DifferentSeed_ProducesDifferentRiverNetwork()
 	{
-		var a = new RiverNetworkGenerator().Generate(Parameters, new HeightmapGenerator().Generate(Parameters));
-		var bParams = new WorldParameters { Seed = 4321, Size = 16 };
-		var b = new RiverNetworkGenerator().Generate(bParams, new HeightmapGenerator().Generate(bParams));
+		var a = CreateRiverMap(Parameters);
+		var b = CreateRiverMap(new WorldParameters { Seed = 4321, Size = 16 });
 
 		var anyDifferent = false;
 		for (var y = 0; y < a.Height && !anyDifferent; y++)
 		for (var x = 0; x < a.Width && !anyDifferent; x++)
-			anyDifferent = a.HasRiver(x, y) != b.HasRiver(x, y) || a.GetFlow(x, y) != b.GetFlow(x, y);
+			anyDifferent = a[x, y].IsRiver != b[x, y].IsRiver || a[x, y].RiverFlow != b[x, y].RiverFlow;
 
 		Assert.True(anyDifferent);
 	}
@@ -46,21 +58,19 @@ public class RiverNetworkGeneratorTests
 	[Fact]
 	public void Rivers_ExistOnLandIncludingHighlands()
 	{
-		var heightmap = new HeightmapGenerator().Generate(Parameters);
-		var rivers = new RiverNetworkGenerator().Generate(Parameters, heightmap);
+		var map = CreateRiverMap(Parameters);
 
 		var riverCells = 0;
 		var highlandRiverCells = 0;
 
-		for (var y = 0; y < rivers.Height; y++)
-		for (var x = 0; x < rivers.Width; x++)
+		foreach (var tile in map.Tiles)
 		{
-			if (!rivers.HasRiver(x, y))
+			if (!tile.IsRiver)
 				continue;
 
 			riverCells++;
-			Assert.True(heightmap[x, y] > Parameters.WaterLevel, $"River cell ({x},{y}) is not above water level.");
-			if (heightmap[x, y] > Parameters.WaterLevel + 0.15f)
+			Assert.True(tile.Height > Parameters.WaterLevel, "River cell is not above water level.");
+			if (tile.Height > Parameters.WaterLevel + 0.15f)
 				highlandRiverCells++;
 		}
 
@@ -71,49 +81,48 @@ public class RiverNetworkGeneratorTests
 	[Fact]
 	public void DownhillFlow_AlwaysGoesLowerAndIncreasesAccumulation()
 	{
-		var heightmap = new HeightmapGenerator().Generate(Parameters);
-		var rivers = new RiverNetworkGenerator().Generate(Parameters, heightmap);
+		var map = CreateRiverMap(Parameters);
 
-		for (var y = 0; y < rivers.Height; y++)
-		for (var x = 0; x < rivers.Width; x++)
+		for (var y = 0; y < map.Height; y++)
+		for (var x = 0; x < map.Width; x++)
 		{
-			if (!rivers.TryGetDownhill(x, y, out var nx, out var ny))
+			if (!map.TryGetDownhill(x, y, out var nx, out var ny))
 				continue;
 
-			Assert.InRange(nx, 0, rivers.Width - 1);
-			Assert.InRange(ny, 0, rivers.Height - 1);
-			Assert.True(heightmap[nx, ny] < heightmap[x, y], $"Flow from ({x},{y}) does not go downhill.");
-			Assert.True(rivers.GetFlow(nx, ny) > rivers.GetFlow(x, y), $"Flow does not accumulate into ({nx},{ny}).");
+			var tile = map[x, y];
+			var neighbor = map[nx, ny];
+			Assert.True(neighbor.Height < tile.Height, $"Flow from ({x},{y}) does not go downhill.");
+			Assert.True(neighbor.RiverFlow > tile.RiverFlow, $"Flow does not accumulate into ({nx},{ny}).");
+			Assert.True(tile.Slope > 0f);
 		}
 	}
 
 	[Fact]
 	public void RiverFlow_TerminatesAtWaterOrSink()
 	{
-		var heightmap = new HeightmapGenerator().Generate(Parameters);
-		var rivers = new RiverNetworkGenerator().Generate(Parameters, heightmap);
+		var map = CreateRiverMap(Parameters);
 
 		var checkedPaths = 0;
-		for (var y = 0; y < rivers.Height && checkedPaths < 200; y += 13)
-		for (var x = 0; x < rivers.Width && checkedPaths < 200; x += 13)
+		for (var y = 0; y < map.Height && checkedPaths < 200; y += 13)
+		for (var x = 0; x < map.Width && checkedPaths < 200; x += 13)
 		{
-			if (!rivers.HasRiver(x, y))
+			if (!map[x, y].IsRiver)
 				continue;
 
 			checkedPaths++;
 			var cx = x;
 			var cy = y;
 			var steps = 0;
-			while (rivers.TryGetDownhill(cx, cy, out var nx, out var ny))
+			while (map.TryGetDownhill(cx, cy, out var nx, out var ny))
 			{
 				cx = nx;
 				cy = ny;
 				steps++;
-				Assert.True(steps <= rivers.Width * rivers.Height, "Detected a cycle in the river network.");
+				Assert.True(steps <= map.Width * map.Height, "Detected a cycle in the river network.");
 			}
 
-			var endedInWater = heightmap[cx, cy] <= Parameters.WaterLevel;
-			var endedInSink = !rivers.TryGetDownhill(cx, cy, out _, out _);
+			var endedInWater = map[cx, cy].Height <= Parameters.WaterLevel;
+			var endedInSink = !map.TryGetDownhill(cx, cy, out _, out _);
 			Assert.True(endedInWater || endedInSink, $"River path from ({x},{y}) did not terminate properly.");
 		}
 
@@ -123,57 +132,63 @@ public class RiverNetworkGeneratorTests
 	[Fact]
 	public void Accumulation_FlowsToLowestNeighbor()
 	{
-		// 2x2 where every cell drains diagonally to bottom-right.
-		var heightmap = new Heightmap(2, 2, [0.8f, 0.4f, 0.6f, 0.2f]);
 		var parameters = new WorldParameters { Seed = 1, Size = 1, WaterLevel = 0.1f };
-		var rivers = new RiverNetworkGenerator(2f).Generate(parameters, heightmap);
+		var map = WorldTestHelpers.CreateMap(parameters, 2, 2, 0.8f, 0.4f, 0.6f, 0.2f);
+		new RiverNetworkGenerator(2f).Generate(map);
 
-		Assert.True(rivers.TryGetDownhill(0, 0, out var x, out var y));
+		Assert.True(map.TryGetDownhill(0, 0, out var x, out var y));
 		Assert.Equal((1, 1), (x, y));
-		Assert.True(rivers.TryGetDownhill(1, 0, out x, out y));
+		Assert.True(map.TryGetDownhill(1, 0, out x, out y));
 		Assert.Equal((1, 1), (x, y));
-		Assert.True(rivers.TryGetDownhill(0, 1, out x, out y));
+		Assert.True(map.TryGetDownhill(0, 1, out x, out y));
 		Assert.Equal((1, 1), (x, y));
-		Assert.False(rivers.TryGetDownhill(1, 1, out _, out _));
+		Assert.False(map.TryGetDownhill(1, 1, out _, out _));
 
-		Assert.Equal(1f, rivers.GetFlow(0, 0));
-		Assert.Equal(1f, rivers.GetFlow(1, 0));
-		Assert.Equal(1f, rivers.GetFlow(0, 1));
-		Assert.Equal(4f, rivers.GetFlow(1, 1));
+		Assert.Equal(1f, map[0, 0].RiverFlow);
+		Assert.Equal(1f, map[1, 0].RiverFlow);
+		Assert.Equal(1f, map[0, 1].RiverFlow);
+		Assert.Equal(4f, map[1, 1].RiverFlow);
 
-		Assert.False(rivers.HasRiver(0, 0));
-		Assert.True(rivers.HasRiver(1, 1));
+		Assert.False(map[0, 0].IsRiver);
+		Assert.True(map[1, 1].IsRiver);
+		Assert.Equal(0.25f, map.GetRiverStrength(1, 1), 4);
+
+		Assert.InRange(map[0, 0].Slope, 0.794f, 0.797f);
+		Assert.InRange(map[1, 0].Slope, 0.374f, 0.376f);
+		Assert.InRange(map[0, 1].Slope, 0.749f, 0.751f);
+		Assert.Equal(0f, map[1, 1].Slope);
 	}
 
 	[Fact]
 	public void Threshold_ControlsRiverCoverage()
 	{
-		var heightmap = new HeightmapGenerator().Generate(Parameters);
-		var lowThreshold = new RiverNetworkGenerator(32f).Generate(Parameters, heightmap);
-		var highThreshold = new RiverNetworkGenerator(256f).Generate(Parameters, heightmap);
+		var mapA = new WorldMap(Parameters);
+		new HeightmapGenerator().Generate(mapA);
+		var mapB = new WorldMap(new WorldParameters { Seed = 1234, Size = 16 });
+		WorldTestHelpers.SetHeights(mapB, WorldTestHelpers.GetHeights(mapA));
 
-		Assert.True(lowThreshold.CountRiverCells() > highThreshold.CountRiverCells());
+		new RiverNetworkGenerator(32f).Generate(mapA);
+		new RiverNetworkGenerator(256f).Generate(mapB);
+
+		Assert.True(CountRiverCells(mapA) > CountRiverCells(mapB));
 	}
 
 	[Fact]
 	public void WaterCells_DoNotFlowDownhill()
 	{
-		var heightmap = new Heightmap(2, 2, [0.5f, 0.4f, 0.3f, 0.05f]);
 		var parameters = new WorldParameters { Seed = 1, Size = 1, WaterLevel = 0.2f };
-		var rivers = new RiverNetworkGenerator(1f).Generate(parameters, heightmap);
+		var map = WorldTestHelpers.CreateMap(parameters, 2, 2, 0.5f, 0.4f, 0.3f, 0.05f);
+		new RiverNetworkGenerator(1f).Generate(map);
 
-		Assert.False(rivers.TryGetDownhill(1, 1, out _, out _));
-		Assert.False(rivers.HasRiver(1, 1));
+		Assert.False(map.TryGetDownhill(1, 1, out _, out _));
+		Assert.False(map[1, 1].IsRiver);
+		Assert.Equal(-1, map[1, 1].RiverDirection);
 	}
 
 	[Fact]
-	public void Generate_ValidatesInput()
+	public void Generate_NullMap_Throws()
 	{
-		var heightmap = new Heightmap(2, 2, [0.5f, 0.4f, 0.3f, 0.2f]);
-		var generator = new RiverNetworkGenerator();
-
-		Assert.Throws<ArgumentNullException>(() => generator.Generate(null!, heightmap));
-		Assert.Throws<ArgumentNullException>(() => generator.Generate(Parameters, null!));
+		Assert.Throws<ArgumentNullException>(() => new RiverNetworkGenerator().Generate(null!));
 	}
 
 	[Theory]
@@ -183,14 +198,5 @@ public class RiverNetworkGeneratorTests
 	public void InvalidThreshold_Throws(float threshold)
 	{
 		Assert.Throws<ArgumentOutOfRangeException>(() => new RiverNetworkGenerator(threshold));
-	}
-
-	[Fact]
-	public void RiverMap_ValidatesInput()
-	{
-		Assert.Throws<ArgumentException>(() => new RiverMap(2, 2, [1f], [0], [true, false, false, false], 1f));
-		Assert.Throws<ArgumentException>(() => new RiverMap(2, 2, [1f, 1f, 1f, 1f], [0], [true, false, false, false], 1f));
-		Assert.Throws<ArgumentException>(() => new RiverMap(2, 2, [1f, 1f, 1f, 1f], [0, 0, 0, 0], [true, false], 1f));
-		Assert.Throws<ArgumentOutOfRangeException>(() => new RiverMap(2, 2, [1f, 1f, 1f, 1f], [0, 0, 0, 0], [false, false, false, false], 0f));
 	}
 }

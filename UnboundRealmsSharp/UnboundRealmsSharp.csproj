@@ -33,4 +33,7 @@
   <ItemGroup>
     <None Include="Assets/**/*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="UnboundRealmsSharp.Tests" />
+  </ItemGroup>
 </Project>

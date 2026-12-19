@@ -6,36 +6,40 @@ public class BiomeClassifierTests
 {
 	private static WorldParameters DefaultParameters => new() { Seed = 1234, Size = 16 };
 
-	private static Heightmap FlatHeightmap(int side, float value) =>
-		new(side, side, Enumerable.Repeat(value, side * side).ToArray());
+	private static WorldMap CreateClassifiedMap(WorldParameters parameters)
+	{
+		var map = new WorldMap(parameters);
+		new HeightmapGenerator().Generate(map);
+		new BiomeClassifier().Classify(map);
+		return map;
+	}
+
+	private static int CountBiome(WorldMap map, BiomeType biome) =>
+		map.Tiles.Count(t => t.Biome == biome);
 
 	[Fact]
-	public void Classify_SameSeed_IsDeterministic()
+	public void SameSeed_IsDeterministic()
 	{
-		var parameters = DefaultParameters;
-		var heightmap = new HeightmapGenerator().Generate(parameters);
+		var a = CreateClassifiedMap(DefaultParameters);
+		var b = CreateClassifiedMap(new WorldParameters { Seed = 1234, Size = 16 });
 
-		var a = new BiomeClassifier().Classify(parameters, heightmap);
-		var b = new BiomeClassifier().Classify(new WorldParameters { Seed = 1234, Size = 16 }, heightmap);
-
-		Assert.Equal(a.Width, b.Width);
-		Assert.Equal(a.Height, b.Height);
 		for (var y = 0; y < a.Height; y++)
 		for (var x = 0; x < a.Width; x++)
-			Assert.Equal(a[x, y], b[x, y]);
+			Assert.Equal(a[x, y].Biome, b[x, y].Biome);
 	}
 
 	[Fact]
-	public void Classify_DifferentSeed_ChangesBiomes()
+	public void DifferentSeed_ChangesBiomes()
 	{
-		var heightmap = new HeightmapGenerator().Generate(DefaultParameters);
-		var a = new BiomeClassifier().Classify(DefaultParameters, heightmap);
-		var b = new BiomeClassifier().Classify(new WorldParameters { Seed = 4321, Size = 16 }, heightmap);
+		var a = CreateClassifiedMap(DefaultParameters);
+		var b = new WorldMap(new WorldParameters { Seed = 4321, Size = 16 });
+		WorldTestHelpers.SetHeights(b, WorldTestHelpers.GetHeights(a));
+		new BiomeClassifier().Classify(b);
 
 		var anyDifferent = false;
 		for (var y = 0; y < a.Height && !anyDifferent; y++)
 		for (var x = 0; x < a.Width && !anyDifferent; x++)
-			anyDifferent = a[x, y] != b[x, y];
+			anyDifferent = a[x, y].Biome != b[x, y].Biome;
 
 		Assert.True(anyDifferent);
 	}
@@ -44,16 +48,13 @@ public class BiomeClassifierTests
 	public void OceanAndIce_OnlyBelowWaterLevel()
 	{
 		var parameters = DefaultParameters;
-		var heightmap = new HeightmapGenerator().Generate(parameters);
-		var map = new BiomeClassifier().Classify(parameters, heightmap);
+		var map = CreateClassifiedMap(parameters);
 
-		for (var y = 0; y < map.Height; y++)
-		for (var x = 0; x < map.Width; x++)
+		foreach (var tile in map.Tiles)
 		{
-			var biome = map[x, y];
-			if (heightmap[x, y] > parameters.WaterLevel)
-				Assert.False(biome is BiomeType.Ocean or BiomeType.Ice,
-					$"Cell ({x},{y}) height {heightmap[x, y]} is above water but classified as {biome}.");
+			if (tile.Height > parameters.WaterLevel)
+				Assert.False(tile.Biome is BiomeType.Ocean or BiomeType.Ice,
+					$"Height {tile.Height} is above water but classified as {tile.Biome}.");
 		}
 	}
 
@@ -61,42 +62,42 @@ public class BiomeClassifierTests
 	public void HighWaterLevel_ProducesMostlyOceanOrIce()
 	{
 		var parameters = new WorldParameters { Seed = 1234, Size = 8, WaterLevel = 0.9f };
-		var heightmap = new HeightmapGenerator().Generate(parameters);
-		var map = new BiomeClassifier().Classify(parameters, heightmap);
+		var map = CreateClassifiedMap(parameters);
 
-		var waterCells = map.Count(BiomeType.Ocean) + map.Count(BiomeType.Ice);
-		var total = map.Width * map.Height;
+		var waterCells = CountBiome(map, BiomeType.Ocean) + CountBiome(map, BiomeType.Ice);
 
-		Assert.True(waterCells > total * 0.5, $"Expected mostly water, got {waterCells}/{total}.");
+		Assert.True(waterCells > map.Tiles.Count * 0.5, $"Expected mostly water, got {waterCells}/{map.Tiles.Count}.");
 	}
 
 	[Fact]
 	public void HighSnowWeight_IncreasesSnowCoverage()
 	{
-		var heightmap = FlatHeightmap(65, 0.5f);
-		var baseParams = new WorldParameters { Seed = 1234, Size = 4, WaterLevel = 0.35f };
-		var snowyParams = new WorldParameters { Seed = 1234, Size = 4, WaterLevel = 0.35f };
-		snowyParams.BiomeWeights.Snow = 5f;
+		var baseParameters = new WorldParameters { Seed = 1234, Size = 4, WaterLevel = 0.35f };
+		var snowyParameters = new WorldParameters { Seed = 1234, Size = 4, WaterLevel = 0.35f };
+		snowyParameters.BiomeWeights.Snow = 5f;
 
-		var baseMap = new BiomeClassifier().Classify(baseParams, heightmap);
-		var snowyMap = new BiomeClassifier().Classify(snowyParams, heightmap);
+		var baseMap = WorldTestHelpers.CreateFlatMap(baseParameters, 65, 65, 0.5f);
+		var snowyMap = WorldTestHelpers.CreateFlatMap(snowyParameters, 65, 65, 0.5f);
+		new BiomeClassifier().Classify(baseMap);
+		new BiomeClassifier().Classify(snowyMap);
 
-		Assert.True(snowyMap.Count(BiomeType.Snow) > baseMap.Count(BiomeType.Snow));
+		Assert.True(CountBiome(snowyMap, BiomeType.Snow) > CountBiome(baseMap, BiomeType.Snow));
 	}
 
 	[Fact]
 	public void HighDesertLowForestWeight_IncreasesDesertCoverage()
 	{
-		var heightmap = FlatHeightmap(65, 0.5f);
-		var baseParams = new WorldParameters { Seed = 1234, Size = 4, WaterLevel = 0.35f };
-		var desertParams = new WorldParameters { Seed = 1234, Size = 4, WaterLevel = 0.35f };
-		desertParams.BiomeWeights.Desert = 5f;
-		desertParams.BiomeWeights.Forest = 0.2f;
+		var baseParameters = new WorldParameters { Seed = 1234, Size = 4, WaterLevel = 0.35f };
+		var desertParameters = new WorldParameters { Seed = 1234, Size = 4, WaterLevel = 0.35f };
+		desertParameters.BiomeWeights.Desert = 5f;
+		desertParameters.BiomeWeights.Forest = 0.2f;
 
-		var baseMap = new BiomeClassifier().Classify(baseParams, heightmap);
-		var desertMap = new BiomeClassifier().Classify(desertParams, heightmap);
+		var baseMap = WorldTestHelpers.CreateFlatMap(baseParameters, 65, 65, 0.5f);
+		var desertMap = WorldTestHelpers.CreateFlatMap(desertParameters, 65, 65, 0.5f);
+		new BiomeClassifier().Classify(baseMap);
+		new BiomeClassifier().Classify(desertMap);
 
-		Assert.True(desertMap.Count(BiomeType.Desert) > baseMap.Count(BiomeType.Desert));
+		Assert.True(CountBiome(desertMap, BiomeType.Desert) > CountBiome(baseMap, BiomeType.Desert));
 	}
 
 	[Fact]
@@ -104,38 +105,25 @@ public class BiomeClassifierTests
 	{
 		var parameters = new WorldParameters { Seed = 1234, Size = 4, WaterLevel = 0.9f };
 		parameters.BiomeWeights.Ice = 10f;
-		var heightmap = new HeightmapGenerator().Generate(parameters);
-		var map = new BiomeClassifier().Classify(parameters, heightmap);
+		var map = CreateClassifiedMap(parameters);
 
-		Assert.True(map.Count(BiomeType.Ice) > 0);
+		Assert.True(CountBiome(map, BiomeType.Ice) > 0);
 	}
 
 	[Fact]
 	public void Land_ContainsForestAndDesertUnderDefaultWeights()
 	{
-		var heightmap = FlatHeightmap(257, 0.5f);
-		var map = new BiomeClassifier().Classify(DefaultParameters, heightmap);
+		var map = WorldTestHelpers.CreateFlatMap(DefaultParameters, 257, 257, 0.5f);
+		new BiomeClassifier().Classify(map);
 
-		var counts = string.Join(", ", Enum.GetValues<BiomeType>().Select(b => $"{b}={map.Count(b)}"));
-		Assert.True(map.Count(BiomeType.Forest) > 0, counts);
-		Assert.True(map.Count(BiomeType.Desert) > 0, counts);
+		var counts = string.Join(", ", Enum.GetValues<BiomeType>().Select(b => $"{b}={CountBiome(map, b)}"));
+		Assert.True(CountBiome(map, BiomeType.Forest) > 0, counts);
+		Assert.True(CountBiome(map, BiomeType.Desert) > 0, counts);
 	}
 
 	[Fact]
-	public void Classify_ValidatesInput()
+	public void Classify_NullMap_Throws()
 	{
-		var heightmap = FlatHeightmap(5, 0.5f);
-
-		Assert.Throws<ArgumentNullException>(() => new BiomeClassifier().Classify(null!, heightmap));
-		Assert.Throws<ArgumentNullException>(() => new BiomeClassifier().Classify(DefaultParameters, null!));
-		Assert.Throws<ArgumentOutOfRangeException>(() =>
-			new BiomeClassifier().Classify(new WorldParameters { Size = 0 }, heightmap));
-	}
-
-	[Fact]
-	public void BiomeMap_ValidatesInput()
-	{
-		Assert.Throws<ArgumentOutOfRangeException>(() => new BiomeMap(0, 1, []));
-		Assert.Throws<ArgumentException>(() => new BiomeMap(2, 2, [BiomeType.Ocean]));
+		Assert.Throws<ArgumentNullException>(() => new BiomeClassifier().Classify(null!));
 	}
 }

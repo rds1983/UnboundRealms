@@ -6,28 +6,22 @@ public sealed class IceMaskGenerator
 	private const float FloeFrequency = 1f / 300f;
 	private const float FreezingBase = 0.15f;
 
-	public IceMap Generate(WorldParameters parameters, Heightmap heightmap, LakeMap lakes)
+	public void Generate(WorldMap map)
 	{
-		if (parameters is null)
-			throw new ArgumentNullException(nameof(parameters));
-		if (heightmap is null)
-			throw new ArgumentNullException(nameof(heightmap));
-		if (lakes is null)
-			throw new ArgumentNullException(nameof(lakes));
-		if (lakes.Width != heightmap.Width || lakes.Height != heightmap.Height)
-			throw new ArgumentException("Lake map dimensions must match the heightmap.", nameof(lakes));
-		parameters.Validate();
+		if (map is null)
+			throw new ArgumentNullException(nameof(map));
 
-		var width = heightmap.Width;
-		var height = heightmap.Height;
-		var count = width * height;
-		var isIce = new bool[count];
+		foreach (var tile in map.Tiles)
+			tile.IsIce = false;
+
+		var parameters = map.Parameters;
 		var weights = parameters.BiomeWeights;
-
 		if (weights.Ice <= 0f)
-			return new IceMap(width, height, isIce);
+			return;
 
-		var spacing = parameters.WorldSizeMeters / (width - 1);
+		var width = map.Width;
+		var height = map.Height;
+		var spacing = map.SpacingMeters;
 		var freezingThreshold = Math.Clamp(FreezingBase * weights.Ice, 0f, 1f);
 		var waterLevel = parameters.WaterLevel;
 		var landRange = MathF.Max(1f - waterLevel, 0.0001f);
@@ -45,24 +39,22 @@ public sealed class IceMaskGenerator
 
 			for (var x = 0; x < width; x++)
 			{
-				var surfaceHeight = heightmap[x, y];
-				var isLake = lakes.HasLake(x, y);
-				if (!isLake && surfaceHeight > waterLevel)
+				var tile = map[x, y];
+				var isLake = tile.IsLake;
+				if (!isLake && tile.Height > waterLevel)
 					continue;
 
 				var worldX = x * spacing;
 				var altitude = isLake
-					? Math.Clamp((lakes.GetSurfaceLevel(x, y) - waterLevel) / landRange, 0f, 1f)
+					? Math.Clamp((tile.LakeSurfaceLevel - waterLevel) / landRange, 0f, 1f)
 					: 0f;
 				var temperatureNoiseValue = (temperatureNoise.GetNormalized2D(worldX, worldY) - 0.5f) * 0.35f;
 				var floeNoiseValue = (floeNoise.GetNormalized2D(worldX, worldY) - 0.5f) * 0.15f;
 				var temperature = latitudeTemp * 0.9f + temperatureNoiseValue + floeNoiseValue - altitude * 0.4f;
 
 				if (temperature < freezingThreshold)
-					isIce[y * width + x] = true;
+					tile.IsIce = true;
 			}
 		}
-
-		return new IceMap(width, height, isIce);
 	}
 }

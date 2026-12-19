@@ -8,7 +8,7 @@ namespace UnboundRealmsSharp.Ui;
 
 public static class WorldMapLegend
 {
-	public static Widget Build(WorldParameters parameters, MapTileMap map)
+	public static Widget Build(WorldParameters parameters, WorldMap map)
 	{
 		if (parameters is null)
 			throw new ArgumentNullException(nameof(parameters));
@@ -27,8 +27,15 @@ public static class WorldMapLegend
 
 		panel.Widgets.Add(new Label
 		{
-			Text = $"Unbound Realms - Seed {parameters.Seed} - {parameters.Size}x{parameters.Size} chunks",
+			Text = $"Unbound Realms - Seed {parameters.Seed}",
 			TextColor = new Color(235, 240, 248),
+			Margin = new Thickness(0, 0, 0, 2)
+		});
+
+		panel.Widgets.Add(new Label
+		{
+			Text = $"{parameters.Size}x{parameters.Size} chunks - {map.Width}x{map.Height} tiles",
+			TextColor = new Color(190, 200, 214),
 			Margin = new Thickness(0, 0, 0, 6)
 		});
 

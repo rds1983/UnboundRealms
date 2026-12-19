@@ -5,17 +5,15 @@ public sealed class BiomeClassifier
 	private const float TemperatureFrequency = 1f / 2000f;
 	private const float MoistureFrequency = 1f / 600f;
 
-	public BiomeMap Classify(WorldParameters parameters, Heightmap heightmap)
+	public void Classify(WorldMap map)
 	{
-		if (parameters is null)
-			throw new ArgumentNullException(nameof(parameters));
-		if (heightmap is null)
-			throw new ArgumentNullException(nameof(heightmap));
-		parameters.Validate();
+		if (map is null)
+			throw new ArgumentNullException(nameof(map));
 
-		var width = heightmap.Width;
-		var height = heightmap.Height;
-		var spacing = parameters.WorldSizeMeters / (width - 1);
+		var parameters = map.Parameters;
+		var width = map.Width;
+		var height = map.Height;
+		var spacing = map.SpacingMeters;
 		var weights = parameters.BiomeWeights;
 
 		var effectiveWaterLevel = Math.Clamp(parameters.WaterLevel * (0.5f + 0.5f * weights.Ocean), 0f, 1f);
@@ -31,7 +29,6 @@ public sealed class BiomeClassifier
 		var moistureNoise = new ProceduralNoise(unchecked(parameters.Seed + 607), NoiseAlgorithm.OpenSimplex2, MoistureFrequency);
 		moistureNoise.EnableFbm(4);
 
-		var biomes = new BiomeType[width * height];
 		var landRange = MathF.Max(1f - effectiveWaterLevel, 0.0001f);
 
 		for (var y = 0; y < height; y++)
@@ -42,8 +39,9 @@ public sealed class BiomeClassifier
 
 			for (var x = 0; x < width; x++)
 			{
+				var tile = map[x, y];
+				var surfaceHeight = tile.Height;
 				var worldX = x * spacing;
-				var surfaceHeight = heightmap[x, y];
 				var temperatureNoiseValue = temperatureNoise.GetNormalized2D(worldX, worldY) - 0.5f;
 				var altitude = surfaceHeight > effectiveWaterLevel
 					? Math.Clamp((surfaceHeight - effectiveWaterLevel) / landRange, 0f, 1f)
@@ -69,10 +67,8 @@ public sealed class BiomeClassifier
 					biome = moisture < desertMoistureThreshold ? BiomeType.Desert : BiomeType.Forest;
 				}
 
-				biomes[y * width + x] = biome;
+				tile.Biome = biome;
 			}
 		}
-
-		return new BiomeMap(width, height, biomes);
 	}
 }

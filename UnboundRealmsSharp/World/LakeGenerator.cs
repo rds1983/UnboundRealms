@@ -20,18 +20,24 @@ public sealed class LakeGenerator
 		MinLakeDepth = minLakeDepth;
 	}
 
-	public LakeResult Generate(WorldParameters parameters, Heightmap heightmap)
+	public void Generate(WorldMap map)
 	{
-		if (parameters is null)
-			throw new ArgumentNullException(nameof(parameters));
-		if (heightmap is null)
-			throw new ArgumentNullException(nameof(heightmap));
-		parameters.Validate();
+		if (map is null)
+			throw new ArgumentNullException(nameof(map));
 
-		var width = heightmap.Width;
-		var height = heightmap.Height;
+		var parameters = map.Parameters;
+		var width = map.Width;
+		var height = map.Height;
 		var count = width * height;
 		var waterLevel = parameters.WaterLevel;
+
+		foreach (var tile in map.Tiles)
+		{
+			tile.LakeId = -1;
+			tile.LakeSurfaceLevel = 0f;
+		}
+
+		map.ResetLakes();
 
 		var filled = new float[count];
 		var visited = new bool[count];
@@ -42,7 +48,7 @@ public sealed class LakeGenerator
 			for (var x = 0; x < width; x++)
 			{
 				var index = y * width + x;
-				var surfaceHeight = heightmap[x, y];
+				var surfaceHeight = map[x, y].Height;
 				var isBoundary = x == 0 || x == width - 1 || y == 0 || y == height - 1;
 				if (isBoundary || surfaceHeight <= waterLevel)
 				{
@@ -59,9 +65,9 @@ public sealed class LakeGenerator
 			var x = index % width;
 			var y = index / width;
 
-			for (var d = 0; d < RiverMap.Directions.Length; d++)
+			for (var d = 0; d < WorldMap.Directions.Length; d++)
 			{
-				var (dx, dy) = RiverMap.Directions[d];
+				var (dx, dy) = WorldMap.Directions[d];
 				var nx = x + dx;
 				var ny = y + dy;
 				if (nx < 0 || nx >= width || ny < 0 || ny >= height)
@@ -72,7 +78,7 @@ public sealed class LakeGenerator
 					continue;
 
 				visited[neighborIndex] = true;
-				var neighborHeight = heightmap[nx, ny];
+				var neighborHeight = map[nx, ny].Height;
 				var newLevel = MathF.Max(neighborHeight, level);
 				filled[neighborIndex] = newLevel;
 				queue.Enqueue(neighborIndex, newLevel);
@@ -82,26 +88,21 @@ public sealed class LakeGenerator
 		var isDepression = new bool[count];
 		for (var i = 0; i < count; i++)
 		{
-			var surfaceHeight = heightmap[i % width, i / width];
+			var surfaceHeight = map.Tiles[i].Height;
 			isDepression[i] = visited[i] && filled[i] > surfaceHeight + DepressionEpsilon;
 		}
 
-		var lakeIds = new int[count];
-		Array.Fill(lakeIds, -1);
-		var surfaceLevels = new float[count];
-		var lakeSizes = new List<int>();
-		var lakeSurfaces = new List<float>();
 		var component = new List<int>();
 		var work = new Stack<int>();
 
 		for (var start = 0; start < count; start++)
 		{
-			if (!isDepression[start] || lakeIds[start] != -1)
+			if (!isDepression[start] || map.Tiles[start].LakeId != -1)
 				continue;
 
 			component.Clear();
 			work.Push(start);
-			lakeIds[start] = -2;
+			map.Tiles[start].LakeId = -2;
 
 			while (work.Count > 0)
 			{
@@ -110,19 +111,19 @@ public sealed class LakeGenerator
 
 				var x = index % width;
 				var y = index / width;
-				for (var d = 0; d < RiverMap.Directions.Length; d++)
+				for (var d = 0; d < WorldMap.Directions.Length; d++)
 				{
-					var (dx, dy) = RiverMap.Directions[d];
+					var (dx, dy) = WorldMap.Directions[d];
 					var nx = x + dx;
 					var ny = y + dy;
 					if (nx < 0 || nx >= width || ny < 0 || ny >= height)
 						continue;
 
 					var neighborIndex = ny * width + nx;
-					if (!isDepression[neighborIndex] || lakeIds[neighborIndex] != -1)
+					if (!isDepression[neighborIndex] || map.Tiles[neighborIndex].LakeId != -1)
 						continue;
 
-					lakeIds[neighborIndex] = -2;
+					map.Tiles[neighborIndex].LakeId = -2;
 					work.Push(neighborIndex);
 				}
 			}
@@ -130,7 +131,7 @@ public sealed class LakeGenerator
 			if (component.Count < MinLakeCells)
 			{
 				foreach (var index in component)
-					lakeIds[index] = -1;
+					map.Tiles[index].LakeId = -1;
 				continue;
 			}
 
@@ -138,27 +139,19 @@ public sealed class LakeGenerator
 			foreach (var index in component)
 				lakeSurface = MathF.Max(lakeSurface, filled[index]);
 
-			var lakeId = lakeSizes.Count;
+			var lakeId = map.AddLake(component.Count, lakeSurface);
 			foreach (var index in component)
 			{
-				lakeIds[index] = lakeId;
-				surfaceLevels[index] = lakeSurface;
+				var tile = map.Tiles[index];
+				tile.LakeId = lakeId;
+				tile.LakeSurfaceLevel = lakeSurface;
 			}
-
-			lakeSizes.Add(component.Count);
-			lakeSurfaces.Add(lakeSurface);
 		}
 
-		var carvedHeights = new float[count];
-		for (var i = 0; i < count; i++)
+		foreach (var tile in map.Tiles)
 		{
-			var original = heightmap[i % width, i / width];
-			carvedHeights[i] = lakeIds[i] >= 0
-				? MathF.Min(original, surfaceLevels[i] - MinLakeDepth)
-				: original;
+			if (tile.IsLake)
+				tile.Height = MathF.Min(tile.Height, tile.LakeSurfaceLevel - MinLakeDepth);
 		}
-
-		var lakes = new LakeMap(width, height, lakeIds, surfaceLevels, lakeSizes.ToArray(), lakeSurfaces.ToArray());
-		return new LakeResult(new Heightmap(width, height, carvedHeights), lakes);
 	}
 }

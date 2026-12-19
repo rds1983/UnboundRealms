@@ -23,7 +23,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Waterfall detection (steep drops along rivers)
 - [x] Ice/sea-ice mask at cold latitudes
 - [x] High-fantasy (Skyrim-like) name generator for regions, lakes, and rivers
-- [ ] Lake and river naming
+- [x] Lake and river naming
 - [ ] Region partitioning: split the final map into contiguous regions (Skyrim hold-style)
 - [ ] Region naming
 - [ ] Chunked world data store (world partitioned into tiles)

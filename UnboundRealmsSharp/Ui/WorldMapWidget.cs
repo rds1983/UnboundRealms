@@ -13,12 +13,12 @@ public sealed class WorldMapWidget : Widget
 	private static readonly Color BorderColor = new(60, 66, 78);
 
 	private readonly Texture2D _mapTexture;
-	private readonly MapTileMap _map;
+	private readonly WorldMap _world;
 
-	public WorldMapWidget(Texture2D mapTexture, MapTileMap map)
+	public WorldMapWidget(Texture2D mapTexture, WorldMap world)
 	{
 		_mapTexture = mapTexture ?? throw new ArgumentNullException(nameof(mapTexture));
-		_map = map ?? throw new ArgumentNullException(nameof(map));
+		_world = world ?? throw new ArgumentNullException(nameof(world));
 		HorizontalAlignment = HorizontalAlignment.Stretch;
 		VerticalAlignment = VerticalAlignment.Stretch;
 		Background = new SolidBrush(BackdropColor);
@@ -26,7 +26,7 @@ public sealed class WorldMapWidget : Widget
 		BorderThickness = new Thickness(2);
 	}
 
-	public MapTileMap Map => _map;
+	public WorldMap World => _world;
 
 	protected override Point InternalMeasure(Point availableSize) => availableSize;
 
