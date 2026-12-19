@@ -12,12 +12,14 @@ public sealed class WorldGenerator
 		var biomes = new BiomeClassifier().Classify(parameters, heightmap);
 		var rivers = new RiverNetworkGenerator().Generate(parameters, heightmap);
 		var lakeResult = new LakeGenerator().Generate(parameters, heightmap);
+		var waterfalls = new WaterfallGenerator().Generate(parameters, lakeResult.Heightmap, rivers);
 		var mapTiles = new MapTileClassifier().Classify(
 			parameters,
 			lakeResult.Heightmap,
 			biomes,
 			rivers,
-			lakeResult.Lakes);
+			lakeResult.Lakes,
+			waterfalls);
 
 		return new GeneratedWorld(
 			parameters,
@@ -25,6 +27,7 @@ public sealed class WorldGenerator
 			biomes,
 			rivers,
 			lakeResult.Lakes,
+			waterfalls,
 			mapTiles);
 	}
 }

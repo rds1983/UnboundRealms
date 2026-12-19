@@ -7,6 +7,7 @@ public sealed class GeneratedWorld
 	public BiomeMap Biomes { get; }
 	public RiverMap Rivers { get; }
 	public LakeMap Lakes { get; }
+	public WaterfallMap Waterfalls { get; }
 	public MapTileMap MapTiles { get; }
 
 	public GeneratedWorld(
@@ -15,6 +16,7 @@ public sealed class GeneratedWorld
 		BiomeMap biomes,
 		RiverMap rivers,
 		LakeMap lakes,
+		WaterfallMap waterfalls,
 		MapTileMap mapTiles)
 	{
 		Parameters = parameters ?? throw new ArgumentNullException(nameof(parameters));
@@ -22,6 +24,7 @@ public sealed class GeneratedWorld
 		Biomes = biomes ?? throw new ArgumentNullException(nameof(biomes));
 		Rivers = rivers ?? throw new ArgumentNullException(nameof(rivers));
 		Lakes = lakes ?? throw new ArgumentNullException(nameof(lakes));
+		Waterfalls = waterfalls ?? throw new ArgumentNullException(nameof(waterfalls));
 		MapTiles = mapTiles ?? throw new ArgumentNullException(nameof(mapTiles));
 	}
 }

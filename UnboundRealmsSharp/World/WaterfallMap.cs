@@ -7,9 +7,9 @@ public sealed class WaterfallMap
 
 	public int Width { get; }
 	public int Height { get; }
-	public float MinDropMeters { get; }
+	public float MinSlope { get; }
 
-	public WaterfallMap(int width, int height, bool[] isWaterfall, float[] dropMeters, float minDropMeters)
+	public WaterfallMap(int width, int height, bool[] isWaterfall, float[] dropMeters, float minSlope)
 	{
 		if (width < 1)
 			throw new ArgumentOutOfRangeException(nameof(width), width, "Width must be at least 1.");
@@ -23,14 +23,14 @@ public sealed class WaterfallMap
 			throw new ArgumentException("Waterfall mask length must equal width * height.", nameof(isWaterfall));
 		if (dropMeters.Length != width * height)
 			throw new ArgumentException("Drop data length must equal width * height.", nameof(dropMeters));
-		if (!float.IsFinite(minDropMeters) || minDropMeters <= 0f)
-			throw new ArgumentOutOfRangeException(nameof(minDropMeters), minDropMeters, "Minimum drop must be a finite, positive number.");
+		if (!float.IsFinite(minSlope) || minSlope <= 0f)
+			throw new ArgumentOutOfRangeException(nameof(minSlope), minSlope, "Minimum slope must be a finite, positive number.");
 
 		Width = width;
 		Height = height;
 		_isWaterfall = isWaterfall;
 		_dropMeters = dropMeters;
-		MinDropMeters = minDropMeters;
+		MinSlope = minSlope;
 	}
 
 	public bool HasWaterfall(int x, int y) => _isWaterfall[y * Width + x];

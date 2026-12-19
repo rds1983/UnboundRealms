@@ -175,6 +175,7 @@ public class MapTileClassifierTests
 		Assert.Equal(world.Heightmap.Width, world.Biomes.Width);
 		Assert.Equal(world.Heightmap.Width, world.Rivers.Width);
 		Assert.Equal(world.Heightmap.Width, world.Lakes.Width);
+		Assert.Equal(world.Heightmap.Width, world.Waterfalls.Width);
 		Assert.Equal(parameters, world.Parameters);
 
 		var waterTiles = world.MapTiles.Count(MapTileType.DeepWater)

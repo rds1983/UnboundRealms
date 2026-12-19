@@ -133,6 +133,24 @@ steep drops by waterfall detection.
 `LakeMap` exposes `Width`, `Height`, `LakeCount`, `HasLake(x, y)`, `GetLakeId(x, y)`,
 `GetSurfaceLevel(x, y)`, `GetLakeSize(id)`, `GetLakeSurface(id)`, and `CountLakeCells()`.
 
+## Waterfalls
+
+`WaterfallGenerator.Generate(WorldParameters, Heightmap, RiverMap)` detects steep drops along
+river cells:
+
+1. For each river cell with a downhill target, compute the vertical drop to its downhill
+   neighbor; ignore it if the drop is not positive.
+2. Horizontal distance is the sample spacing for cardinal steps or `spacing * sqrt(2)` for
+   diagonal steps (spacing = `WorldSizeMeters / (heightmap width - 1)`).
+3. `dropMeters = drop * Elevation`; `slope = dropMeters / horizontalDistance`.
+4. The cell is a waterfall when `slope >= MinSlope` (default `0.5`, about 26.5°).
+
+`WaterfallMap` stores the mask and per-cell drop in meters and exposes `MinSlope`,
+`HasWaterfall(x, y)`, `GetDropMeters(x, y)`, and `CountWaterfalls()`.
+
+`WorldGenerator` runs this after river and lake generation and passes the map to
+`MapTileClassifier`, so waterfalls appear as their own tile type on the map.
+
 
 
 

@@ -12,7 +12,8 @@ runs the generation pipeline and returns a `GeneratedWorld`:
 2. `BiomeClassifier` -> `BiomeMap` (ocean, ice, snow, tundra, forest, desert).
 3. `RiverNetworkGenerator` -> `RiverMap` (D8 flow accumulation + river cells).
 4. `LakeGenerator` -> `LakeResult` (priority-flood lakes + carved `Heightmap`).
-5. `MapTileClassifier` -> `MapTileMap` (visual tile classification for the map viewer).
+5. `WaterfallGenerator` -> `WaterfallMap` (river cells with steep downhill slopes).
+6. `MapTileClassifier` -> `MapTileMap` (visual tile classification for the map viewer).
 
 ## Map Tile Classification
 

@@ -20,7 +20,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Biome classification: forest, snowy, tundra, desert, ocean, ice
 - [x] River network generation flowing from highlands to sea
 - [x] Lake basins and water-level carving
-- [ ] Waterfall detection (steep drops along rivers)
+- [x] Waterfall detection (steep drops along rivers)
 - [ ] Ice/sea-ice mask at cold latitudes
 - [ ] High-fantasy (Skyrim-like) name generator for regions, lakes, and rivers
 - [ ] Lake and river naming
