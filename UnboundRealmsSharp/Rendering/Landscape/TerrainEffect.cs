@@ -20,6 +20,7 @@ public sealed class TerrainEffect : BaseEffect
 	private Vector3 _sunColor = new(0.95f, 0.9f, 0.8f);
 	private Vector3 _ambientColor = new(0.3f, 0.35f, 0.44f);
 	private float _detailTiling = DefaultDetailTiling;
+	private Vector4 _tint = Vector4.Zero;
 	private bool _parametersDirty = true;
 	private bool _texturesDisposed;
 
@@ -59,6 +60,20 @@ public sealed class TerrainEffect : BaseEffect
 		set
 		{
 			_detailTiling = value;
+			_parametersDirty = true;
+		}
+	}
+
+	// Debug color tint (rgb = tint color, a = blend strength; zero disables tinting).
+	public Vector4 Tint
+	{
+		get => _tint;
+		set
+		{
+			if (_tint == value)
+				return;
+
+			_tint = value;
 			_parametersDirty = true;
 		}
 	}
@@ -106,6 +121,7 @@ public sealed class TerrainEffect : BaseEffect
 			0.5f / _map.Width,
 			0.5f / _map.Height));
 		GetParameter("cDetailTiling").SetValue(new Vector2(_detailTiling, _detailTiling));
+		GetParameter("cTint").SetValue(_tint);
 		GetParameter("SplatMap").SetValue(_splatTexture);
 		GetParameter("GrassMap").SetValue(_grassTexture);
 		GetParameter("RockMap").SetValue(_rockTexture);

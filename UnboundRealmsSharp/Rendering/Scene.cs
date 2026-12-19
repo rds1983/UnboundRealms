@@ -12,6 +12,16 @@ namespace UnboundRealmsSharp.Rendering;
 /// </summary>
 public sealed class Scene : IDisposable
 {
+	// Debug tints cycled by terrain LOD level (rgb = color, a = blend strength).
+	private static readonly Vector4[] LodTints =
+	[
+		new(0.25f, 1.0f, 0.35f, 0.55f), // LOD 0: green
+		new(1.0f, 0.9f, 0.2f, 0.55f),   // LOD 1: yellow
+		new(1.0f, 0.4f, 0.15f, 0.55f),  // LOD 2: orange
+		new(0.9f, 0.25f, 1.0f, 0.55f),  // LOD 3: magenta
+		new(0.25f, 0.8f, 1.0f, 0.55f)   // LOD 4+: cyan
+	];
+
 	private readonly Renderer _renderer;
 	private readonly Terrain _terrain;
 	private readonly TerrainEffect _effect;
@@ -38,10 +48,14 @@ public sealed class Scene : IDisposable
 			throw new ArgumentNullException(nameof(camera));
 
 		// Indexed loop over the list-backed patches avoids enumerator allocation each frame.
+		var showLods = DebugSettings.ShowTerrainLods;
 		var patches = _terrain.Patches;
 		for (var i = 0; i < patches.Count; i++)
 		{
-			var part = patches[i].SelectMeshPart(camera);
+			var patch = patches[i];
+			var level = patch.SelectLod(camera);
+			var part = patch.GetMeshPart(level);
+			_effect.Tint = showLods ? LodTints[level % LodTints.Length] : Vector4.Zero;
 			_renderer.DrawMeshPart(part, Matrix.Identity, _effect);
 		}
 	}

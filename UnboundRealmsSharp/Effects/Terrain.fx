@@ -12,6 +12,7 @@ float3 cSunColor;
 float3 cAmbientColor;
 float4 cSplatParams;
 float2 cDetailTiling;
+float4 cTint;
 
 texture2D SplatMap;
 sampler2D SplatSampler = sampler_state
@@ -126,7 +127,9 @@ float4 PS(VSOutput input) : OUT_COLOR
 	float diffuse = saturate(dot(normal, normalize(cSunDirection)));
 	float3 lighting = cAmbientColor + cSunColor * diffuse;
 
-	return float4(albedo * lighting, 1.0);
+	float3 color = albedo * lighting;
+	color = lerp(color, cTint.rgb, cTint.a);
+	return float4(color, 1.0);
 }
 
 technique Terrain

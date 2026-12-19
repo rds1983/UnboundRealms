@@ -51,6 +51,9 @@ under `UnboundRealmsSharp/Utility/` (`GeometryUtils`, `TextureAssetLoader`,
   "Draw Bounding Spheres" / `--draw-bounding-spheres`).
 - `Wireframe` — `BeginFrame` installs a `CullCounterClockwise` rasterizer state with
   `FillMode.WireFrame`, drawing meshes as wireframes (checkbox "Wireframe" / `--wireframe`).
+- `ShowTerrainLods` — `Scene` sets `TerrainEffect.Tint` to a per-LOD color (green LOD 0,
+  yellow LOD 1, orange LOD 2, magenta LOD 3, cyan LOD 4+, blended 55% into the lit color) so
+  LOD boundaries are visible (checkbox "Show Terrain LODs" / `--show-terrain-lods`).
 
 ## Effects
 
@@ -111,6 +114,8 @@ after `Renderer.EndFrame()` so the frame's counters are final. It displays:
 - FPS (computed over a half-second window), elapsed game time
 - Camera position, yaw and pitch (degrees), and camera mode
 - `Renderer.DrawCalls` and `Renderer.Triangles`, formatted with thousands separators
+- A "Show Terrain LODs" checkbox that toggles `DebugSettings.ShowTerrainLods`; when enabled,
+  terrain patches are tinted by LOD level. Enabled at startup with `--show-terrain-lods`.
 - A "Wireframe" checkbox that toggles `DebugSettings.Wireframe`; when enabled, `Renderer`
   draws meshes with `FillMode.WireFrame`. Enabled at startup with `--wireframe`.
 - A "Draw Bounding Spheres" checkbox that toggles `DebugSettings.DrawBoundingSphere` (via the

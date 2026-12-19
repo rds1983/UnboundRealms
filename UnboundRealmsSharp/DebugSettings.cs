@@ -12,4 +12,8 @@ public static class DebugSettings
 	// When true, Renderer uses wireframe fill mode (RasterizerState.FillMode.WireFrame) for meshes.
 	// Enabled by the --wireframe command-line argument or the debug overlay checkbox.
 	public static bool Wireframe { get; set; }
+
+	// When true, terrain patches are tinted by their current LOD level.
+	// Enabled by the --show-terrain-lods command-line argument or the debug overlay checkbox.
+	public static bool ShowTerrainLods { get; set; }
 }

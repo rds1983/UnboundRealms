@@ -29,6 +29,7 @@ Command line arguments are parsed in `UnboundRealmsSharp/Program.cs` (case-insen
 - `--terrain` — start directly in the 3D terrain view instead of the 2D map view.
 - `--draw-bounding-spheres` — enable `DebugSettings.DrawBoundingSphere` (wireframe bounding spheres drawn after each mesh; same switch as the debug overlay checkbox).
 - `--wireframe` — enable `DebugSettings.Wireframe` (draw meshes with `RasterizerState.FillMode.WireFrame`; same switch as the debug overlay checkbox).
+- `--show-terrain-lods` — enable `DebugSettings.ShowTerrainLods` (tint terrain patches by LOD level; same switch as the debug overlay checkbox).
 
 For every `DebugSettings` debug switch added, also add a matching `--kebab-case` command-line
 argument that sets it at startup, and document the argument in this list (and in `Documentation/`).

@@ -102,7 +102,9 @@ GPlayEngine's screen-area metric:
 With one detail level, the result is always `0`.
 
 `Scene` calls the static selector once per patch per frame with the frame's
-`ViewProjection` and draws the pre-generated GPU mesh part for the selected level.
+`ViewProjection` and draws the pre-generated GPU mesh part for the selected level. When
+`DebugSettings.ShowTerrainLods` is enabled, each patch's effect tint is set from the LOD level
+(green LOD 0, yellow LOD 1, orange LOD 2, magenta LOD 3, cyan LOD 4+).
 
 ## Height Sampling
 
@@ -135,9 +137,12 @@ Shader pipeline (forward rendering):
   height channel (`0.75 + 0.5 * alpha`) and normalized, blending grass, rock, snow, and sand in
   the transition zones.
 - **Lighting**: `ambient + sunColor * saturate(dot(normal, normalize(cSunDirection)))`.
+- **Debug tint**: the lit color is blended toward `cTint.rgb` by `cTint.a` (`lerp(color, cTint.rgb,
+  cTint.a)`); `cTint.a = 0` leaves shading unchanged, while `DebugSettings.ShowTerrainLods`
+  (`--show-terrain-lods`) sets a per-LOD tint in `Scene`.
 
 Effect parameters: `cViewProjection`, `cSunDirection`, `cSunColor`, `cAmbientColor`,
-`cSplatParams`, `cDetailTiling`, `SplatMap`, `GrassMap`, `RockMap`, `SnowMap`, `SandMap`.
+`cSplatParams`, `cDetailTiling`, `cTint`, `SplatMap`, `GrassMap`, `RockMap`, `SnowMap`, `SandMap`.
 
 ## Splat Map and Material Mapping
 

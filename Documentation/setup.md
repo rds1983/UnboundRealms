@@ -50,12 +50,14 @@ dotnet run --project UnboundRealmsSharp
 dotnet run --project UnboundRealmsSharp -- --terrain
 dotnet run --project UnboundRealmsSharp -- --terrain --draw-bounding-spheres
 dotnet run --project UnboundRealmsSharp -- --terrain --wireframe
+dotnet run --project UnboundRealmsSharp -- --terrain --show-terrain-lods
 ```
 
 Command line arguments: `--terrain` starts in the 3D terrain view; `--draw-bounding-spheres`
 enables `DebugSettings.DrawBoundingSphere` (wireframe bounding spheres drawn after each rendered
-mesh); `--wireframe` enables `DebugSettings.Wireframe` (meshes drawn in wireframe fill mode).
-Both debug switches match the corresponding debug overlay checkboxes.
+mesh); `--wireframe` enables `DebugSettings.Wireframe` (meshes drawn in wireframe fill mode);
+`--show-terrain-lods` enables `DebugSettings.ShowTerrainLods` (terrain patches tinted by LOD
+level). Debug switches match the corresponding debug overlay checkboxes.
 
 `mgfxc` (MonoGame effect compiler, installed locally as `dotnet-mgfxc`) must be on `PATH` to
 compile effects. Compiled `.efb` files go to `Effects/MonoGameOGL/bin/` and are copied to the

@@ -23,6 +23,8 @@ namespace UnboundRealmsSharp.Ui
 			BuildUI();
 
 			// Checkboxes toggle the global renderer debug switches.
+			_checkShowTerrainLods.IsCheckedChanged += (_, _) =>
+				DebugSettings.ShowTerrainLods = _checkShowTerrainLods.IsChecked;
 			_checkWireframe.IsCheckedChanged += (_, _) =>
 				DebugSettings.Wireframe = _checkWireframe.IsChecked;
 			_checkDrawBoundingSpheres.IsCheckedChanged += (_, _) =>
