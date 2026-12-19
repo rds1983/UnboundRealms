@@ -2,10 +2,10 @@ namespace UnboundRealmsSharp.World;
 
 public enum BiomeType
 {
-    Ocean,
-    Ice,
-    Snow,
-    Tundra,
-    Forest,
-    Desert
+	Ocean,
+	Ice,
+	Snow,
+	Tundra,
+	Forest,
+	Desert
 }

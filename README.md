@@ -2,6 +2,8 @@
 
 Procedurally generated Skyrim-like worlds: forests, lakes, rivers, waterfalls, mountains, snowy areas, oceans, and ice — generate a world from parameters, traverse it, and fast-travel via the world map.
 
+![World map viewer](Documentation/Images/map-viewer.png)
+
 ## Stack
 
 - C# / MonoGame
@@ -34,12 +36,10 @@ Agent workflow: [AGENTS.md](./AGENTS.md)
 
 | Project | Files | LOC | Size |
 |---------|-------|-----|------|
-| UnboundRealmsSharp | 18 | 1004 | 35.5 KB |
-| UnboundRealmsSharp.Tests | 8 | 1052 | 35.3 KB |
-| **Total** | **26** | **2056** | **70.8 KB** |
+| UnboundRealmsSharp | 28 | 1469 | 45.0 KB |
+| UnboundRealmsSharp.Tests | 9 | 1267 | 40.3 KB |
+| **Total** | **37** | **2736** | **85.3 KB** |
 
 Updated periodically as the project grows.
 
-## Screenshots
-
-_No screenshots yet — captured periodically as the project progresses._
+Screenshots are captured periodically as the project progresses.

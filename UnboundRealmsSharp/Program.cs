@@ -1,2 +1,2 @@
-﻿using var game = new UnboundRealmsSharp.UnboundRealmsGame();
+using var game = new UnboundRealmsSharp.UnboundRealmsGame();
 game.Run();
