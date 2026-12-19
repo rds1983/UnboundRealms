@@ -55,6 +55,7 @@ Movement helpers: `Move(delta)`, `MoveFreeFly(forward, right, up)` along the cam
 `UnboundRealmsGame` updates the controller each frame:
 
 - `F1` — cycle free-fly → first person → third person.
+- `F2` — toggle the debug overlay (FPS, position, yaw/pitch, draw calls, triangles).
 - `W/A/S/D` — forward/back/left/right.
 - `E` or `Space` / `Q` or `LeftControl` — up/down (free-fly only).
 - `Shift` — fast movement.

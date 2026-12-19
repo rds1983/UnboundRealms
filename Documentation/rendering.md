@@ -55,6 +55,33 @@ and effects, while all device state and draw calls go through `Renderer`.
   `renderer.DrawMeshPart(part, Matrix.Identity, _effect)`.
 
 `UnboundRealmsGame` wraps terrain rendering in `renderer.BeginFrame(camera)` →
-`renderer.Clear(skyColor)` → `terrainRenderer.Draw(camera)` → `renderer.EndFrame()`. The 2D map
-view bypasses `Renderer` and is drawn by Myra; the saved/restored device state keeps the two
-modes from interfering when toggled with `Tab`.
+`renderer.Clear(skyColor)` → `terrainRenderer.Draw(camera)` → `renderer.EndFrame()`. After the
+world frame, the Myra `Desktop` renders the UI on top: the map view shows the map widget and
+legend, while the 3D view shows the debug overlay. The saved/restored device state keeps the
+world and UI from interfering across frames.
+
+## Controls Block
+
+`Ui/Controls` is a Myra `VerticalStackPanel` anchored to the bottom-right (8 px inset, same
+panel styling as the debug overlay) and always visible. It lists the current key and mouse
+bindings (movement, look, camera mode, debug overlay toggle, view switching and map travel).
+Its layout lives in `UnboundRealmsSharp/Ui/Controls.xmmp` and is exported with
+`myra-export Controls.xmmp`; keep the `.xmmp` in sync when bindings change in
+`UnboundRealmsGame.Update`.
+
+## Debug Overlay
+
+`Ui/DebugOverlay` is a Myra `VerticalStackPanel` anchored to the top-left (8 px inset,
+65% black background, 10×6 padding) and shown in the 3D view; `F2` toggles it. It is updated
+after `Renderer.EndFrame()` so the frame's counters are final. It displays:
+
+- FPS (computed over a half-second window), elapsed game time
+- Camera position, yaw and pitch (degrees), and camera mode
+- `Renderer.DrawCalls` and `Renderer.Triangles`, formatted with thousands separators
+
+The layout is authored in `UnboundRealmsSharp/Ui/DebugOverlay.xmmp` and exported with
+`myra-export DebugOverlay.xmmp` (run from `UnboundRealmsSharp/Ui`). The exporter writes
+`DebugOverlay.Generated.cs` (designer: `BuildUI()` and widget fields, private via
+`FieldsVisibility="Private"`) and `DebugOverlay.cs` (user code). Re-exporting overwrites the
+`.Generated.cs` file but does not overwrite an existing `DebugOverlay.cs`, so all logic lives
+there. Re-run `myra-export` after every `.xmmp` change; never edit `.Generated.cs` by hand.

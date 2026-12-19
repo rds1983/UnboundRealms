@@ -2,9 +2,10 @@
 
 ## Prerequisites
 
-- .NET SDK 9.0+ (project targets `net9.0`; SDK 11 is installed locally)
+- .NET SDK 10.0+ (project targets `net10.0`; SDK 11 is installed locally)
 - Windows Desktop (MonoGame DesktopGL). Cross-platform-capable via DesktopGL.
 - Blender (for asset generation, installed locally)
+- `myra-export` (global .NET tool, installed locally) for exporting Myra UI `.xmmp` forms
 
 ## Repository Layout
 
@@ -41,6 +42,8 @@ XNAssets / DigitalRiseModel.
 dotnet tool restore                # restore efscriptgen local tool
 dotnet efscriptgen UnboundRealmsSharp/Effects
 UnboundRealmsSharp\Effects\MonoGameOGL\compile_Terrain.bat
+cd UnboundRealmsSharp\Ui && myra-export DebugOverlay.xmmp
+cd ..\..
 dotnet build UnboundRealmsSharp.slnx
 dotnet test UnboundRealmsSharp.Tests/UnboundRealmsSharp.Tests.csproj
 dotnet run --project UnboundRealmsSharp

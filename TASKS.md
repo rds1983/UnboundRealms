@@ -11,6 +11,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Set up asset pipeline: `Assets/` folders by type, `Effects/` for shaders
 - [x] Smoke-test window: MonoGame app boots and renders a clear color
 - [x] Create `Documentation/setup.md` describing build, run, and tool prerequisites
+- [x] Upgrade game and test projects to .NET 10
 
 ## Phase 1 — World Generation Core
 
@@ -62,7 +63,9 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 ## Phase 5 — UI & World Map (Myra)
 
 - [ ] New World screen: input parameters (seed, size, etc.) and generate
-- [ ] HUD (position, compass, debug info)
+- [x] Debug overlay via Myra form (FPS, time, position, yaw/pitch, mode, draw calls, triangles; F2 toggle)
+- [x] Controls block via Myra form listing key bindings
+- [ ] HUD enhancements (compass, status info)
 - [x] Simple 2D tile map viewer (custom Myra widget) with tile classification and color legend
 - [ ] World map view enhancements (interactive pan/zoom, labels, fast travel integration)
 - [x] Display region names on the world map
@@ -89,4 +92,5 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 
 - [ ] Architecture overview
 - [ ] World generation algorithm explanation
-- [ ] Rendering pipeline not
+- [ ] Rendering pipeline notes (forward + shaders)
+- [ ] Keep `README.md` metrics and screenshots current

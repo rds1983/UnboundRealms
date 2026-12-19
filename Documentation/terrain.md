@@ -125,7 +125,8 @@ the previous values as defaults.
 that location, `M` returns to the map, and `Tab` toggles between the views. Passing `--terrain`
 on the command line starts directly in the 3D terrain view (used for
 screenshots/verification). Camera controls: `WASD`, `E`/`Space` and `Q`/`Ctrl` (free-fly),
-`Shift` (fast), arrow keys (rotate), right mouse (look), `F1` (cycle camera mode).
+`Shift` (fast), arrow keys (rotate), right mouse (look), `F1` (cycle camera mode), `F2` (toggle
+debug overlay).
 
 ![Terrain rendering](Images/terrain-view.png)
 

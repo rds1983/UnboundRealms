@@ -24,7 +24,12 @@ public class UnboundRealmsGame : Game
 	private WorldMap? _world;
 	private Renderer? _renderer;
 	private TerrainRenderer? _terrainRenderer;
+	private WorldMapWidget? _mapWidget;
+	private Widget? _mapLegend;
+	private DebugOverlay? _debugOverlay;
+	private Controls? _controlsOverlay;
 	private bool _terrainView;
+	private bool _showDebugOverlay = true;
 
 	public UnboundRealmsGame(bool startTerrain = false)
 	{
@@ -61,13 +66,45 @@ public class UnboundRealmsGame : Game
 		_renderer = new Renderer(GraphicsDevice);
 		_terrainRenderer = new TerrainRenderer(_renderer, _world);
 
-		var root = new Panel();
-		var mapWidget = new WorldMapWidget(_mapTexture, _world);
-		mapWidget.TileClicked += OnMapTileClicked;
-		root.Widgets.Add(mapWidget);
-		root.Widgets.Add(WorldMapLegend.Build(parameters, _world));
+		var root = new Panel
+		{
+			HorizontalAlignment = HorizontalAlignment.Stretch,
+			VerticalAlignment = VerticalAlignment.Stretch
+		};
+		_mapWidget = new WorldMapWidget(_mapTexture, _world);
+		_mapWidget.TileClicked += OnMapTileClicked;
+		_mapLegend = WorldMapLegend.Build(parameters, _world);
+		_debugOverlay = new DebugOverlay
+		{
+			HorizontalAlignment = HorizontalAlignment.Left,
+			VerticalAlignment = VerticalAlignment.Top,
+			Left = 8,
+			Top = 8
+		};
+		_controlsOverlay = new Controls
+		{
+			HorizontalAlignment = HorizontalAlignment.Right,
+			VerticalAlignment = VerticalAlignment.Bottom,
+			Left = -8,
+			Top = -8
+		};
+		root.Widgets.Add(_mapWidget);
+		root.Widgets.Add(_mapLegend);
+		root.Widgets.Add(_controlsOverlay);
+		root.Widgets.Add(_debugOverlay);
 
 		_desktop = new Desktop { Root = root };
+		ApplyViewVisibility();
+	}
+
+	private void ApplyViewVisibility()
+	{
+		if (_mapWidget is not null)
+			_mapWidget.Visible = !_terrainView;
+		if (_mapLegend is not null)
+			_mapLegend.Visible = !_terrainView;
+		if (_debugOverlay is not null)
+			_debugOverlay.Visible = _terrainView && _showDebugOverlay;
 	}
 
 	protected override void Update(GameTime gameTime)
@@ -87,6 +124,11 @@ public class UnboundRealmsGame : Game
 			_terrainView = false;
 			_previousMouse = Mouse.GetState();
 		}
+
+		if (keyboard.IsKeyDown(Keys.F2) && _previousKeyboard.IsKeyUp(Keys.F2))
+			_showDebugOverlay = !_showDebugOverlay;
+
+		ApplyViewVisibility();
 
 		if (_terrainView)
 			UpdateCamera(gameTime, keyboard);
@@ -157,13 +199,16 @@ public class UnboundRealmsGame : Game
 			_renderer.Clear(new Color(135, 180, 230));
 			_terrainRenderer?.Draw(_camera);
 			_renderer.EndFrame();
+
+			if (_debugOverlay?.Visible == true)
+				_debugOverlay.Update(gameTime, _camera, _renderer);
 		}
 		else
 		{
 			GraphicsDevice.Clear(new Color(14, 16, 22));
-			_desktop?.Render();
 		}
 
+		_desktop?.Render();
 		base.Draw(gameTime);
 	}
 

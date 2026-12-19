@@ -20,3 +20,19 @@ Follow these steps for every task, in order.
 - Prefer external libraries (e.g., for noise generation) over writing code ourselves, provided the license is compatible with our MIT license.
 - Assets may either be created by the agent or downloaded for free, provided their license is compatible with our MIT license.
 - Keep all license documents in `Licenses/`, including a document tracking every used asset and library along with its license.
+
+## Myra UI
+
+- UI is built with Myra. `.xmmp` files are the source of truth for UI forms; do not hand-write layouts in C#.
+  - Put form definitions in `UnboundRealmsSharp/Ui/<Form>.xmmp`.
+  - Include `<Project.ExportOptions Namespace="UnboundRealmsSharp.Ui" Class="<Form>" FieldsVisibility="Private" />` so generated widget fields are private.
+  - Style with Myra widget properties (`Background`, `Border`, `Padding`, `Spacing`, label colors) in the `.xmmp` instead of drawing backgrounds/borders yourself. Myra 8-digit hex colors are `RRGGBBAA` (alpha last).
+- Export forms with the locally installed global tool, run from `UnboundRealmsSharp/Ui`:
+  `myra-export <Form>.xmmp`
+  - It writes `Form.Generated.cs` (designer: `BuildUI()` and widget fields) and `Form.cs` (user code).
+  - Re-exporting overwrites `.Generated.cs` every time but never overwrites an existing `.cs`. Never edit `.Generated.cs`; put constructors, logic, and updates in `Form.cs`.
+  - Re-run `myra-export` whenever the `.xmmp` changes.
+- HUD forms are children of a stretched `Panel` root on the Myra `Desktop`: anchor top-left with `HorizontalAlignment=Left, VerticalAlignment=Top, Left=8, Top=8`, bottom-right with `Right/Bottom, Left=-8, Top=-8` (`Left`/`Top` are additive offsets applied after alignment).
+- Render the desktop with `Desktop.Render()` after the world frame (`Renderer.EndFrame`); it performs layout, input, event dispatch, and rendering. Never call `Desktop.UpdateInput()` separately from `Update()` — that consumes the touch-down edge and breaks clicks.
+- `Renderer.BeginFrame`/`EndFrame` must save and restore device state so Myra's scissor rectangle and sampler do not leak into the world (and vice versa).
+- Keep the `Controls` block (`Ui/Controls.xmmp`) in sync with `UnboundRealmsGame.Update` key bindings: when a binding changes, update the `.xmmp` and re-export.
