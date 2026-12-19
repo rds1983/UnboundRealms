@@ -15,10 +15,9 @@ public sealed class WorldMap
 	private readonly Tile[] _tiles;
 	private readonly List<int> _lakeSizes = [];
 	private readonly List<float> _lakeSurfaces = [];
-	private readonly List<int> _regionSizes = [];
+	private readonly List<Region> _regions = [];
 	private readonly Dictionary<int, string> _lakeNames = [];
 	private readonly Dictionary<int, string> _riverNames = [];
-	private readonly Dictionary<int, string> _regionNames = [];
 
 	public WorldParameters Parameters { get; }
 	public int Width { get; }
@@ -27,11 +26,11 @@ public sealed class WorldMap
 	public float RiverThreshold { get; internal set; } = RiverNetworkGenerator.DefaultRiverThreshold;
 
 	public IReadOnlyList<Tile> Tiles => _tiles;
+	public IReadOnlyList<Region> Regions => _regions;
 	public IReadOnlyDictionary<int, string> LakeNames => _lakeNames;
 	public IReadOnlyDictionary<int, string> RiverNames => _riverNames;
-	public IReadOnlyDictionary<int, string> RegionNames => _regionNames;
 	public int LakeCount => _lakeSizes.Count;
-	public int RegionCount => _regionSizes.Count;
+	public int RegionCount => _regions.Count;
 	public int RiverCount => _riverNames.Count;
 
 	public Tile this[int x, int y] => _tiles[y * Width + x];
@@ -112,12 +111,12 @@ public sealed class WorldMap
 		return _lakeSurfaces[lakeId];
 	}
 
-	public int GetRegionSize(int regionId)
+	public Region GetRegion(int regionId)
 	{
-		if (regionId < 0 || regionId >= _regionSizes.Count)
+		if (regionId < 0 || regionId >= _regions.Count)
 			throw new ArgumentOutOfRangeException(nameof(regionId), regionId, "Region id is out of range.");
 
-		return _regionSizes[regionId];
+		return _regions[regionId];
 	}
 
 	public bool HasLakeName(int lakeId) => _lakeNames.ContainsKey(lakeId);
@@ -146,22 +145,6 @@ public sealed class WorldMap
 		return riverId >= 0 ? GetRiverName(riverId) : null;
 	}
 
-	public bool HasRegionName(int regionId) => _regionNames.ContainsKey(regionId);
-
-	public string GetRegionName(int regionId)
-	{
-		if (!_regionNames.TryGetValue(regionId, out var name))
-			throw new ArgumentOutOfRangeException(nameof(regionId), regionId, "Region id is not present.");
-
-		return name;
-	}
-
-	public string? GetRegionNameAt(int x, int y)
-	{
-		var regionId = this[x, y].RegionId;
-		return regionId >= 0 ? GetRegionName(regionId) : null;
-	}
-
 	internal int AddLake(int size, float surface)
 	{
 		if (size < 1)
@@ -181,36 +164,25 @@ public sealed class WorldMap
 		_lakeSurfaces.Clear();
 	}
 
-	internal int AddRegion(int size)
+	internal Region AddRegion(int size)
 	{
 		if (size < 1)
 			throw new ArgumentOutOfRangeException(nameof(size), size, "Region size must be at least 1.");
 
-		var regionId = _regionSizes.Count;
-		_regionSizes.Add(size);
-		return regionId;
+		var region = new Region(_regions.Count, size);
+		_regions.Add(region);
+		return region;
 	}
 
 	internal void ResetRegions()
 	{
-		_regionSizes.Clear();
+		_regions.Clear();
 	}
 
 	internal void ResetNames()
 	{
 		_lakeNames.Clear();
 		_riverNames.Clear();
-		_regionNames.Clear();
-	}
-
-	internal void SetRegionName(int regionId, string name)
-	{
-		if (regionId < 0 || regionId >= _regionSizes.Count)
-			throw new ArgumentOutOfRangeException(nameof(regionId), regionId, "Region id is out of range.");
-		if (string.IsNullOrWhiteSpace(name))
-			throw new ArgumentException("Region name must be non-empty.", nameof(name));
-
-		_regionNames[regionId] = name;
 	}
 
 	internal void SetLakeName(int lakeId, string name)

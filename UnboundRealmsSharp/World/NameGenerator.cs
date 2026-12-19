@@ -30,6 +30,43 @@ public sealed class NameGenerator
 		"barrow", "reath", "ten", "arth", "thal", "star"
 	];
 
+	private static readonly string[] FrozenPrefixes =
+	[
+		"Frost", "Snow", "Winter", "Cold", "Ice", "White", "Pale", "Grey", "Storm", "Star",
+		"Moon", "Sky", "Bitter", "Rime", "Hail"
+	];
+
+	private static readonly string[] FrozenSuffixes =
+	[
+		"hold", "fell", "helm", "reach", "march", "gard", "heim", "watch", "crest", "ridge",
+		"peak", "stone", "spire", "tarn", "barrow", "garth", "holm", "veil", "shield", "wall",
+		"cairn"
+	];
+
+	private static readonly string[] WoodlandPrefixes =
+	[
+		"Green", "Oak", "Pine", "Wild", "Thorn", "Amber", "Silver", "Elder", "Raven", "Wolf",
+		"Willow", "Linden", "Briar", "Hazel", "Aspen", "Birch"
+	];
+
+	private static readonly string[] WoodlandSuffixes =
+	[
+		"wood", "glen", "vale", "hollow", "haven", "field", "grove", "thicket", "dell",
+		"copse", "bough", "shade", "glade", "dale"
+	];
+
+	private static readonly string[] AridPrefixes =
+	[
+		"Sun", "Dust", "Amber", "Gold", "Copper", "Red", "Crimson", "Ivory", "Obsidian",
+		"Scorch", "Ember", "Sand", "Salt", "Dry", "Blaze"
+	];
+
+	private static readonly string[] AridSuffixes =
+	[
+		"waste", "reach", "barrens", "dunes", "crag", "mesa", "strand", "delve", "spire",
+		"cairn", "barrow", "rock", "scar", "expanse", "rift", "pass", "march", "shore", "flats"
+	];
+
 	private static readonly string[] NameEndings =
 	[
 		"a", "en", "ir", "eth", "ora", "mar", "dal", "in", "ar", "is", "ell", "orn", "ira", "ael"
@@ -54,18 +91,19 @@ public sealed class NameGenerator
 		_random = new WorldRandom(seed);
 	}
 
-	public string NextRegionName() => GenerateUnique(BuildRegionName, _usedRegionNames);
+	public string NextRegionName(RegionTheme theme = RegionTheme.Mixed) =>
+		GenerateUnique(() => BuildRegionName(theme), _usedRegionNames);
 
 	public string NextLakeName() => GenerateUnique(() => "Lake " + BuildCoinedName(), _usedLakeNames);
 
 	public string NextRiverName() => GenerateUnique(BuildRiverName, _usedRiverNames);
 
-	public IReadOnlyList<string> GenerateRegionNames(int count)
+	public IReadOnlyList<string> GenerateRegionNames(int count, RegionTheme theme = RegionTheme.Mixed)
 	{
 		ValidateCount(count);
 		var names = new List<string>(count);
 		for (var i = 0; i < count; i++)
-			names.Add(NextRegionName());
+			names.Add(NextRegionName(theme));
 		return names;
 	}
 
@@ -93,7 +131,23 @@ public sealed class NameGenerator
 			throw new ArgumentOutOfRangeException(nameof(count), count, "Count must be non-negative.");
 	}
 
-	private string BuildRegionName()
+	private string BuildRegionName(RegionTheme theme) => theme switch
+	{
+		RegionTheme.Frozen => BuildThemedRegionName(FrozenPrefixes, FrozenSuffixes),
+		RegionTheme.Woodland => BuildThemedRegionName(WoodlandPrefixes, WoodlandSuffixes),
+		RegionTheme.Arid => BuildThemedRegionName(AridPrefixes, AridSuffixes),
+		_ => BuildMixedRegionName()
+	};
+
+	private string BuildThemedRegionName(string[] prefixes, string[] suffixes)
+	{
+		if (_random.NextInt(0, 10) < 6)
+			return Pick(prefixes) + Pick(suffixes);
+
+		return Pick(Roots) + Pick(suffixes);
+	}
+
+	private string BuildMixedRegionName()
 	{
 		var style = _random.NextInt(0, 10);
 		if (style < 5)

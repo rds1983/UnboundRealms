@@ -24,9 +24,10 @@ public sealed class RegionPartitioner
 		var width = map.Width;
 		var height = map.Height;
 		var waterLevel = parameters.WaterLevel;
+		var tileCount = width * height;
 
 		foreach (var tile in map.Tiles)
-			tile.RegionId = -1;
+			tile.Region = null;
 		map.ResetRegions();
 
 		var landIndices = new List<int>();
@@ -46,37 +47,45 @@ public sealed class RegionPartitioner
 		var regionTarget = Math.Min(requested, landIndices.Count);
 
 		var seeds = SelectSeeds(landIndices, width, regionTarget, parameters.Seed);
+		var regionIds = new int[tileCount];
+		Array.Fill(regionIds, -1);
 		var queue = new Queue<int>();
 		var regionCount = 0;
 
 		foreach (var seed in seeds)
 		{
-			map.Tiles[seed].RegionId = regionCount++;
+			regionIds[seed] = regionCount++;
 			queue.Enqueue(seed);
 		}
 
-		GrowRegions(map, waterLevel, queue);
+		GrowRegions(map, waterLevel, regionIds, queue);
 
 		foreach (var index in landIndices)
 		{
-			if (map.Tiles[index].RegionId != -1)
+			if (regionIds[index] != -1)
 				continue;
 
-			var regionId = regionCount++;
-			map.Tiles[index].RegionId = regionId;
+			regionIds[index] = regionCount++;
 			queue.Enqueue(index);
-			GrowRegions(map, waterLevel, queue);
+			GrowRegions(map, waterLevel, regionIds, queue);
 		}
 
 		var sizes = new int[regionCount];
-		foreach (var tile in map.Tiles)
+		for (var i = 0; i < tileCount; i++)
 		{
-			if (tile.RegionId >= 0)
-				sizes[tile.RegionId]++;
+			if (regionIds[i] >= 0)
+				sizes[regionIds[i]]++;
 		}
 
+		var regions = new Region[regionCount];
 		for (var regionId = 0; regionId < regionCount; regionId++)
-			map.AddRegion(sizes[regionId]);
+			regions[regionId] = map.AddRegion(sizes[regionId]);
+
+		for (var i = 0; i < tileCount; i++)
+		{
+			if (regionIds[i] >= 0)
+				map.Tiles[i].Region = regions[regionIds[i]];
+		}
 	}
 
 	private static bool IsLand(Tile tile, float waterLevel) => tile.IsLake || tile.Height > waterLevel;
@@ -131,7 +140,7 @@ public sealed class RegionPartitioner
 		}
 	}
 
-	private static void GrowRegions(WorldMap map, float waterLevel, Queue<int> queue)
+	private static void GrowRegions(WorldMap map, float waterLevel, int[] regionIds, Queue<int> queue)
 	{
 		var width = map.Width;
 		var height = map.Height;
@@ -139,7 +148,7 @@ public sealed class RegionPartitioner
 		while (queue.Count > 0)
 		{
 			var index = queue.Dequeue();
-			var regionId = map.Tiles[index].RegionId;
+			var regionId = regionIds[index];
 			var x = index % width;
 			var y = index / width;
 
@@ -152,11 +161,14 @@ public sealed class RegionPartitioner
 					continue;
 
 				var neighborIndex = ny * width + nx;
-				var neighbor = map.Tiles[neighborIndex];
-				if (neighbor.RegionId != -1 || !IsLand(neighbor, waterLevel))
+				if (regionIds[neighborIndex] != -1)
 					continue;
 
-				neighbor.RegionId = regionId;
+				var neighbor = map.Tiles[neighborIndex];
+				if (!IsLand(neighbor, waterLevel))
+					continue;
+
+				regionIds[neighborIndex] = regionId;
 				queue.Enqueue(neighborIndex);
 			}
 		}

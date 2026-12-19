@@ -39,6 +39,7 @@ passes it to every generator.
 - `RiverThreshold`, `GetRiverStrength(x, y)` (0..1 scaled by threshold × 8).
 - `Count(MapTileType)` — number of tiles of a visual tile type.
 - Lake metadata: `LakeCount`, `GetLakeSize(id)`, `GetLakeSurface(id)`.
+- Regions: `Regions` (`IReadOnlyList<Region>`), `RegionCount`, `GetRegion(id)`.
 - Names: `LakeNames` / `RiverNames` (`IReadOnlyDictionary<int, string>`), `LakeCount`,
   `RiverCount`, `HasLakeName`/`GetLakeName`, `HasRiverName`/`GetRiverName`,
   `GetRiverNameAt(x, y)`.
@@ -58,7 +59,12 @@ passes it to every generator.
 | `LakeSurfaceLevel` | normalized lake water surface |
 | `IsWaterfall` / `WaterfallDropMeters` | steep river drop and its height in meters |
 | `IsIce` | frozen sea/lake cell |
+| `Region` | the tile's `Region` reference (`null` for water) |
 | `MapTile` | `MapTileType` for the 2D map viewer |
+
+`Region` (`UnboundRealmsSharp/World/Region.cs`) properties: `Id`, `Size` (tile count),
+`Name`, `Theme` (`RegionTheme`: `Mixed`, `Frozen`, `Woodland`, `Arid`), and `HasName`.
+`Tile.Region` exposes them directly (e.g., `tile.Region?.Theme`).
 
 ## Noise and Randomness
 
@@ -182,6 +188,8 @@ into contiguous regions and sets `Tile.RegionId` (`-1` for water tiles):
   region of the tile it expands from, guaranteeing each region is connected.
 - **Islands** — land components not reached from any seed form their own regions.
 
-Results are stored on the map: `RegionCount`, `GetRegionSize(regionId)` (tile count),
-`Tile.RegionId`, and the generated `RegionNames` dictionary (`GetRegionName(id)`,
-`GetRegionNameAt(x, y)`), filled by the naming pass.
+Results are stored as `Region` objects on the map (`WorldMap.Regions`, `GetRegion(id)`,
+`RegionCount`) and assigned to each land tile via `Tile.Region` (`null` for water). The naming
+pass sets `Region.Name` and `Region.Theme`; `Region.Theme` is chosen from the region's tile
+composition (Frozen for ≥50% snow/ice, Arid for ≥50% desert, Woodland for ≥35% forest, else
+Mixed).

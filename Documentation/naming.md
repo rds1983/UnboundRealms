@@ -49,8 +49,18 @@ names.
 
 ## Region Naming
 
-`WorldNaming.Assign` also names every region (`0..WorldMap.RegionCount-1`) with
-`NameGenerator.NextRegionName()`. Names are stored in `WorldMap.RegionNames`
-(`Dictionary<int, string>` keyed by region id) and read with `GetRegionName(id)`,
-`HasRegionName(id)`, or `GetRegionNameAt(x, y)` (via `Tile.RegionId`, `null` for water tiles).
+`WorldNaming.Assign` names every `Region` (`0..WorldMap.RegionCount-1`) via
+`NameGenerator.NextRegionName(theme)` and stores the result on the region: `Region.Name`
+(also available as `Tile.Region.Name`) and `Region.Theme` (also `Tile.Region.Theme`).
+
+The theme is chosen from the region's tile composition:
+
+| Theme | Condition | Name pools |
+|---|---|---|
+| `Frozen` | ≥50% snow/ice tiles | cold prefixes (`Frost`, `Snow`, `Winter`, …) / suffixes (`hold`, `fell`, `helm`, `reach`, `march`, …) |
+| `Arid` | ≥50% desert tiles | dry prefixes (`Sun`, `Dust`, `Amber`, …) / suffixes (`waste`, `dunes`, `mesa`, …) |
+| `Woodland` | ≥35% forest tiles | forest prefixes (`Green`, `Oak`, `Pine`, …) / suffixes (`wood`, `glen`, `vale`, …) |
+| `Mixed` | otherwise | general high-fantasy pools |
+
+This keeps frozen regions from receiving woodland names such as “Highwood”.
 

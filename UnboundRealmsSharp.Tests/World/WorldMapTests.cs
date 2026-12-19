@@ -48,7 +48,7 @@ public class WorldMapTests
 		Assert.Equal(-1, tile.RiverDirection);
 		Assert.Equal(-1, tile.RiverId);
 		Assert.Equal(-1, tile.LakeId);
-		Assert.Equal(-1, tile.RegionId);
+		Assert.Null(tile.Region);
 		Assert.False(tile.IsLake);
 		Assert.False(tile.IsRiver);
 		Assert.False(tile.IsWaterfall);
@@ -121,12 +121,20 @@ public class WorldMapTests
 		var map = new WorldMap(new WorldParameters { Size = 1 }, 2, 2);
 
 		Assert.Equal(0, map.RegionCount);
-		Assert.Equal(0, map.AddRegion(3));
-		Assert.Equal(1, map.AddRegion(1));
+		Assert.Empty(map.Regions);
+
+		var first = map.AddRegion(3);
+		var second = map.AddRegion(1);
+
 		Assert.Equal(2, map.RegionCount);
-		Assert.Equal(3, map.GetRegionSize(0));
-		Assert.Equal(1, map.GetRegionSize(1));
-		Assert.Throws<ArgumentOutOfRangeException>(() => map.GetRegionSize(2));
+		Assert.Equal(0, first.Id);
+		Assert.Equal(3, first.Size);
+		Assert.Equal(1, second.Id);
+		Assert.Equal(1, second.Size);
+		Assert.Same(first, map.GetRegion(0));
+		Assert.Same(second, map.GetRegion(1));
+		Assert.Same(first, map.Regions[0]);
+		Assert.Throws<ArgumentOutOfRangeException>(() => map.GetRegion(2));
 		Assert.Throws<ArgumentOutOfRangeException>(() => map.AddRegion(0));
 
 		map.ResetRegions();
@@ -134,28 +142,27 @@ public class WorldMapTests
 	}
 
 	[Fact]
-	public void RegionNames_AreTracked()
+	public void RegionNameAndTheme_AreSetOnRegionAndAccessibleFromTile()
 	{
 		var map = new WorldMap(new WorldParameters { Size = 1 }, 2, 2);
-		map.AddRegion(1);
+		var region = map.AddRegion(1);
 
-		Assert.False(map.HasRegionName(0));
-		Assert.Throws<ArgumentOutOfRangeException>(() => map.GetRegionName(0));
-		Assert.Throws<ArgumentException>(() => map.SetRegionName(0, " "));
-		Assert.Throws<ArgumentOutOfRangeException>(() => map.SetRegionName(-1, "Falmarch"));
-		Assert.Throws<ArgumentOutOfRangeException>(() => map.SetRegionName(1, "Falmarch"));
+		Assert.False(region.HasName);
+		Assert.Equal(string.Empty, region.Name);
+		Assert.Equal(RegionTheme.Mixed, region.Theme);
 
-		map.SetRegionName(0, "Falmarch");
-		Assert.True(map.HasRegionName(0));
-		Assert.Equal("Falmarch", map.GetRegionName(0));
-		Assert.Equal("Falmarch", map.RegionNames[0]);
+		region.Name = "Falmarch";
+		region.Theme = RegionTheme.Frozen;
 
-		map[1, 1].RegionId = 0;
-		Assert.Equal("Falmarch", map.GetRegionNameAt(1, 1));
-		Assert.Null(map.GetRegionNameAt(0, 0));
+		Assert.True(region.HasName);
+		Assert.Equal("Falmarch", region.Name);
+		Assert.Equal(RegionTheme.Frozen, region.Theme);
 
-		map.ResetNames();
-		Assert.Empty(map.RegionNames);
+		map[1, 1].Region = region;
+		Assert.Same(region, map[1, 1].Region);
+		Assert.Equal("Falmarch", map[1, 1].Region!.Name);
+		Assert.Equal(RegionTheme.Frozen, map[1, 1].Region!.Theme);
+		Assert.Null(map[0, 0].Region);
 	}
 
 	[Fact]
@@ -191,7 +198,6 @@ public class WorldMapTests
 		Assert.Equal(0, map.RiverCount);
 		Assert.Empty(map.LakeNames);
 		Assert.Empty(map.RiverNames);
-		Assert.Empty(map.RegionNames);
 	}
 
 	[Fact]

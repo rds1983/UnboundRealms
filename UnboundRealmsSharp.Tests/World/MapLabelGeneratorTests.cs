@@ -10,10 +10,10 @@ public class MapLabelGeneratorTests
 	public void RegionLabel_AnchorsNearCentroid()
 	{
 		var map = new WorldMap(Parameters, 5, 5);
-		map.AddRegion(25);
-		map.SetRegionName(0, "Falmarch");
+		var region = map.AddRegion(25);
+		region.Name = "Falmarch";
 		foreach (var tile in map.Tiles)
-			tile.RegionId = 0;
+			tile.Region = region;
 
 		var labels = new MapLabelGenerator().Generate(map);
 
@@ -23,20 +23,21 @@ public class MapLabelGeneratorTests
 		Assert.Equal(25, label.TileCount);
 		Assert.Equal(2, label.TileX);
 		Assert.Equal(2, label.TileY);
+		Assert.Same(region, map[label.TileX, label.TileY].Region);
 	}
 
 	[Fact]
 	public void RegionLabels_AreOrderedBySize()
 	{
 		var map = new WorldMap(Parameters, 8, 8);
-		map.AddRegion(48);
-		map.AddRegion(16);
-		map.SetRegionName(0, "Big Hold");
-		map.SetRegionName(1, "Small Hold");
+		var big = map.AddRegion(48);
+		var small = map.AddRegion(16);
+		big.Name = "Big Hold";
+		small.Name = "Small Hold";
 
 		for (var y = 0; y < 8; y++)
 		for (var x = 0; x < 8; x++)
-			map[x, y].RegionId = x < 6 ? 0 : 1;
+			map[x, y].Region = x < 6 ? big : small;
 
 		var labels = new MapLabelGenerator().Generate(map);
 
@@ -45,8 +46,8 @@ public class MapLabelGeneratorTests
 		Assert.Equal(48, labels[0].TileCount);
 		Assert.Equal("Small Hold", labels[1].Text);
 		Assert.Equal(16, labels[1].TileCount);
-		Assert.Equal(0, map[labels[0].TileX, labels[0].TileY].RegionId);
-		Assert.Equal(1, map[labels[1].TileX, labels[1].TileY].RegionId);
+		Assert.Same(big, map[labels[0].TileX, labels[0].TileY].Region);
+		Assert.Same(small, map[labels[1].TileX, labels[1].TileY].Region);
 	}
 
 	[Fact]
@@ -98,11 +99,11 @@ public class MapLabelGeneratorTests
 	public void UnnamedEntries_AreSkipped()
 	{
 		var map = new WorldMap(Parameters, 4, 4);
-		map.AddRegion(16);
+		var region = map.AddRegion(16);
 		map.AddLake(1, 0.6f);
 		foreach (var tile in map.Tiles)
 		{
-			tile.RegionId = 0;
+			tile.Region = region;
 			tile.LakeId = 0;
 		}
 
@@ -143,7 +144,9 @@ public class MapLabelGeneratorTests
 			switch (label.Kind)
 			{
 				case WorldMapLabelKind.Region:
-					Assert.Equal(label.Text, map.GetRegionName(tile.RegionId));
+					Assert.NotNull(tile.Region);
+					Assert.Equal(label.Text, tile.Region!.Name);
+					Assert.True(tile.Region.HasName);
 					break;
 				case WorldMapLabelKind.Lake:
 					Assert.True(tile.IsLake);

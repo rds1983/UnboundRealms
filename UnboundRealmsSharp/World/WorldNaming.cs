@@ -12,9 +12,14 @@ public sealed class WorldNaming
 			tile.RiverId = -1;
 
 		var nameGenerator = new NameGenerator(map.Parameters.Seed);
+		var regionThemes = ClassifyRegionThemes(map, map.RegionCount);
 
 		for (var regionId = 0; regionId < map.RegionCount; regionId++)
-			map.SetRegionName(regionId, nameGenerator.NextRegionName());
+		{
+			var region = map.GetRegion(regionId);
+			region.Theme = regionThemes[regionId];
+			region.Name = nameGenerator.NextRegionName(region.Theme);
+		}
 
 		for (var lakeId = 0; lakeId < map.LakeCount; lakeId++)
 			map.SetLakeName(lakeId, nameGenerator.NextLakeName());
@@ -62,4 +67,60 @@ public sealed class WorldNaming
 		for (var riverId = 0; riverId < riverCount; riverId++)
 			map.SetRiverName(riverId, nameGenerator.NextRiverName());
 	}
+
+	private static RegionTheme[] ClassifyRegionThemes(WorldMap map, int regionCount)
+	{
+		var themes = new RegionTheme[regionCount];
+		if (regionCount == 0)
+			return themes;
+
+		var totals = new int[regionCount];
+		var frozen = new int[regionCount];
+		var arid = new int[regionCount];
+		var forest = new int[regionCount];
+
+		foreach (var tile in map.Tiles)
+		{
+			var region = tile.Region;
+			if (region is null || region.Id < 0 || region.Id >= regionCount)
+				continue;
+
+			var regionId = region.Id;
+			totals[regionId]++;
+			if (IsFrozenTile(tile))
+				frozen[regionId]++;
+			else if (IsAridTile(tile))
+				arid[regionId]++;
+			else if (IsWoodlandTile(tile))
+				forest[regionId]++;
+		}
+
+		for (var regionId = 0; regionId < regionCount; regionId++)
+		{
+			if (totals[regionId] == 0)
+				continue;
+
+			if (frozen[regionId] * 2 >= totals[regionId])
+				themes[regionId] = RegionTheme.Frozen;
+			else if (arid[regionId] * 2 >= totals[regionId])
+				themes[regionId] = RegionTheme.Arid;
+			else if (forest[regionId] * 100 >= totals[regionId] * 35)
+				themes[regionId] = RegionTheme.Woodland;
+			else
+				themes[regionId] = RegionTheme.Mixed;
+		}
+
+		return themes;
+	}
+
+	private static bool IsFrozenTile(Tile tile) =>
+		tile.IsIce ||
+		tile.MapTile is MapTileType.Ice or MapTileType.Snow ||
+		tile.Biome is BiomeType.Snow or BiomeType.Ice;
+
+	private static bool IsAridTile(Tile tile) =>
+		tile.Biome == BiomeType.Desert || tile.MapTile == MapTileType.Desert;
+
+	private static bool IsWoodlandTile(Tile tile) =>
+		tile.Biome == BiomeType.Forest || tile.MapTile == MapTileType.Forest;
 }

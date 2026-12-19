@@ -80,6 +80,52 @@ public class NameGeneratorTests
 	}
 
 	[Fact]
+	public void ThemedRegionNames_UseMatchingSuffixesAndStayUnique()
+	{
+		var cases = new (RegionTheme Theme, string[] Suffixes)[]
+		{
+			(RegionTheme.Frozen,
+				["hold", "fell", "helm", "reach", "march", "gard", "heim", "watch", "crest", "ridge",
+				 "peak", "stone", "spire", "tarn", "barrow", "garth", "holm", "veil", "shield", "wall", "cairn"]),
+			(RegionTheme.Woodland,
+				["wood", "glen", "vale", "hollow", "haven", "field", "grove", "thicket", "dell",
+				 "copse", "bough", "shade", "glade", "dale"]),
+			(RegionTheme.Arid,
+				["waste", "reach", "barrens", "dunes", "crag", "mesa", "strand", "delve", "spire",
+				 "cairn", "barrow", "rock", "scar", "expanse", "rift", "pass", "march", "shore", "flats"])
+		};
+
+		var regex = new Regex("^[A-Z][a-z]+$");
+		foreach (var (theme, suffixes) in cases)
+		{
+			var generator = new NameGenerator(987);
+			var names = generator.GenerateRegionNames(100, theme);
+
+			Assert.Equal(names.Count, names.Distinct().Count());
+			foreach (var name in names)
+			{
+				Assert.Matches(regex, name);
+				Assert.True(suffixes.Any(s => name.EndsWith(s, StringComparison.Ordinal)),
+					$"{theme} name '{name}' does not end with a matching suffix.");
+			}
+		}
+	}
+
+	[Fact]
+	public void FrozenRegionNames_AvoidWoodlandSuffixes()
+	{
+		var woodlandSuffixes = new[]
+		{
+			"wood", "glen", "vale", "hollow", "haven", "field", "grove", "thicket", "dell",
+			"copse", "bough", "shade", "glade", "dale"
+		};
+		var names = new NameGenerator(4242).GenerateRegionNames(200, RegionTheme.Frozen);
+
+		foreach (var name in names)
+			Assert.False(woodlandSuffixes.Any(s => name.EndsWith(s, StringComparison.Ordinal)), name);
+	}
+
+	[Fact]
 	public void Counts_ValidateAndHandleZero()
 	{
 		var generator = new NameGenerator(1);

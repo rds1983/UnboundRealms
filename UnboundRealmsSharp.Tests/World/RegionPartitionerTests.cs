@@ -14,14 +14,14 @@ public class RegionPartitionerTests
 
 	private static bool IsLand(Tile tile, float waterLevel) => tile.IsLake || tile.Height > waterLevel;
 
-	private static int CountRegionCells(WorldMap map, int regionId) => map.Tiles.Count(t => t.RegionId == regionId);
+	private static int CountRegionCells(WorldMap map, int regionId) => map.Tiles.Count(t => t.Region?.Id == regionId);
 
 	private static bool IsRegionConnected(WorldMap map, int regionId)
 	{
 		var startIndex = -1;
 		for (var i = 0; i < map.Tiles.Count; i++)
 		{
-			if (map.Tiles[i].RegionId == regionId)
+			if (map.Tiles[i].Region?.Id == regionId)
 			{
 				startIndex = i;
 				break;
@@ -55,7 +55,7 @@ public class RegionPartitionerTests
 						continue;
 
 					var neighborIndex = ny * map.Width + nx;
-					if (map.Tiles[neighborIndex].RegionId != regionId || !visited.Add(neighborIndex))
+					if (map.Tiles[neighborIndex].Region?.Id != regionId || !visited.Add(neighborIndex))
 						continue;
 
 					queue.Enqueue(neighborIndex);
@@ -77,11 +77,14 @@ public class RegionPartitionerTests
 
 		Assert.Equal(a.RegionCount, b.RegionCount);
 		for (var regionId = 0; regionId < a.RegionCount; regionId++)
-			Assert.Equal(a.GetRegionSize(regionId), b.GetRegionSize(regionId));
+		{
+			Assert.Equal(a.GetRegion(regionId).Id, regionId);
+			Assert.Equal(a.GetRegion(regionId).Size, b.GetRegion(regionId).Size);
+		}
 
 		for (var y = 0; y < a.Height; y++)
 		for (var x = 0; x < a.Width; x++)
-			Assert.Equal(a[x, y].RegionId, b[x, y].RegionId);
+			Assert.Equal(a[x, y].Region?.Id, b[x, y].Region?.Id);
 	}
 
 	[Fact]
@@ -98,26 +101,28 @@ public class RegionPartitionerTests
 			if (IsLand(tile, parameters.WaterLevel))
 			{
 				landCells++;
-				Assert.InRange(tile.RegionId, 0, map.RegionCount - 1);
+				Assert.NotNull(tile.Region);
+				Assert.InRange(tile.Region!.Id, 0, map.RegionCount - 1);
 			}
 			else
 			{
-				Assert.Equal(-1, tile.RegionId);
+				Assert.Null(tile.Region);
 			}
 		}
 
 		var totalSize = 0;
 		for (var regionId = 0; regionId < map.RegionCount; regionId++)
 		{
-			var size = map.GetRegionSize(regionId);
-			Assert.True(size > 0);
-			Assert.Equal(size, CountRegionCells(map, regionId));
+			var region = map.GetRegion(regionId);
+			Assert.Equal(regionId, region.Id);
+			Assert.True(region.Size > 0);
+			Assert.Equal(region.Size, CountRegionCells(map, regionId));
 			Assert.True(IsRegionConnected(map, regionId), $"Region {regionId} is not contiguous.");
-			totalSize += size;
+			totalSize += region.Size;
 		}
 
 		Assert.Equal(landCells, totalSize);
-		Assert.Throws<ArgumentOutOfRangeException>(() => map.GetRegionSize(map.RegionCount));
+		Assert.Throws<ArgumentOutOfRangeException>(() => map.GetRegion(map.RegionCount));
 	}
 
 	[Fact]
@@ -129,12 +134,16 @@ public class RegionPartitionerTests
 		new RegionPartitioner(5).Generate(map);
 
 		Assert.Equal(5, map.RegionCount);
-		Assert.All(map.Tiles, tile => Assert.InRange(tile.RegionId, 0, 4));
+		Assert.All(map.Tiles, tile =>
+		{
+			Assert.NotNull(tile.Region);
+			Assert.InRange(tile.Region!.Id, 0, 4);
+		});
 
 		var totalSize = 0;
 		for (var regionId = 0; regionId < map.RegionCount; regionId++)
 		{
-			var size = map.GetRegionSize(regionId);
+			var size = map.GetRegion(regionId).Size;
 			Assert.True(size > 0);
 			Assert.True(IsRegionConnected(map, regionId));
 			totalSize += size;
@@ -158,12 +167,12 @@ public class RegionPartitionerTests
 		new RegionPartitioner(1).Generate(map);
 
 		Assert.Equal(2, map.RegionCount);
-		Assert.True(map[0, 0].RegionId >= 0);
-		Assert.True(map[4, 4].RegionId >= 0);
-		Assert.NotEqual(map[0, 0].RegionId, map[4, 4].RegionId);
-		Assert.Equal(-1, map[1, 1].RegionId);
-		Assert.Equal(1, map.GetRegionSize(0));
-		Assert.Equal(1, map.GetRegionSize(1));
+		Assert.NotNull(map[0, 0].Region);
+		Assert.NotNull(map[4, 4].Region);
+		Assert.NotEqual(map[0, 0].Region!.Id, map[4, 4].Region!.Id);
+		Assert.Null(map[1, 1].Region);
+		Assert.Equal(1, map.GetRegion(0).Size);
+		Assert.Equal(1, map.GetRegion(1).Size);
 	}
 
 	[Fact]
@@ -175,7 +184,7 @@ public class RegionPartitionerTests
 		new RegionPartitioner(3).Generate(map);
 
 		Assert.Equal(0, map.RegionCount);
-		Assert.All(map.Tiles, tile => Assert.Equal(-1, tile.RegionId));
+		Assert.All(map.Tiles, tile => Assert.Null(tile.Region));
 	}
 
 	[Fact]
@@ -190,9 +199,10 @@ public class RegionPartitionerTests
 		new RegionPartitioner(1).Generate(map);
 
 		Assert.Equal(1, map.RegionCount);
-		Assert.Equal(0, map[1, 1].RegionId);
-		Assert.Equal(1, map.GetRegionSize(0));
-		Assert.Equal(-1, map[0, 0].RegionId);
+		Assert.NotNull(map[1, 1].Region);
+		Assert.Equal(0, map[1, 1].Region!.Id);
+		Assert.Equal(1, map.GetRegion(0).Size);
+		Assert.Null(map[0, 0].Region);
 	}
 
 	[Fact]

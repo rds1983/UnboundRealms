@@ -26,6 +26,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Lake and river naming
 - [x] Region partitioning: split the final map into contiguous regions (Skyrim hold-style)
 - [x] Region naming
+- [x] Biome-themed region naming (Frozen/Woodland/Arid theme pools; Region class exposed via Tile.Region)
 - [ ] Chunked world data store (world partitioned into tiles)
 - [ ] Unit tests for determinism, heightmaps, biome thresholds, rivers, lakes, regions, names
 

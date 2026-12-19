@@ -30,12 +30,13 @@ public sealed class MapLabelGenerator
 			for (var x = 0; x < map.Width; x++)
 			{
 				var tile = map[x, y];
+				var region = tile.Region;
 
-				if (tile.RegionId >= 0 && tile.RegionId < regionCount)
+				if (region is not null && region.Id >= 0 && region.Id < regionCount)
 				{
-					regionCounts[tile.RegionId]++;
-					regionSumX[tile.RegionId] += x;
-					regionSumY[tile.RegionId] += y;
+					regionCounts[region.Id]++;
+					regionSumX[region.Id] += x;
+					regionSumY[region.Id] += y;
 				}
 
 				if (tile.IsLake && tile.LakeId >= 0 && tile.LakeId < lakeCount)
@@ -69,11 +70,12 @@ public sealed class MapLabelGenerator
 			for (var x = 0; x < map.Width; x++)
 			{
 				var tile = map[x, y];
+				var region = tile.Region;
 
-				if (tile.RegionId >= 0 && tile.RegionId < regionCount)
+				if (region is not null && region.Id >= 0 && region.Id < regionCount)
 				{
 					UpdateAnchor(
-						tile.RegionId, x, y, MinRegionSize,
+						region.Id, x, y, MinRegionSize,
 						regionCounts, regionSumX, regionSumY,
 						regionBestDist, regionBestX, regionBestY);
 				}
@@ -97,9 +99,22 @@ public sealed class MapLabelGenerator
 		}
 
 		var labels = new List<WorldMapLabel>();
-		AddLabels(labels, map.RegionNames, regionCounts, regionBestX, regionBestY, WorldMapLabelKind.Region);
-		AddLabels(labels, map.LakeNames, lakeCounts, lakeBestX, lakeBestY, WorldMapLabelKind.Lake);
-		AddLabels(labels, map.RiverNames, riverCounts, riverBestX, riverBestY, WorldMapLabelKind.River);
+		AddLabels(
+			labels,
+			id =>
+			{
+				var region = map.GetRegion(id);
+				return region.HasName ? region.Name : null;
+			},
+			regionCounts, regionBestX, regionBestY, WorldMapLabelKind.Region);
+		AddLabels(
+			labels,
+			id => map.LakeNames.TryGetValue(id, out var name) ? name : null,
+			lakeCounts, lakeBestX, lakeBestY, WorldMapLabelKind.Lake);
+		AddLabels(
+			labels,
+			id => map.RiverNames.TryGetValue(id, out var name) ? name : null,
+			riverCounts, riverBestX, riverBestY, WorldMapLabelKind.River);
 		return labels;
 	}
 
@@ -149,7 +164,7 @@ public sealed class MapLabelGenerator
 
 	private static void AddLabels(
 		List<WorldMapLabel> labels,
-		IReadOnlyDictionary<int, string> names,
+		Func<int, string?> getName,
 		int[] counts,
 		int[] bestX,
 		int[] bestY,
@@ -158,7 +173,7 @@ public sealed class MapLabelGenerator
 		var ids = new List<int>();
 		for (var id = 0; id < counts.Length; id++)
 		{
-			if (counts[id] > 0 && bestX[id] >= 0 && names.ContainsKey(id))
+			if (counts[id] > 0 && bestX[id] >= 0 && !string.IsNullOrWhiteSpace(getName(id)))
 				ids.Add(id);
 		}
 
@@ -169,6 +184,6 @@ public sealed class MapLabelGenerator
 		});
 
 		foreach (var id in ids)
-			labels.Add(new WorldMapLabel(names[id], bestX[id], bestY[id], kind, counts[id]));
+			labels.Add(new WorldMapLabel(getName(id)!, bestX[id], bestY[id], kind, counts[id]));
 	}
 }

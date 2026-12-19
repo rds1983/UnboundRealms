@@ -17,9 +17,10 @@ creates a `WorldMap` and runs each pass on it:
 5. `WaterfallGenerator.Generate(map)` — sets `Tile.IsWaterfall`, `Tile.WaterfallDropMeters`.
 6. `IceMaskGenerator.Generate(map)` — sets `Tile.IsIce`.
 7. `MapTileClassifier.Classify(map)` — sets `Tile.MapTile`.
-8. `RegionPartitioner.Generate(map)` — sets `Tile.RegionId` for contiguous land regions.
-9. `WorldNaming.Assign(map)` — names regions (`RegionNames`), river systems (`Tile.RiverId` +
-   `RiverNames`), and lakes (`LakeNames`).
+8. `RegionPartitioner.Generate(map)` — creates `Region` objects (sizes on the map) and sets
+   `Tile.Region` for contiguous land regions.
+9. `WorldNaming.Assign(map)` — sets `Region.Name` and `Region.Theme`, labels river systems
+   (`Tile.RiverId` + `RiverNames`), and names lakes (`LakeNames`).
 
 ## Map Tile Classification
 
