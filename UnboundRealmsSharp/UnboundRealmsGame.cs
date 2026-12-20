@@ -199,7 +199,7 @@ public class UnboundRealmsGame : Game
 		{
 			_renderer!.BeginFrame(_camera);
 			_renderer.Clear(new Color(135, 180, 230));
-			_scene?.Draw(_camera);
+			_scene?.Draw(_camera, (float)gameTime.TotalGameTime.TotalSeconds);
 			_renderer.EndFrame();
 
 			if (_debugOverlay?.Visible == true)

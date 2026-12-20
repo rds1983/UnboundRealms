@@ -199,9 +199,10 @@ effect, owns the four material textures, binds each patch's splat texture/params
 `cViewProjection` updated when the camera changes); `CompiledEffectLoader` loads
 `Effects/MonoGameOGL/bin/Terrain.efb`.
 
-`Scene` (`Rendering/Scene.cs`) is the high-level scene renderer (currently sky and terrain; later
-visual objects are added here). It owns the `SkyEffect` and `TerrainEffect`, draws the sky before
-the terrain, calls `Terrain.GenerateLods` on
+`Scene` (`Rendering/Scene.cs`) is the high-level scene renderer (currently sky, terrain, and
+water; later visual objects are added here). It owns the `SkyEffect`, `TerrainEffect`, and the
+water plane ([water.md](water.md)), draws the sky before the terrain and water after it, calls
+`Terrain.GenerateLods` on
 startup so each `TerrainPatch` generates its array of GPU `DrModelMeshPart` LOD levels (vertex
 buffer, 32-bit index buffer, triangle-list primitive type, bounding sphere from the patch base
 bounds excluding skirts), then each frame asks each patch for its camera-selected part

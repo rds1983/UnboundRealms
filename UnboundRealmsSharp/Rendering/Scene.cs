@@ -1,16 +1,18 @@
 using Microsoft.Xna.Framework;
 using UnboundRealmsSharp.Rendering.Landscape;
 using UnboundRealmsSharp.Rendering.Sky;
+using UnboundRealmsSharp.Rendering.Water;
 using UnboundRealmsSharp.World;
 
 namespace UnboundRealmsSharp.Rendering;
 
 /// <summary>
-/// High-level scene renderer. Draws the procedural sky first, then submits each terrain patch's
-/// camera-selected LOD mesh part through <see cref="Renderer.DrawMeshPart"/> (which handles
-/// frustum culling and device state). The sky and terrain share one sun direction/color so
-/// lighting matches the visible sun. Patch LOD arrays are generated here on startup. Additional
-/// visual objects will be drawn from this class as the scene grows.
+/// High-level scene renderer. Draws the procedural sky first, then each terrain patch's
+/// camera-selected LOD mesh part, then the water surface through
+/// <see cref="Renderer.DrawMeshPart"/> (which handles frustum culling and device state). Sky,
+/// terrain, and water share one sun direction/color. Patch LOD arrays and the static water mesh
+/// are generated here on startup. Additional visual objects will be drawn from this class as the
+/// scene grows.
 /// </summary>
 public sealed class Scene : IDisposable
 {
@@ -28,11 +30,14 @@ public sealed class Scene : IDisposable
 	private readonly Terrain _terrain;
 	private readonly TerrainEffect _effect;
 	private readonly SkyEffect _skyEffect;
+	private readonly WaterSurface _water;
+	private readonly WaterEffect _waterEffect;
 
 	public Terrain Terrain => _terrain;
 	public SkyEffect Sky => _skyEffect;
+	public WaterSurface Water => _water;
 
-	// Shared sun properties: setting them keeps the sky and terrain lighting in sync.
+	// Shared sun properties: setting them keeps sky, terrain, and water lighting in sync.
 	public Vector3 SunDirection
 	{
 		get => _skyEffect.SunDirection;
@@ -40,6 +45,7 @@ public sealed class Scene : IDisposable
 		{
 			_skyEffect.SunDirection = value;
 			_effect.SunDirection = value;
+			_waterEffect.SunDirection = value;
 		}
 	}
 
@@ -50,13 +56,18 @@ public sealed class Scene : IDisposable
 		{
 			_skyEffect.SunColor = value;
 			_effect.SunColor = value;
+			_waterEffect.SunColor = value;
 		}
 	}
 
 	public Vector3 AmbientColor
 	{
 		get => _effect.AmbientColor;
-		set => _effect.AmbientColor = value;
+		set
+		{
+			_effect.AmbientColor = value;
+			_waterEffect.AmbientColor = value;
+		}
 	}
 
 	public Scene(Renderer renderer, WorldMap map)
@@ -75,10 +86,19 @@ public sealed class Scene : IDisposable
 			SunDirection = _skyEffect.SunDirection,
 			SunColor = _skyEffect.SunColor
 		};
+		_waterEffect = new WaterEffect
+		{
+			SunDirection = _skyEffect.SunDirection,
+			SunColor = _skyEffect.SunColor,
+			SkyHorizonColor = _skyEffect.HorizonColor,
+			SkyZenithColor = _skyEffect.ZenithColor
+		};
+		_water = new WaterSurface(terrain.Map);
 		_terrain.GenerateLods();
+		_water.GenerateMesh();
 	}
 
-	public void Draw(Camera camera)
+	public void Draw(Camera camera, float elapsedSeconds = 0f)
 	{
 		if (camera is null)
 			throw new ArgumentNullException(nameof(camera));
@@ -100,6 +120,9 @@ public sealed class Scene : IDisposable
 			_effect.Tint = showLods ? LodTints[level % LodTints.Length] : Vector4.Zero;
 			_renderer.DrawMeshPart(part, Matrix.Identity, _effect);
 		}
+
+		_waterEffect.Time = elapsedSeconds;
+		_renderer.DrawMeshPart(_water.MeshPart, _water.Transform, _waterEffect);
 	}
 
 	public void Dispose()
@@ -107,5 +130,7 @@ public sealed class Scene : IDisposable
 		_terrain.Dispose();
 		_effect.Dispose();
 		_skyEffect.Dispose();
+		_water.Dispose();
+		_waterEffect.Dispose();
 	}
 }

@@ -92,6 +92,11 @@ and draws the sky first via `renderer.DrawFullScreen(_skyEffect)` before the ter
 Both effects resolve their `EffectParameter` references once in the constructor and store them in
 fields, so applying a pass never performs linear name lookups through `Effect.Parameters`.
 
+`WaterEffect : BaseEffect` (`Rendering/Water/WaterEffect.cs`) loads
+`Effects/MonoGameOGL/bin/Water.efb` and shades the water surface with animated analytic ripple
+normals, Schlick Fresnel, sky reflection, and sun specular highlights. See
+[water.md](water.md).
+
 `CompiledEffectLoader.LoadBytes(name)` reads `Effects/MonoGameOGL/bin/<name>.efb` and gives a
 clear error when the effect has not been compiled.
 
@@ -100,11 +105,12 @@ clear error when the effect has not been compiled.
 Scene renderers are high-level helpers: they own scene data, GPU meshes, culling/LOD selection,
 and effects, while all device state and draw calls go through `Renderer`.
 
-`Scene` (`Rendering/Scene.cs`) is the high-level scene renderer; it currently draws the sky and
-terrain, and additional visual objects will be rendered from it as the scene grows:
+`Scene` (`Rendering/Scene.cs`) is the high-level scene renderer; it currently draws the sky,
+terrain, and water, and additional visual objects will be rendered from it as the scene grows:
 
-- Owns the `SkyEffect`, `TerrainEffect`, and the `Terrain` patch model. Each frame it first draws
-  the full-screen sky, then draws the terrain. On construction it calls
+- Owns the `SkyEffect`, `TerrainEffect`, `WaterEffect`, `Terrain` patch model, and
+  `WaterSurface`. Each frame it draws the full-screen sky, then the terrain, then the water
+  (`Scene.Draw(camera, elapsedSeconds)` passes elapsed time for water animation). On construction it calls
   `Terrain.GenerateLods`, so every `TerrainPatch` builds its own array of LOD levels, each
   holding a GPU `DrModelMeshPart` (vertex/index buffers and a bounding sphere from the patch's
   base-LOD bounds; skirts excluded).
@@ -115,7 +121,8 @@ terrain, and additional visual objects will be rendered from it as the scene gro
   buffers and the effect.
 
 `UnboundRealmsGame` wraps 3D rendering in `renderer.BeginFrame(camera)` →
-`renderer.Clear(skyColor)` → `scene.Draw(camera)` (sky + terrain) → `renderer.EndFrame()`. After the
+`renderer.Clear(skyColor)` → `scene.Draw(camera, elapsedSeconds)` (sky + terrain + water) →
+`renderer.EndFrame()`. After the
 world frame, the Myra `Desktop` renders the UI on top: the map view shows the map widget and
 legend, while the 3D view shows the debug overlay. The saved/restored device state keeps the
 world and UI from interfering across frames.
