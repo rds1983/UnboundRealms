@@ -1,6 +1,6 @@
 # Water
 
-`Rendering/Water/` renders one water surface per water body. `World/WrappedWorldGenerator.cs`
+`Rendering/Water/` renders one water surface per water body. `World/WorldGenerator.cs`
 creates the Ocean body on the `WorldMap` (lake/pond bodies remain supported in saved/synthetic
 maps); `Scene` owns a `WaterSurface`
 per body, draws them after the terrain, and shares one `WaterEffect` (with per-body settings)
@@ -14,7 +14,7 @@ sample bounds (`MinX/MinY/MaxX/MaxY`), and an optional `Name` for lakes. `Tile.W
 references the owning body directly for inland water and ocean cells (`Tile.IsLake`/`IsPond`/
 `IsInlandWater`); land and river tiles have `null`.
 
-- **Ocean** — `WrappedWorldGenerator` creates a single `Ocean` body at
+- **Ocean** — `WorldGenerator` creates a single `Ocean` body at
   `WorldParameters.WaterLevel` after river digging and assigns it to every
   DeepWater/ShallowWater tile (`Height < WaterLevel`).
 - **Lakes and ponds** — the wrapped generator does not create interior lakes; `WaterBodyKind.Lake`

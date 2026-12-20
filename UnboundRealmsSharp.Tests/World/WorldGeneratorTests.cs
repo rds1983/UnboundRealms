@@ -113,6 +113,6 @@ public class WorldGeneratorTests
 	[Fact]
 	public void Generate_NullParameters_Throws()
 	{
-		Assert.Throws<ArgumentNullException>(() => new WorldGenerator().Generate(null!));
+		Assert.Throws<ArgumentNullException>(() => new WorldGenerator().Generate((WorldParameters)null!));
 	}
 }

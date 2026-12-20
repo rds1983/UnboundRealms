@@ -11,23 +11,23 @@ tiles, rivers, and climate biomes. Region partitioning and naming remain our own
 `WorldGenerator.Generate(WorldParameters)` (`UnboundRealmsSharp/World/WorldGenerator.cs`)
 creates a `WorldMap` and runs the passes, reporting each stage to the progress callback:
 
-1. `WrappedWorldGenerator` — **Climate maps**: samples the wrapped 4D noise maps.
-2. `WrappedWorldGenerator` — **Tiles**: normalizes the maps and classifies tiles (height types,
+1. `WorldGenerator` — **Climate maps**: samples the wrapped 4D noise maps.
+2. `WorldGenerator` — **Tiles**: normalizes the maps and classifies tiles (height types,
    moisture/heat types and values, starting climate map state).
-3. `WrappedWorldGenerator` — **Rivers**: traces rivers downhill to water, groups intersecting
+3. `WorldGenerator` — **Rivers**: traces rivers downhill to water, groups intersecting
    rivers, digs their width classes, and adjusts moisture around river tiles.
-4. `WrappedWorldGenerator` — **Biomes**: maps each tile's moisture/heat pair through the 6×6
+4. `WorldGenerator` — **Biomes**: maps each tile's moisture/heat pair through the 6×6
    climate biome table and sets sea ice on frozen water.
-5. `WrappedWorldGenerator` — **Water bodies**: creates one Ocean `WaterBody` at the waterline for
+5. `WorldGenerator` — **Water bodies**: creates one Ocean `WaterBody` at the waterline for
    all DeepWater/ShallowWater tiles.
 6. `MapTileClassifier` — **Map tiles**: sets `Tile.MapTile` for the 2D map viewer/splat mapping.
 7. `RegionPartitioner` — **Regions**: splits land into balanced, contiguous holds.
 8. `WorldNaming` — **Naming**: assigns region names (choosing a naming style from each region's
    tile composition), river names, and lake names (when lakes exist on loaded/synthetic maps).
 
-`WrappedWorldGenerator.Generate(map, reportStage)` runs passes 1–6 and reports exactly
-`WrappedWorldGenerator.StageCount` (6) stages; `WorldGenerator` adds the retained regions and
-naming passes.
+`WorldGenerator.Generate(map, reportStage)` runs passes 1–6 and reports exactly
+`WorldGenerator.StageCount` (6) stages; `WorldGenerator.Generate(WorldParameters, progress)`
+creates the map and adds the retained regions and naming passes.
 
 ## Parameters
 
@@ -127,7 +127,7 @@ reproducible randomness: `NextInt(min, max)`, `NextFloat()` (`0..1`), `NextBool(
 
 ## Wrapped Maps and Tiles
 
-`WrappedWorldGenerator` assigns a 4D toroidal coordinate to each grid sample:
+`WorldGenerator` assigns a 4D toroidal coordinate to each grid sample:
 `nx = cos(s·2π)·dx/2π`, `nz = sin(s·2π)·dx/2π`, `ny = cos(t·2π)·dy/2π`,
 `nw = sin(t·2π)·dy/2π`, where `s = x / (Width - 1)` and `t = y / (Height - 1)` so the first
 and last samples close the torus exactly. The three maps are sampled at those coordinates:
@@ -151,7 +151,7 @@ are adapted so `ShallowWater = WaterLevel` and `DeepWater = WaterLevel * 0.5` (W
 
 ## Rivers
 
-`WrappedWorldGenerator` traces, groups, digs, and moistens rivers following WorldGeneratorFinal:
+`WorldGenerator` traces, groups, digs, and moistens rivers following WorldGeneratorFinal:
 
 1. **Tracing** — up to 40 rivers (`MaxRiverAttempts = 1000`) start on random collidable tiles at
    height `> 0.6`. `FindPathToWater` walks downhill across wrapped neighbors (with direction

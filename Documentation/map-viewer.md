@@ -8,14 +8,14 @@ world it displays the world as a color-coded 2D map using a custom Myra widget.
 `WorldGenerator.Generate(WorldParameters)` (`UnboundRealmsSharp/World/WorldGenerator.cs`)
 creates a `WorldMap` and runs each pass on it:
 
-1. `WrappedWorldGenerator` **Climate maps** — samples wrapped 4D height, heat, and moisture maps.
-2. `WrappedWorldGenerator` **Tiles** — normalizes the maps and classifies height/moisture/heat
+1. `WorldGenerator` **Climate maps** — samples wrapped 4D height, heat, and moisture maps.
+2. `WorldGenerator` **Tiles** — normalizes the maps and classifies height/moisture/heat
    types (see [world-generation.md](world-generation.md)).
-3. `WrappedWorldGenerator` **Rivers** — traces, groups, and digs rivers, then adjusts river
+3. `WorldGenerator` **Rivers** — traces, groups, and digs rivers, then adjusts river
    moisture.
-4. `WrappedWorldGenerator` **Biomes** — assigns climate biomes and sea ice from the
+4. `WorldGenerator` **Biomes** — assigns climate biomes and sea ice from the
    moisture/heat biome table.
-5. `WrappedWorldGenerator` **Water bodies** — creates one Ocean body at `WaterLevel` for all
+5. `WorldGenerator` **Water bodies** — creates one Ocean body at `WaterLevel` for all
    water tiles.
 6. `MapTileClassifier.Classify(map)` — sets `Tile.MapTile`.
 7. `RegionPartitioner.Generate(map)` — creates `Region` objects and sets `Tile.Region` for

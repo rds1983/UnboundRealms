@@ -2,13 +2,13 @@ using UnboundRealmsSharp.World;
 
 namespace UnboundRealmsSharp.Tests.World;
 
-public class WrappedWorldGeneratorTests
+public class WorldGeneratorMapTests
 {
 	private static WorldMap Generate(int seed = 1234, int size = 8, float waterLevel = 0.35f)
 	{
 		var parameters = new WorldParameters { Seed = seed, Size = size, WaterLevel = waterLevel };
 		var map = new WorldMap(parameters);
-		new WrappedWorldGenerator().Generate(map);
+		new WorldGenerator().Generate(map);
 		return map;
 	}
 
@@ -121,9 +121,9 @@ public class WrappedWorldGeneratorTests
 		var stages = new List<string>();
 		var map = new WorldMap(new WorldParameters { Seed = 5, Size = 4 });
 
-		new WrappedWorldGenerator().Generate(map, stages.Add);
+		new WorldGenerator().Generate(map, stages.Add);
 
-		Assert.Equal(WrappedWorldGenerator.StageCount, stages.Count);
+		Assert.Equal(WorldGenerator.StageCount, stages.Count);
 		Assert.Equal(["Climate maps", "Tiles", "Rivers", "Biomes", "Water bodies", "Map tiles"], stages);
 	}
 
@@ -142,6 +142,6 @@ public class WrappedWorldGeneratorTests
 	[Fact]
 	public void Generate_NullMap_Throws()
 	{
-		Assert.Throws<ArgumentNullException>(() => new WrappedWorldGenerator().Generate(null!));
+		Assert.Throws<ArgumentNullException>(() => new WorldGenerator().Generate((WorldMap)null!));
 	}
 }
