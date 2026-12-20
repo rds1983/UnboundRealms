@@ -25,10 +25,10 @@ public sealed class WorldGenerator
 		new LakeBasinShaper().Generate(map);
 		Report(progress, "Biomes", 3);
 		new BiomeClassifier().Classify(map);
-		Report(progress, "Rivers", 4);
-		new RiverNetworkGenerator().Generate(map);
-		Report(progress, "Lakes and ponds", 5);
+		Report(progress, "Lakes and ponds", 4);
 		new LakeGenerator().Generate(map);
+		Report(progress, "Rivers", 5);
+		new RiverNetworkGenerator().Generate(map);
 		Report(progress, "Ocean water", 6);
 		new WaterBodyGenerator().Generate(map);
 		Report(progress, "Waterfalls", 7);

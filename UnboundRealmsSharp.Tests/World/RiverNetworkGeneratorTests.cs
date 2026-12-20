@@ -79,9 +79,14 @@ public class RiverNetworkGeneratorTests
 	}
 
 	[Fact]
-	public void DownhillFlow_AlwaysGoesLowerAndIncreasesAccumulation()
+	public void SimpleSlope_FlowsDownhillAndIncreasesAccumulation()
 	{
-		var map = CreateRiverMap(Parameters);
+		var parameters = new WorldParameters { Seed = 1, Size = 1, WaterLevel = 0.1f };
+		var map = new WorldMap(parameters, 5, 5);
+		for (var y = 0; y < map.Height; y++)
+		for (var x = 0; x < map.Width; x++)
+			map[x, y].Height = 0.9f - 0.03f * x - 0.02f * y;
+		new RiverNetworkGenerator(2f).Generate(map);
 
 		for (var y = 0; y < map.Height; y++)
 		for (var x = 0; x < map.Width; x++)
@@ -94,6 +99,23 @@ public class RiverNetworkGeneratorTests
 			Assert.True(neighbor.Height < tile.Height, $"Flow from ({x},{y}) does not go downhill.");
 			Assert.True(neighbor.RiverFlow > tile.RiverFlow, $"Flow does not accumulate into ({nx},{ny}).");
 			Assert.True(tile.Slope > 0f);
+		}
+	}
+
+	[Fact]
+	public void GeneratedFlow_AccumulatesIntoEveryDownstreamCell()
+	{
+		var map = CreateRiverMap(Parameters);
+
+		for (var y = 0; y < map.Height; y++)
+		for (var x = 0; x < map.Width; x++)
+		{
+			if (!map.TryGetDownhill(x, y, out var nx, out var ny))
+				continue;
+
+			Assert.True(
+				map[nx, ny].RiverFlow > map[x, y].RiverFlow,
+				$"Flow from ({x},{y}) does not accumulate into ({nx},{ny}).");
 		}
 	}
 
@@ -202,6 +224,76 @@ public class RiverNetworkGeneratorTests
 	}
 
 	[Fact]
+	public void MinRiverLength_FiltersShortSystems()
+	{
+		var unfiltered = new WorldMap(Parameters);
+		new HeightmapGenerator().Generate(unfiltered);
+		new RiverNetworkGenerator(96f, 0f).Generate(unfiltered);
+
+		var filtered = new WorldMap(new WorldParameters { Seed = 1234, Size = 16 });
+		WorldTestHelpers.SetHeights(filtered, WorldTestHelpers.GetHeights(unfiltered));
+		new RiverNetworkGenerator().Generate(filtered);
+
+		Assert.True(CountRiverCells(filtered) < CountRiverCells(unfiltered));
+		var minimumSystemCells = Math.Max(1, (int)MathF.Round(filtered.Width * RiverNetworkGenerator.DefaultMinRiverLengthFraction));
+		foreach (var size in CountRiverSystemSizes(filtered))
+			Assert.True(size >= minimumSystemCells, $"Found a river system shorter than the minimum: {size} < {minimumSystemCells}.");
+	}
+
+	[Fact]
+	public void ZeroMinRiverLength_DisablesFiltering()
+	{
+		var unfiltered = new WorldMap(Parameters);
+		new HeightmapGenerator().Generate(unfiltered);
+		new RiverNetworkGenerator(96f, 0f).Generate(unfiltered);
+
+		Assert.Contains(CountRiverSystemSizes(unfiltered), size => size < MathF.Round(unfiltered.Width * RiverNetworkGenerator.DefaultMinRiverLengthFraction));
+	}
+
+	private static List<int> CountRiverSystemSizes(WorldMap map)
+	{
+		var sizes = new List<int>();
+		var visited = new bool[map.Tiles.Count];
+		var work = new Stack<int>();
+
+		for (var start = 0; start < map.Tiles.Count; start++)
+		{
+			if (!map.Tiles[start].IsRiver || visited[start])
+				continue;
+
+			var count = 0;
+			work.Push(start);
+			visited[start] = true;
+			while (work.Count > 0)
+			{
+				var index = work.Pop();
+				count++;
+				var x = index % map.Width;
+				var y = index / map.Width;
+				for (var d = 0; d < WorldMap.Directions.Length; d++)
+				{
+					var (dx, dy) = WorldMap.Directions[d];
+					var nx = x + dx;
+					var ny = y + dy;
+					if (!map.InBounds(nx, ny))
+						continue;
+
+					var neighborIndex = ny * map.Width + nx;
+					if (visited[neighborIndex] || !map.Tiles[neighborIndex].IsRiver)
+						continue;
+
+					visited[neighborIndex] = true;
+					work.Push(neighborIndex);
+				}
+			}
+
+			sizes.Add(count);
+		}
+
+		return sizes;
+	}
+
+	[Fact]
 	public void Generate_NullMap_Throws()
 	{
 		Assert.Throws<ArgumentNullException>(() => new RiverNetworkGenerator().Generate(null!));
@@ -214,5 +306,40 @@ public class RiverNetworkGeneratorTests
 	public void InvalidThreshold_Throws(float threshold)
 	{
 		Assert.Throws<ArgumentOutOfRangeException>(() => new RiverNetworkGenerator(threshold));
+	}
+
+	[Fact]
+	public void DefaultThreshold_ScalesWithLandArea()
+	{
+		var small = new WorldMap(new WorldParameters { Seed = 1, Size = 8 });
+		new HeightmapGenerator().Generate(small);
+		new RiverNetworkGenerator().Generate(small);
+
+		var large = new WorldMap(new WorldParameters { Seed = 1, Size = 16 });
+		new HeightmapGenerator().Generate(large);
+		new RiverNetworkGenerator().Generate(large);
+
+		Assert.True(small.RiverThreshold > 0f);
+		Assert.True(large.RiverThreshold > small.RiverThreshold);
+	}
+
+	[Theory]
+	[InlineData(-0.1f)]
+	[InlineData(1f)]
+	[InlineData(float.NaN)]
+	[InlineData(float.PositiveInfinity)]
+	public void InvalidMinRiverLengthFraction_Throws(float fraction)
+	{
+		Assert.Throws<ArgumentOutOfRangeException>(() => new RiverNetworkGenerator(minRiverLengthFraction: fraction));
+	}
+
+	[Theory]
+	[InlineData(0f)]
+	[InlineData(-0.1f)]
+	[InlineData(1f)]
+	[InlineData(float.NaN)]
+	public void InvalidRiverThresholdFraction_Throws(float fraction)
+	{
+		Assert.Throws<ArgumentOutOfRangeException>(() => new RiverNetworkGenerator(riverThresholdFraction: fraction));
 	}
 }

@@ -11,10 +11,10 @@ creates a `WorldMap` and runs each pass on it:
 1. `HeightmapGenerator.Generate(map)` — fills normalized `Tile.Height`.
 2. `LakeBasinShaper.Generate(map)` — carves seeded large lake basins into the heightmap.
 3. `BiomeClassifier.Classify(map)` — sets `Tile.Biome`.
-4. `RiverNetworkGenerator.Generate(map)` — sets `Tile.RiverFlow`, `Tile.IsRiver`,
-   `Tile.RiverDirection`, `Tile.Slope`.
-5. `LakeGenerator.Generate(map)` — finds depressions, classifies them as `Pond`/`Lake` by
+4. `LakeGenerator.Generate(map)` — finds depressions, classifies them as `Pond`/`Lake` by
    physical area (`4000 m²` / `20000 m²`), assigns `Tile.WaterBody`, and carves `Tile.Height`.
+5. `RiverNetworkGenerator.Generate(map)` — priority-flood drainage routing through lakes to sea,
+   flow accumulation, thresholding, and short-system filtering.
 6. `WaterBodyGenerator.Generate(map)` — creates the ocean `WaterBody` at `WaterLevel` and
    assigns it to ocean-level tiles.
 7. `WaterfallGenerator.Generate(map)` — sets `Tile.IsWaterfall`, `Tile.WaterfallDropMeters`.

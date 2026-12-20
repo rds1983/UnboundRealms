@@ -20,6 +20,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Heightmap generation (domain warping, mountain ridges)
 - [x] Biome classification: forest, snowy, tundra, desert, ocean, ice
 - [x] River network generation flowing from highlands to sea
+- [x] River sizing and connectivity: priority-flood drainage through lakes to sea, land-area-scaled flow threshold, visible-length system filtering (8 long sea-connected systems on the 4 km world)
 - [x] Lake basins and water-level carving
 - [x] World scale and lake sizing: 4 km default world, seeded `LakeBasinShaper` for Ilinalta-scale basins, lake/pond physical-area classification (ponds unnamed), terrain splat memory tuned
 - [x] Waterfall detection (steep drops along rivers)

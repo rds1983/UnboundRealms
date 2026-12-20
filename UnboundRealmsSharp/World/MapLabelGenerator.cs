@@ -46,7 +46,7 @@ public sealed class MapLabelGenerator
 					lakeSumY[lake.Id] += y;
 				}
 
-				if (tile.RiverId >= 0 && tile.RiverId < riverCount)
+				if (tile.RiverId >= 0 && tile.RiverId < riverCount && !tile.IsLake)
 				{
 					riverCounts[tile.RiverId]++;
 					riverSumX[tile.RiverId] += x;
@@ -88,7 +88,7 @@ public sealed class MapLabelGenerator
 						lakeBestDist, lakeBestX, lakeBestY);
 				}
 
-				if (tile.RiverId >= 0 && tile.RiverId < riverCount)
+				if (tile.RiverId >= 0 && tile.RiverId < riverCount && !tile.IsLake)
 				{
 					UpdateAnchor(
 						tile.RiverId, x, y, MinRiverSize,

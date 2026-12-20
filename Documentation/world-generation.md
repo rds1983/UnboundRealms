@@ -133,15 +133,24 @@ between seeds. Heights are scaled by `Elevation` when meshing later.
 `RiverNetworkGenerator.Generate(WorldMap)` runs a D8 steepest-descent flow model and writes
 per-tile river data:
 
-1. For each land tile (`Height > WaterLevel`), pick the steepest downhill neighbor among the 8
-   neighbors using normalized drop / distance (`1` cardinal, `sqrt(2)` diagonal). Store the
-   direction in `Tile.RiverDirection` and the scaled slope in
-   `Tile.Slope = bestSlope * Elevation / SpacingMeters`.
-2. Every tile contributes 1 unit of flow; tiles are processed high→low and pass flow to their
-   downhill neighbor (`Tile.RiverFlow`).
-3. `Tile.IsRiver` is true when `Height > WaterLevel` and `RiverFlow >= RiverThreshold`
-   (`DefaultRiverThreshold = 96`, configurable via the constructor). `WorldMap.RiverThreshold`
+1. A priority flood starts from ocean-level tiles and map boundaries, filling depressions to
+   their spill elevation and recording a flood parent tree/order. This gives every land tile a
+   drainage route to the sea (or map edge) instead of stopping at local sink pits.
+2. Flow directions use the filled surface: steepest lower filled neighbour where possible, or
+   the flood parent across flat depression/lake surfaces. Rivers therefore continue through lake
+   basins to their outlets and stay connected to lakes and seas.
+3. Every tile contributes 1 unit of flow; tiles are processed in reverse flood order and pass flow
+   to their downstream neighbour (`Tile.RiverFlow`).
+4. `Tile.IsRiver` is initially true when `Height > WaterLevel` and `RiverFlow >= threshold`.
+   Unless an explicit threshold is supplied, it is derived from land area —
+   `DefaultRiverThresholdFraction = 0.0036` (~2,993 on the default 4 km world). `WorldMap.RiverThreshold`
    is updated for `GetRiverStrength(x, y)`.
+5. **River system filter** — 8-connected river tiles form systems; systems whose *visible*
+   (non-lake) river length is shorter than `MinRiverLengthFraction` of the map width
+   (default `0.08`, 8%; `0` disables filtering) are removed. Lake cells bridge systems for
+   connectivity/names but do not count toward visible length, so brief lake inlets are not named
+   rivers. The default 4 km world ends up with 8 connected river systems (all reaching the sea,
+   2 routed through lakes).
 
 Water tiles and sinks have no `RiverDirection` and zero `Slope`.
 
