@@ -39,8 +39,8 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Low-level Renderer service (BaseEffect effects, DrModelMeshPart drawing, frame state and statistics)
 - [x] Patch-based terrain with shared-sample LOD and skirts (GPlayEngine-adapted, Nursia LOD selection, indexed triangle lists)
 - [x] Sky and sun/atmosphere
-- [ ] Terrain texturing: compute the existing grass/rock/snow/sand splat weights from terrain slope, altitude, noise, and biome/water data instead of map-tile colors
-- [ ] Terrain material rules: slope-driven rock, altitude-driven snow, shoreline sand/mud, and smooth layer transitions using the existing simple four-layer height-blended shader
+- [x] Terrain texturing: compute the existing grass/rock/snow/sand splat weights from terrain slope, altitude, noise, and biome/water data instead of map-tile colors
+- [x] Terrain material rules: slope-driven rock, altitude-driven snow, shoreline sand/mud, and smooth layer transitions using the existing simple four-layer height-blended shader
 - [ ] Water rendering: lakes, rivers, ocean (animated normals, reflections/fresnel)
 - [ ] Waterfall rendering (flowing UVs, foam)
 - [ ] Foliage/vegetation: procedural trees, grass, snow cover

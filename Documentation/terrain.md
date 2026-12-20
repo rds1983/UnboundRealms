@@ -155,18 +155,21 @@ Effect parameters: `cViewProjection`, `cSunDirection`, `cSunColor`, `cAmbientCol
 
 ## Splat Map and Material Mapping
 
-`TerrainSplatMapBuilder` (`Rendering/Landscape/TerrainSplatMapBuilder.cs`) generates an RGBA splat map
-from `Tile.MapTile`: `R` = grass, `G` = rock, `B` = snow, `A` = sand.
+`TerrainSplatMapBuilder` (`Rendering/Landscape/TerrainSplatMapBuilder.cs`) generates the RGBA
+splat map (`R` = grass, `G` = rock, `B` = snow, `A` = sand) from terrain data rather than
+`Tile.MapTile` colors:
 
-| Map tile | Grass | Rock | Snow | Sand |
-|---|---|---|---|---|
-| Forest, Grassland | 1 | 0 | 0 | 0 |
-| Hill | 0.5 | 0.5 | 0 | 0 |
-| Mountain | 0 | 1 | 0 | 0 |
-| Snow, Ice | 0 | 0 | 1 | 0 |
-| Tundra | 0.6 | 0 | 0 | 0.4 |
-| Desert | 0 | 0 | 0 | 1 |
-| DeepWater, Water, Lake, River, Waterfall | 0 | 0 | 0 | 1 |
+- **Water data**: frozen water tiles (`IsIce`) use snow; lake, river, and below-water tiles use
+  sand as the terrain bed.
+- **Slope**: the heightfield gradient magnitude (central differences converted to world units)
+  drives rock on steep terrain.
+- **Altitude**: height above the water level drives snow (snow line scales with the Snow biome
+  weight) and additional rock on high ground.
+- **Biome**: Snow/Ice biomes reinforce snow, Tundra adds a little snow, and Desert drives sand.
+- **Noise**: seeded FBM noise (world-space frequency ~1/110 m) perturbs the rock, snow, and
+  shore thresholds for organic transitions.
+- **Shorelines**: land just above the water level blends toward sand.
+- Channels are normalized to sum to one; remaining coverage is grass.
 
 Material textures live in `UnboundRealmsSharp/Assets/Textures/`: `terrain_grass.png`,
 `terrain_rock.png`, `terrain_snow.png`, `terrain_sand.png` (128×128 RGBA, RGB color + alpha
