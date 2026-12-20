@@ -5,52 +5,29 @@ namespace UnboundRealmsSharp.Rendering;
 
 public abstract class BaseEffect : Effect
 {
+	private Camera _camera = null!;
 	private Matrix _world = Matrix.Identity;
-	private Matrix _view = Matrix.Identity;
-	private Matrix _projection = Matrix.Identity;
-	private bool _matricesDirty = true;
+	private Matrix? _appliedWorld;
+	private int? _appliedCameraVersion;
+
+	public Camera Camera
+	{
+		get => _camera;
+		set
+		{
+			if (_camera == value)
+				return;
+
+			_camera = value;
+			_appliedCameraVersion = null;
+		}
+	}
 
 	public Matrix World
 	{
 		get => _world;
-		set
-		{
-			if (_world == value)
-				return;
-
-			_world = value;
-			_matricesDirty = true;
-		}
+		set => _world = value;
 	}
-
-	public Matrix View
-	{
-		get => _view;
-		set
-		{
-			if (_view == value)
-				return;
-
-			_view = value;
-			_matricesDirty = true;
-		}
-	}
-
-	public Matrix Projection
-	{
-		get => _projection;
-		set
-		{
-			if (_projection == value)
-				return;
-
-			_projection = value;
-			_matricesDirty = true;
-		}
-	}
-
-	public Matrix ViewProjection => _view * _projection;
-	public Matrix WorldViewProjection => _world * _view * _projection;
 
 	protected BaseEffect(byte[] effectCode)
 		: base(UR.GraphicsDevice, effectCode)
@@ -64,10 +41,11 @@ public abstract class BaseEffect : Effect
 
 	protected override void OnApply()
 	{
-		if (_matricesDirty)
+		if (_appliedWorld != _world || _appliedCameraVersion != _camera.Version)
 		{
 			UpdateMatrixParameters();
-			_matricesDirty = false;
+			_appliedWorld = _world;
+			_appliedCameraVersion = _camera.Version;
 		}
 
 		base.OnApply();

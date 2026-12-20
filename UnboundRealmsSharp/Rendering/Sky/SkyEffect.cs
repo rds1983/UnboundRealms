@@ -117,10 +117,9 @@ public sealed class SkyEffect : BaseEffect
 
 	protected override void UpdateMatrixParameters()
 	{
-		// Derived from the current camera matrices so the sky reconstructs world rays correctly
-		// for any camera mode.
-		_inverseViewProjectionParameter.SetValue(Matrix.Invert(ViewProjection));
-		_cameraPositionParameter.SetValue(Matrix.Invert(View).Translation);
+		// Camera supplies the cached inverse view-projection and eye position.
+		_inverseViewProjectionParameter.SetValue(Camera.InverseViewProjection);
+		_cameraPositionParameter.SetValue(Camera.ViewPosition);
 	}
 
 	protected override void OnApply()

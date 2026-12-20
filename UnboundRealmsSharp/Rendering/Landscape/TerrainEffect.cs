@@ -121,7 +121,7 @@ public sealed class TerrainEffect : BaseEffect
 
 	protected override void UpdateMatrixParameters()
 	{
-		_viewProjectionParameter.SetValue(ViewProjection);
+		_viewProjectionParameter.SetValue(Camera.ViewProjection);
 	}
 
 	protected override void OnApply()

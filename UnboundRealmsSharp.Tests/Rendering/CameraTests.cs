@@ -142,6 +142,67 @@ public class CameraTests
 	}
 
 	[Fact]
+	public void InverseMatrices_AreConsistent()
+	{
+		var camera = new Camera
+		{
+			Position = new Vector3(5f, 7f, -3f),
+			Yaw = 0.6f,
+			Pitch = -0.4f,
+			FieldOfView = MathF.PI / 3f,
+			AspectRatio = 16f / 10f,
+			NearPlane = 0.2f,
+			FarPlane = 900f
+		};
+
+		AssertMatrixNearlyEqual(Matrix.Identity, camera.View * camera.InverseView);
+		AssertMatrixNearlyEqual(Matrix.Identity, camera.Projection * camera.InverseProjection);
+		AssertMatrixNearlyEqual(Matrix.Identity, camera.ViewProjection * camera.InverseViewProjection);
+	}
+
+	[Fact]
+	public void DerivedValues_AreRecomputedAfterPropertyChanges()
+	{
+		var camera = new Camera();
+		var originalForward = camera.Forward;
+		var originalView = camera.View;
+		var originalProjection = camera.Projection;
+		var originalViewProjection = camera.ViewProjection;
+		var originalInverseView = camera.InverseView;
+		var originalInverseProjection = camera.InverseProjection;
+		var originalInverseViewProjection = camera.InverseViewProjection;
+
+		camera.Yaw = 1f;
+		Assert.NotEqual(originalForward, camera.Forward);
+		Assert.NotEqual(originalView, camera.View);
+		Assert.NotEqual(originalViewProjection, camera.ViewProjection);
+		Assert.NotEqual(originalInverseView, camera.InverseView);
+		Assert.NotEqual(originalInverseViewProjection, camera.InverseViewProjection);
+
+		camera.Position = new Vector3(10f, 20f, 30f);
+		AssertVectorNearlyEqual(new Vector3(10f, 20f, 30f), camera.ViewPosition);
+		Assert.NotEqual(originalInverseViewProjection, camera.InverseViewProjection);
+
+		camera.FieldOfView = MathF.PI / 3f;
+		camera.AspectRatio = 4f / 3f;
+		camera.NearPlane = 0.5f;
+		camera.FarPlane = 250f;
+		var expectedProjection = Matrix.CreatePerspectiveFieldOfView(
+			camera.FieldOfView, camera.AspectRatio, camera.NearPlane, camera.FarPlane);
+		Assert.NotEqual(originalProjection, camera.Projection);
+		AssertMatrixNearlyEqual(expectedProjection, camera.Projection);
+		Assert.NotEqual(originalInverseProjection, camera.InverseProjection);
+		AssertMatrixNearlyEqual(Matrix.Identity, camera.Projection * camera.InverseProjection);
+
+		camera.Mode = CameraMode.ThirdPerson;
+		var expectedThirdPerson = camera.Position + Vector3.Up * camera.EyeHeight -
+			camera.Forward * camera.ThirdPersonDistance;
+		AssertVectorNearlyEqual(expectedThirdPerson, camera.ViewPosition);
+		AssertMatrixNearlyEqual(Matrix.Identity, camera.View * camera.InverseView);
+		AssertMatrixNearlyEqual(Matrix.Identity, camera.ViewProjection * camera.InverseViewProjection);
+	}
+
+	[Fact]
 	public void Movement_RespectsModeSpace()
 	{
 		var camera = new Camera();

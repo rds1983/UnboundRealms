@@ -104,8 +104,7 @@ public sealed class Renderer : IDisposable
 			return;
 
 		effect.World = transform;
-		effect.View = _camera!.View;
-		effect.Projection = _camera.Projection;
+		effect.Camera = _camera!;
 
 		var passes = effect.CurrentTechnique.Passes;
 		for (var i = 0; i < passes.Count; i++)
@@ -143,8 +142,7 @@ public sealed class Renderer : IDisposable
 		EnsureFullScreenResources(device);
 
 		effect.World = Matrix.Identity;
-		effect.View = _camera!.View;
-		effect.Projection = _camera.Projection;
+		effect.Camera = _camera!;
 
 		var passes = effect.CurrentTechnique.Passes;
 		for (var i = 0; i < passes.Count; i++)

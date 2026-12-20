@@ -61,11 +61,17 @@ for allocation-free bounding-box projection.
 ## Effects
 
 `BaseEffect` (`Rendering/BaseEffect.cs`) is an abstract subclass of MonoGame's `Effect`. It
-provides the required matrix properties (`World`, `View`, `Projection`, plus computed
-`ViewProjection` and `WorldViewProjection`) with dirty tracking. When a pass is applied,
-`EffectPass.Apply` calls the effect's `OnApply`, so `BaseEffect.OnApply` pushes the matrices via
-the abstract `UpdateMatrixParameters()` only if they changed. Derived effects can override
-`OnApply` to update their own shader parameters on demand, just like stock MonoGame effects.
+holds the model transform (`World`) and a `Camera` reference; effects read camera matrices
+directly from `Camera` (`Camera.View`, `Camera.ViewProjection`,
+`Camera.InverseViewProjection`, etc.). `Camera` caches its basis vectors, view/projection
+matrices, and inverse matrices in
+nullable fields that are cleared whenever any camera property changes and recomputed on demand;
+it also exposes a version counter bumped on each change. When a pass is applied, `EffectPass.Apply`
+calls the effect's `OnApply`, so `BaseEffect.OnApply` pushes the matrices via the abstract
+`UpdateMatrixParameters()` only when `World` or the camera version differs from the last applied
+values. Derived effects can
+override `OnApply` to update their own shader parameters on demand, just like stock MonoGame
+effects.
 
 `TerrainEffect : BaseEffect` (`Rendering/Landscape/TerrainEffect.cs`) loads the `Terrain` effect bytes via
 `CompiledEffectLoader.LoadBytes("Terrain")` (`Effects/MonoGameOGL/bin/Terrain.efb`). It owns the
@@ -76,10 +82,9 @@ world splat texture and the four material textures, exposes `SunDirection`, `Sun
 `SkyEffect : BaseEffect` (`Rendering/Sky/SkyEffect.cs`) loads `Effects/MonoGameOGL/bin/Sky.efb`
 and renders a procedural sky and sun atmosphere: a zenith-to-horizon vertical gradient, ground
 fade below the horizon, horizon haze, a warm scattering glow around the sun, and a soft sun disc
-(`SunSize` angular radius in radians). `UpdateMatrixParameters` derives
-`cInverseViewProjection` and `cCameraPosition` from the current camera matrices so the pixel
-shader reconstructs view rays for every pixel; exposed color/atmosphere properties are pushed when
-dirty. `Scene` owns the `SkyEffect` and the `TerrainEffect`, keeps their sun direction/color in
+(`SunSize` angular radius in radians). `UpdateMatrixParameters` reads the camera's cached
+`Camera.InverseViewProjection` and `Camera.ViewPosition` so the pixel shader reconstructs view
+rays for every pixel; exposed color/atmosphere properties are pushed when dirty. `Scene` owns the `SkyEffect` and the `TerrainEffect`, keeps their sun direction/color in
 sync (and exposes `Scene.SunDirection`, `Scene.SunColor`, `Scene.AmbientColor`, and `Scene.Sky`),
 and draws the sky first via `renderer.DrawFullScreen(_skyEffect)` before the terrain patches.
 
