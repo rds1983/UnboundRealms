@@ -278,4 +278,40 @@ public class TerrainPatchTests
 		Assert.Throws<ArgumentOutOfRangeException>(() => new Terrain(map, skirtScale: float.NaN));
 		Assert.Throws<ArgumentNullException>(() => new Terrain(null!));
 	}
+
+	[Fact]
+	public void SplatParams_MapPatchBoundsToLocalUv()
+	{
+		var parameters = new WorldParameters { Seed = 1, Size = 4 };
+		var map = new WorldMap(parameters, 65, 65);
+		var terrain = new Terrain(map);
+		var patch = terrain.Patches[0];
+		var min = patch.Bounds.Min;
+		var max = patch.Bounds.Max;
+
+		Assert.Equal(patch, terrain.Patches[0]);
+		Assert.Equal(TerrainPatch.MaxSplatResolution, patch.SplatResolution);
+		Assert.Null(patch.SplatTexture);
+
+		var uvMin = new Vector2(min.X, min.Z) * new Vector2(patch.SplatParams.X, patch.SplatParams.Y) +
+			new Vector2(patch.SplatParams.Z, patch.SplatParams.W);
+		var uvMax = new Vector2(max.X, max.Z) * new Vector2(patch.SplatParams.X, patch.SplatParams.Y) +
+			new Vector2(patch.SplatParams.Z, patch.SplatParams.W);
+
+		Assert.Equal(0f, uvMin.X, 4);
+		Assert.Equal(0f, uvMin.Y, 4);
+		Assert.Equal(1f, uvMax.X, 4);
+		Assert.Equal(1f, uvMax.Y, 4);
+	}
+
+	[Fact]
+	public void SplatResolution_UsesTexelDensityWithBounds()
+	{
+		var parameters = new WorldParameters { Seed = 1, Size = 1 };
+		var map = new WorldMap(parameters, 17, 17);
+		var terrain = new Terrain(map, patchSize: 1);
+		var patch = terrain.Patches[0];
+
+		Assert.Equal(TerrainPatch.MinSplatResolution, patch.SplatResolution);
+	}
 }

@@ -17,7 +17,13 @@ public sealed class TerrainPatch : IDisposable
 	// Nursia's LevelOfDetailNode default: thresholds 0.5^(i+1) of screen-space size.
 	private const float LodLevelSize = 0.5f;
 
+	// Per-patch splat texture density and resolution bounds (~0.5 m per texel for a full patch).
+	public const float SplatTexelsPerMeter = 2f;
+	public const int MinSplatResolution = 32;
+	public const int MaxSplatResolution = 256;
+
 	private DrModelMeshPart[]? _lods;
+	private Texture2D? _splatTexture;
 
 	public int Index { get; }
 	public int Row { get; }
@@ -42,6 +48,12 @@ public sealed class TerrainPatch : IDisposable
 
 	// Generated LOD mesh parts indexed by level; empty until GenerateLods has been called.
 	public IReadOnlyList<DrModelMeshPart> Lods => _lods ?? Array.Empty<DrModelMeshPart>();
+
+	// Per-patch splat texture (RGBA grass/rock/snow/sand) and transform mapping world XZ into
+	// its local [0,1] UV range; generated alongside the LOD meshes.
+	public int SplatResolution { get; }
+	public Vector4 SplatParams { get; }
+	public Texture2D? SplatTexture => _splatTexture;
 
 	internal TerrainPatch(
 		int index,
@@ -85,6 +97,18 @@ public sealed class TerrainPatch : IDisposable
 			new Vector3(x1 * spacing, minY, z1 * spacing),
 			new Vector3(x2 * spacing, maxY, z2 * spacing));
 		BoundingSphere = ComputeBoundingSphere(Bounds);
+
+		var widthMeters = (x2 - x1) * spacing;
+		var depthMeters = (z2 - z1) * spacing;
+		SplatResolution = Math.Clamp(
+			(int)MathF.Round(MathF.Max(widthMeters, depthMeters) * SplatTexelsPerMeter),
+			MinSplatResolution,
+			MaxSplatResolution);
+		SplatParams = new Vector4(
+			1f / widthMeters,
+			1f / depthMeters,
+			-x1 * spacing / widthMeters,
+			-z1 * spacing / depthMeters);
 	}
 
 	/// <summary>
@@ -105,7 +129,23 @@ public sealed class TerrainPatch : IDisposable
 			lods[level] = CreateMeshPart(mesh.Vertices, mesh.Indices);
 		}
 
+		var splatColors = TerrainSplatMapBuilder.BuildPatchColors(
+			map,
+			SampleX1,
+			SampleZ1,
+			SampleX2,
+			SampleZ2,
+			SplatResolution);
+		var splatTexture = new Texture2D(
+			UR.GraphicsDevice,
+			SplatResolution,
+			SplatResolution,
+			false,
+			SurfaceFormat.Color);
+		splatTexture.SetData(splatColors);
+
 		_lods = lods;
+		_splatTexture = splatTexture;
 	}
 
 	/// <summary>
@@ -357,14 +397,17 @@ public sealed class TerrainPatch : IDisposable
 
 	public void Dispose()
 	{
-		if (_lods is null)
-			return;
-
-		foreach (var lod in _lods)
+		if (_lods is not null)
 		{
-			lod.VertexBuffer?.Dispose();
-			lod.IndexBuffer?.Dispose();
+			foreach (var lod in _lods)
+			{
+				lod.VertexBuffer?.Dispose();
+				lod.IndexBuffer?.Dispose();
+			}
+			_lods = null;
 		}
-		_lods = null;
+
+		_splatTexture?.Dispose();
+		_splatTexture = null;
 	}
 }

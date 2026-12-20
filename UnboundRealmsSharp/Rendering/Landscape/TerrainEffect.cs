@@ -9,8 +9,6 @@ public sealed class TerrainEffect : BaseEffect
 {
 	private const float DefaultDetailTiling = 8f;
 
-	private readonly WorldMap _map;
-	private readonly Texture2D _splatTexture;
 	private readonly Texture2D _grassTexture;
 	private readonly Texture2D _rockTexture;
 	private readonly Texture2D _snowTexture;
@@ -33,6 +31,8 @@ public sealed class TerrainEffect : BaseEffect
 	private Vector3 _ambientColor = new(0.3f, 0.35f, 0.44f);
 	private float _detailTiling = DefaultDetailTiling;
 	private Vector4 _tint = Vector4.Zero;
+	private Texture2D? _splatTexture;
+	private Vector4 _splatParams;
 	private bool _parametersDirty = true;
 	private bool _texturesDisposed;
 
@@ -90,16 +90,9 @@ public sealed class TerrainEffect : BaseEffect
 		}
 	}
 
-	public TerrainEffect(WorldMap map)
+	public TerrainEffect()
 		: base(CompiledEffectLoader.LoadBytes("Terrain"))
 	{
-		_map = map ?? throw new ArgumentNullException(nameof(map));
-
-		var device = UR.GraphicsDevice;
-		var splatColors = TerrainSplatMapBuilder.BuildColors(map);
-		_splatTexture = new Texture2D(device, map.Width, map.Height, false, SurfaceFormat.Color);
-		_splatTexture.SetData(splatColors);
-
 		_grassTexture = TextureAssetLoader.LoadFromFile("Assets/Textures/terrain_grass.png");
 		_rockTexture = TextureAssetLoader.LoadFromFile("Assets/Textures/terrain_rock.png");
 		_snowTexture = TextureAssetLoader.LoadFromFile("Assets/Textures/terrain_snow.png");
@@ -117,6 +110,21 @@ public sealed class TerrainEffect : BaseEffect
 		_rockMapParameter = GetParameter("RockMap");
 		_snowMapParameter = GetParameter("SnowMap");
 		_sandMapParameter = GetParameter("SandMap");
+	}
+
+	/// <summary>
+	/// Binds the splat texture and world-to-local UV transform for the patch about to be drawn.
+	/// </summary>
+	public void SetSplat(Texture2D splatTexture, Vector4 splatParams)
+	{
+		if (splatTexture is null)
+			throw new ArgumentNullException(nameof(splatTexture));
+		if (ReferenceEquals(_splatTexture, splatTexture) && _splatParams == splatParams)
+			return;
+
+		_splatTexture = splatTexture;
+		_splatParams = splatParams;
+		_parametersDirty = true;
 	}
 
 	protected override void UpdateMatrixParameters()
@@ -140,14 +148,11 @@ public sealed class TerrainEffect : BaseEffect
 		_sunDirectionParameter.SetValue(_sunDirection);
 		_sunColorParameter.SetValue(_sunColor);
 		_ambientColorParameter.SetValue(_ambientColor);
-		_splatParamsParameter.SetValue(new Vector4(
-			1f / (_map.Width * _map.SpacingMeters),
-			1f / (_map.Height * _map.SpacingMeters),
-			0.5f / _map.Width,
-			0.5f / _map.Height));
+		_splatParamsParameter.SetValue(_splatParams);
 		_detailTilingParameter.SetValue(new Vector2(_detailTiling, _detailTiling));
 		_tintParameter.SetValue(_tint);
-		_splatMapParameter.SetValue(_splatTexture);
+		if (_splatTexture is not null)
+			_splatMapParameter.SetValue(_splatTexture);
 		_grassMapParameter.SetValue(_grassTexture);
 		_rockMapParameter.SetValue(_rockTexture);
 		_snowMapParameter.SetValue(_snowTexture);
@@ -159,7 +164,6 @@ public sealed class TerrainEffect : BaseEffect
 		if (disposing && !_texturesDisposed)
 		{
 			_texturesDisposed = true;
-			_splatTexture.Dispose();
 			_grassTexture.Dispose();
 			_rockTexture.Dispose();
 			_snowTexture.Dispose();

@@ -155,19 +155,28 @@ Effect parameters: `cViewProjection`, `cSunDirection`, `cSunColor`, `cAmbientCol
 
 ## Splat Map and Material Mapping
 
-`TerrainSplatMapBuilder` (`Rendering/Landscape/TerrainSplatMapBuilder.cs`) generates the RGBA
-splat map (`R` = grass, `G` = rock, `B` = snow, `A` = sand) from terrain data rather than
-`Tile.MapTile` colors:
+`TerrainSplatMapBuilder` (`Rendering/Landscape/TerrainSplatMapBuilder.cs`) generates RGBA splat
+weights (`R` = grass, `G` = rock, `B` = snow, `A` = sand) from terrain data rather than
+`Tile.MapTile` colors. Each `TerrainPatch` owns its own high-resolution splat texture
+(`SplatTexture`) created alongside its LOD meshes: 2 texels per metre, clamped to 32–256 texels,
+so a full 128 m patch uses a 256×256 texture (~0.5 m per texel). `SplatParams` maps world XZ into
+the patch's local texture UV, and `Scene` binds the patch's splat through
+`TerrainEffect.SetSplat` before drawing it. Patch texels sample continuous world positions with
+edge texels exactly on the patch borders, so adjacent patches match along shared edges.
 
-- **Water data**: frozen water tiles (`IsIce`) use snow; lake, river, and below-water tiles use
-  sand as the terrain bed.
-- **Slope**: the heightfield gradient magnitude (central differences converted to world units)
-  drives rock on steep terrain.
+Weights are evaluated continuously (bilinear height/water masks and continuous noise fields)
+using these rules:
+
+- **Water data**: frozen water (`IsIce`) blends to snow; lake/river beds and submerged ground
+  blend to sand, with noise-perturbed mask edges.
+- **Slope**: the interpolated heightfield gradient magnitude in world units drives rock on steep
+  terrain.
 - **Altitude**: height above the water level drives snow (snow line scales with the Snow biome
   weight) and additional rock on high ground.
-- **Biome**: Snow/Ice biomes reinforce snow, Tundra adds a little snow, and Desert drives sand.
-- **Noise**: seeded FBM noise (world-space frequency ~1/110 m) perturbs the rock, snow, and
-  shore thresholds for organic transitions.
+- **Climate**: continuous temperature and moisture noise using the same frequencies, seeds, and
+  thresholds as `BiomeClassifier` drive snow/tundra and desert instead of per-tile biome flags.
+- **Noise**: seeded FBM noise at macro (~110 m) and detail (~8 m) scales perturbs rock, snow,
+  desert, and shore thresholds, producing sub-tile variation and organic transitions.
 - **Shorelines**: land just above the water level blends toward sand.
 - Channels are normalized to sum to one; remaining coverage is grass.
 
@@ -179,9 +188,10 @@ external source). `TextureAssetLoader` decodes them with StbImageSharp.
 ## Scene and View Switching
 
 `TerrainEffect` (`Rendering/Landscape/TerrainEffect.cs`, a `BaseEffect`) inherits the compiled `Terrain`
-effect, owns the splat texture and the four material textures, and updates all terrain shader
-parameters on demand in `OnApply` (with `cViewProjection` updated when its matrices change);
-`CompiledEffectLoader` loads `Effects/MonoGameOGL/bin/Terrain.efb`.
+effect, owns the four material textures, binds each patch's splat texture/params through
+`SetSplat`, and updates all terrain shader parameters on demand in `OnApply` (with
+`cViewProjection` updated when the camera changes); `CompiledEffectLoader` loads
+`Effects/MonoGameOGL/bin/Terrain.efb`.
 
 `Scene` (`Rendering/Scene.cs`) is the high-level scene renderer (currently sky and terrain; later
 visual objects are added here). It owns the `SkyEffect` and `TerrainEffect`, draws the sky before

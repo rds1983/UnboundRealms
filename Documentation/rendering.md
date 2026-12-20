@@ -75,9 +75,10 @@ effects.
 
 `TerrainEffect : BaseEffect` (`Rendering/Landscape/TerrainEffect.cs`) loads the `Terrain` effect bytes via
 `CompiledEffectLoader.LoadBytes("Terrain")` (`Effects/MonoGameOGL/bin/Terrain.efb`). It owns the
-world splat texture and the four material textures, exposes `SunDirection`, `SunColor`,
-`AmbientColor`, and `DetailTiling` properties with dirty tracking, pushes `cViewProjection` in
-`UpdateMatrixParameters`, and pushes the terrain uniforms/textures in `OnApply` when dirty.
+four material textures, exposes `SunDirection`, `SunColor`, `AmbientColor`, and `DetailTiling`
+properties with dirty tracking, pushes `cViewProjection` in `UpdateMatrixParameters`, and pushes
+the terrain uniforms/textures in `OnApply` when dirty. `SetSplat(texture, splatParams)` binds the
+per-patch splat texture and its world-to-local UV transform for the patch being drawn.
 
 `SkyEffect : BaseEffect` (`Rendering/Sky/SkyEffect.cs`) loads `Effects/MonoGameOGL/bin/Sky.efb`
 and renders a procedural sky and sun atmosphere: a zenith-to-horizon vertical gradient, ground

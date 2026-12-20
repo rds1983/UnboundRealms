@@ -70,7 +70,7 @@ public sealed class Scene : IDisposable
 		_terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
 
 		_skyEffect = new SkyEffect();
-		_effect = new TerrainEffect(terrain.Map)
+		_effect = new TerrainEffect
 		{
 			SunDirection = _skyEffect.SunDirection,
 			SunColor = _skyEffect.SunColor
@@ -94,6 +94,9 @@ public sealed class Scene : IDisposable
 			var patch = patches[i];
 			var level = patch.SelectLod(camera);
 			var part = patch.GetMeshPart(level);
+			var splatTexture = patch.SplatTexture;
+			if (splatTexture is not null)
+				_effect.SetSplat(splatTexture, patch.SplatParams);
 			_effect.Tint = showLods ? LodTints[level % LodTints.Length] : Vector4.Zero;
 			_renderer.DrawMeshPart(part, Matrix.Identity, _effect);
 		}
