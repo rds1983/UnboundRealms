@@ -25,12 +25,17 @@ Responsibilities:
   skips non-drawable parts, frustum-culls the part's `BoundingSphere` (transformed by
   `transform`, optionally overridden by `bounds`), sets the effect's `World`, `View`, and
   `Projection` matrices from the transform and frame camera, applies the effect's passes
-  (switching effects as needed), binds the vertex/index buffers, and calls
+  (switching effects as needed), applies an optional `effect.BlendState` for the draw (restoring
+  the previous blend state afterward), binds the vertex/index buffers, and calls
   `DrawIndexedPrimitives` with the part's `VertexOffset`, `StartIndex`, and `PrimitiveCount`.
 - **Full-screen passes** — `DrawFullScreen(effect)` draws a clip-space full-screen triangle
   (created lazily on the GPU) with depth testing and culling disabled, then restores the
   previous device states. Used by the sky; the effect receives the frame camera's
   view/projection and the identity world matrix, and counts as one draw call.
+- **Auxiliary render-target passes** — `BeginRenderTargetPass(target)` switches to a render
+  target and clears it; draws during the pass skip frame statistics and debug overlays.
+  `EndRenderTargetPass()` restores the saved viewport, scissor rectangle, and device defaults.
+  Used for the scene depth buffer, which other passes can sample later.
 - **Debug bounding spheres** — when `DebugSettings.DrawBoundingSphere` is true,
   `DrawMeshPart` draws the mesh's transformed bounding sphere right after the mesh using
   `DrawBoundingSphere`: an ordinary MonoGame `BasicEffect` plus a unit wireframe sphere
@@ -61,8 +66,8 @@ for allocation-free bounding-box projection.
 ## Effects
 
 `BaseEffect` (`Rendering/BaseEffect.cs`) is an abstract subclass of MonoGame's `Effect`. It
-holds the model transform (`World`) and a `Camera` reference; effects read camera matrices
-directly from `Camera` (`Camera.View`, `Camera.ViewProjection`,
+holds the model transform (`World`), an optional `BlendState`, and a `Camera` reference; effects
+read camera matrices directly from `Camera` (`Camera.View`, `Camera.ViewProjection`,
 `Camera.InverseViewProjection`, etc.). `Camera` caches its basis vectors, view/projection
 matrices, and inverse matrices in
 nullable fields that are cleared whenever any camera property changes and recomputed on demand;
@@ -92,10 +97,16 @@ and draws the sky first via `renderer.DrawFullScreen(_skyEffect)` before the ter
 Both effects resolve their `EffectParameter` references once in the constructor and store them in
 fields, so applying a pass never performs linear name lookups through `Effect.Parameters`.
 
+`DepthEffect : BaseEffect` (`Rendering/Depth/DepthEffect.cs`) loads `Depth.fx` and renders
+projected (clip-space) depth into the reusable `SceneDepthBuffer` render target.
+`DepthViewEffect : BaseEffect` (`Rendering/Depth/DepthViewEffect.cs`) loads `DepthView.fx` and
+displays that depth buffer full-screen as a grayscale debug view, linearizing the stored
+projected depth with the camera near/far planes (pushed in `UpdateMatrixParameters`).
+
 `WaterEffect : BaseEffect` (`Rendering/Water/WaterEffect.cs`) loads
 `Effects/MonoGameOGL/bin/Water.efb` and shades the water surface with animated analytic ripple
-normals, Schlick Fresnel, sky reflection, and sun specular highlights. See
-[water.md](water.md).
+normals, Schlick Fresnel, sky reflection, sun specular highlights, and Nursia-style depth-based
+shoreline alpha blending (`EdgeFactor`). See [water.md](water.md).
 
 `CompiledEffectLoader.LoadBytes(name)` reads `Effects/MonoGameOGL/bin/<name>.efb` and gives a
 clear error when the effect has not been compiled.
@@ -108,8 +119,9 @@ and effects, while all device state and draw calls go through `Renderer`.
 `Scene` (`Rendering/Scene.cs`) is the high-level scene renderer; it currently draws the sky,
 terrain, and water, and additional visual objects will be rendered from it as the scene grows:
 
-- Owns the `SkyEffect`, `TerrainEffect`, `WaterEffect`, `Terrain` patch model, and
-  `WaterSurface`. Each frame it draws the full-screen sky, then the terrain, then the water
+- Owns the `SkyEffect`, `TerrainEffect`, `WaterEffect`, `DepthEffect`/`SceneDepthBuffer`,
+  `Terrain` patch model, and `WaterSurface`. Each frame it renders the terrain into the scene
+  depth buffer, then draws the full-screen sky, the terrain, and finally the water
   (`Scene.Draw(camera, elapsedSeconds)` passes elapsed time for water animation). On construction it calls
   `Terrain.GenerateLods`, so every `TerrainPatch` builds its own array of LOD levels, each
   holding a GPU `DrModelMeshPart` (vertex/index buffers and a bounding sphere from the patch's
@@ -152,6 +164,9 @@ after `Renderer.EndFrame()` so the frame's counters are final. It displays:
 - A "Draw Bounding Spheres" checkbox that toggles `DebugSettings.DrawBoundingSphere` (via the
   checkbox's `IsCheckedChanged` event); when enabled, `Renderer` draws a wireframe bounding
   sphere after each mesh it renders. Enabled at startup with `--draw-bounding-spheres`.
+- A "Render Type" combo (`Normal` / `Depth Buffer`) that sets `DebugSettings.RenderType`. In
+  `DepthBuffer` mode `Scene` still captures the depth buffer but then draws only the full-screen
+  depth visualisation. Enabled at startup with `--depth-buffer`.
 
 The layout is authored in `UnboundRealmsSharp/Ui/DebugOverlay.xmmp` and exported with
 `myra-export DebugOverlay.xmmp` (run from `UnboundRealmsSharp/Ui`). The exporter writes

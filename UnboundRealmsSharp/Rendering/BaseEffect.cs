@@ -29,6 +29,9 @@ public abstract class BaseEffect : Effect
 		set => _world = value;
 	}
 
+	// Optional blend state applied while the effect's mesh is drawn (null keeps the frame default).
+	public BlendState? BlendState { get; set; }
+
 	protected BaseEffect(byte[] effectCode)
 		: base(UR.GraphicsDevice, effectCode)
 	{

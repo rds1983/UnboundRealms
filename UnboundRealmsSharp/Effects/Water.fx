@@ -18,6 +18,20 @@ float3 cSkyZenithColor;
 float cTime;
 float cWaveStrength;
 float cSpecularPower;
+float cNearPlane;
+float cFarPlane;
+float cEdgeFactor;
+
+texture2D SceneDepthMap;
+sampler2D SceneDepthSampler = sampler_state
+{
+	Texture = <SceneDepthMap>;
+	MinFilter = Point;
+	MagFilter = Point;
+	MipFilter = None;
+	AddressU = Clamp;
+	AddressV = Clamp;
+};
 
 struct VSInput
 {
@@ -31,15 +45,27 @@ struct VSOutput
 	float4 Position : OUT_POSITION;
 	float3 WorldPosition : TEXCOORD0;
 	float3 Normal : TEXCOORD1;
+	// Screen-space UV multiplied by clip w; the pixel shader divides by the interpolated w so the
+	// depth lookup stays exact across the whole water plane.
+	float4 ScreenPos : TEXCOORD2;
+	// Clip-space position; z / w is the water surface's projected depth.
+	float4 PosCopy : TEXCOORD3;
 };
 
 VSOutput VS(VSInput input)
 {
 	VSOutput output;
 	float4 worldPosition = mul(float4(input.Position.xyz, 1.0), cWorld);
-	output.Position = mul(worldPosition, cViewProjection);
+	float4 clip = mul(worldPosition, cViewProjection);
+	output.Position = clip;
+	output.PosCopy = clip;
 	output.WorldPosition = worldPosition.xyz;
 	output.Normal = input.Normal;
+	output.ScreenPos = float4(
+		clip.x * 0.5 + clip.w * 0.5,
+		-clip.y * 0.5 + clip.w * 0.5,
+		0.0,
+		clip.w);
 	return output;
 }
 
@@ -66,6 +92,12 @@ float3 ComputeWaterNormal(float2 p, float t)
 	return normalize(float3(-gradient.x, 1.0, -gradient.y));
 }
 
+float Edge(float depth)
+{
+	// Projected depth (z / w, 0..1) to distance along the camera's forward axis (from Nursia's Water.fx).
+	return 2.0 * cNearPlane * cFarPlane / (cFarPlane + cNearPlane - (2.0 * depth - 1.0) * (cFarPlane - cNearPlane));
+}
+
 float4 PS(VSOutput input) : OUT_COLOR
 {
 	float3 normal = ComputeWaterNormal(input.WorldPosition.xz, cTime);
@@ -88,7 +120,18 @@ float4 PS(VSOutput input) : OUT_COLOR
 	float3 waterBody = cWaterColor * (cAmbientColor + cSunColor * diffuse);
 	float3 color = lerp(waterBody, reflected, fresnel);
 
-	return float4(saturate(color), 1.0);
+	// Shoreline transition (Nursia Water.fx): the scene depth buffer stores the projected depth of
+	// the terrain behind this water pixel; comparing the linearized terrain and water distances
+	// gives the view-space water depth, and alpha grows with it over cEdgeFactor metres so shallow
+	// water fades smoothly into the terrain underneath.
+	float2 screenUV = input.ScreenPos.xy / input.ScreenPos.w;
+	float sceneDepth = tex2D(SceneDepthSampler, screenUV).r;
+	float floorDistance = Edge(sceneDepth);
+	float waterDistance = Edge(input.PosCopy.z / input.PosCopy.w);
+	float waterDepth = floorDistance - waterDistance;
+	float alpha = clamp(waterDepth / cEdgeFactor, 0.0, 1.0);
+
+	return float4(saturate(color), alpha);
 }
 
 technique Water

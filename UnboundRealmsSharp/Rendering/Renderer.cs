@@ -19,6 +19,8 @@ public sealed class Renderer : IDisposable
 	private VertexBuffer? _fullScreenVertexBuffer;
 
 	private bool _frameBegin;
+	private bool _auxiliaryPass;
+	private Viewport _savedViewport;
 	private Camera? _camera;
 	private BlendState _savedBlendState = null!;
 	private DepthStencilState _savedDepthStencilState = null!;
@@ -83,6 +85,46 @@ public sealed class Renderer : IDisposable
 		UR.GraphicsDevice.Clear(color);
 	}
 
+	/// <summary>
+	/// Starts an auxiliary render-target pass (for example a scene depth capture) inside the open
+	/// frame. Draws during the pass do not count toward frame statistics or debug overlays, and
+	/// device defaults are restored when <see cref="EndRenderTargetPass"/> is called.
+	/// </summary>
+	public void BeginRenderTargetPass(RenderTarget2D target)
+	{
+		EnsureFrameOpen(nameof(BeginRenderTargetPass));
+		if (target is null)
+			throw new ArgumentNullException(nameof(target));
+
+		var device = UR.GraphicsDevice;
+		_savedViewport = device.Viewport;
+		_auxiliaryPass = true;
+
+		device.SetRenderTarget(target);
+		device.Viewport = new Viewport(0, 0, target.Width, target.Height);
+		device.ScissorRectangle = new Rectangle(0, 0, target.Width, target.Height);
+		device.BlendState = BlendState.Opaque;
+		device.DepthStencilState = DepthStencilState.Default;
+		device.RasterizerState = RasterizerState.CullCounterClockwise;
+		device.Clear(ClearOptions.Target | ClearOptions.DepthBuffer, Color.Transparent, 1f, 0);
+	}
+
+	public void EndRenderTargetPass()
+	{
+		EnsureFrameOpen(nameof(EndRenderTargetPass));
+
+		var device = UR.GraphicsDevice;
+		device.SetRenderTarget(null);
+		device.Viewport = _savedViewport;
+		device.ScissorRectangle = _savedViewport.Bounds;
+		device.BlendState = BlendState.Opaque;
+		device.DepthStencilState = DepthStencilState.Default;
+		device.RasterizerState = DebugSettings.Wireframe
+			? WireframeRasterizerState
+			: RasterizerState.CullCounterClockwise;
+		_auxiliaryPass = false;
+	}
+
 	public void DrawMeshPart(
 		DrModelMeshPart part,
 		Matrix transform,
@@ -111,6 +153,9 @@ public sealed class Renderer : IDisposable
 			passes[i].Apply();
 
 		var device = UR.GraphicsDevice;
+		var previousBlendState = device.BlendState;
+		if (effect.BlendState is not null)
+			device.BlendState = effect.BlendState;
 		device.SetVertexBuffer(part.VertexBuffer);
 		device.Indices = part.IndexBuffer;
 		device.DrawIndexedPrimitives(
@@ -118,12 +163,16 @@ public sealed class Renderer : IDisposable
 			part.VertexOffset,
 			part.StartIndex,
 			part.PrimitiveCount);
+		device.BlendState = previousBlendState;
 
-		DrawCalls++;
-		Triangles += PrimitiveCountToTriangles(part.PrimitiveType, part.PrimitiveCount);
+		if (!_auxiliaryPass)
+		{
+			DrawCalls++;
+			Triangles += PrimitiveCountToTriangles(part.PrimitiveType, part.PrimitiveCount);
 
-		if (DebugSettings.DrawBoundingSphere)
-			DrawBoundingSphere(sphere, Color.Yellow);
+			if (DebugSettings.DrawBoundingSphere)
+				DrawBoundingSphere(sphere, Color.Yellow);
+		}
 	}
 
 	/// <summary>

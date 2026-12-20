@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using UnboundRealmsSharp.Rendering.Depth;
 using UnboundRealmsSharp.Rendering.Landscape;
 using UnboundRealmsSharp.Rendering.Sky;
 using UnboundRealmsSharp.Rendering.Water;
@@ -32,10 +33,13 @@ public sealed class Scene : IDisposable
 	private readonly SkyEffect _skyEffect;
 	private readonly WaterSurface _water;
 	private readonly WaterEffect _waterEffect;
+	private readonly SceneDepthBuffer _sceneDepth;
+	private readonly DepthViewEffect _depthViewEffect;
 
 	public Terrain Terrain => _terrain;
 	public SkyEffect Sky => _skyEffect;
 	public WaterSurface Water => _water;
+	public SceneDepthBuffer SceneDepth => _sceneDepth;
 
 	// Shared sun properties: setting them keeps sky, terrain, and water lighting in sync.
 	public Vector3 SunDirection
@@ -94,6 +98,8 @@ public sealed class Scene : IDisposable
 			SkyZenithColor = _skyEffect.ZenithColor
 		};
 		_water = new WaterSurface(terrain.Map);
+		_sceneDepth = new SceneDepthBuffer();
+		_depthViewEffect = new DepthViewEffect();
 		_terrain.GenerateLods();
 		_water.GenerateMesh();
 	}
@@ -103,12 +109,34 @@ public sealed class Scene : IDisposable
 		if (camera is null)
 			throw new ArgumentNullException(nameof(camera));
 
+		// Capturing the terrain depth into a screen-sized buffer lets the water shader compute
+		// along-view water depth for smooth shoreline transitions (and can serve other passes later).
+		var device = UR.GraphicsDevice;
+		_sceneDepth.EnsureSize(device.Viewport.Width, device.Viewport.Height);
+		_renderer.BeginRenderTargetPass(_sceneDepth.Target);
+		var patches = _terrain.Patches;
+		for (var i = 0; i < patches.Count; i++)
+		{
+			var patch = patches[i];
+			var part = patch.GetMeshPart(patch.SelectLod(camera));
+			_renderer.DrawMeshPart(part, Matrix.Identity, _sceneDepth.Effect);
+		}
+		_renderer.EndRenderTargetPass();
+
+		if (DebugSettings.RenderType == DebugRenderType.DepthBuffer)
+		{
+			_depthViewEffect.SetDepth(_sceneDepth.Target);
+			_renderer.DrawFullScreen(_depthViewEffect);
+			return;
+		}
+
+		_waterEffect.SetSceneDepth(_sceneDepth.Target);
+
 		// Sky fills the whole viewport behind everything else.
 		_renderer.DrawFullScreen(_skyEffect);
 
 		// Indexed loop over the list-backed patches avoids enumerator allocation each frame.
 		var showLods = DebugSettings.ShowTerrainLods;
-		var patches = _terrain.Patches;
 		for (var i = 0; i < patches.Count; i++)
 		{
 			var patch = patches[i];
@@ -132,5 +160,7 @@ public sealed class Scene : IDisposable
 		_skyEffect.Dispose();
 		_water.Dispose();
 		_waterEffect.Dispose();
+		_sceneDepth.Dispose();
+		_depthViewEffect.Dispose();
 	}
 }
