@@ -53,8 +53,12 @@ this off-screen opaque scene buffer (sky + terrain before the water pass) full-s
 - **World transform**: the vertex shader transforms the DigitalRiseModel plane by `cWorld`
   (passed from `WaterEffect.World`) before `cViewProjection`, and passes the world position to
   the pixel shader.
-- **Animated normals**: the pixel shader computes the analytic gradient of four scrolling
-  directional sine waves in world XZ (`cTime`, `cWaveStrength`) and perturbs the surface normal.
+- **Animated normals**: the pixel shader samples the tileable normal map `Assets/Textures/water_normal.png`
+  (512×512, R = world X, G = world Z, B = up) at the world XZ position scaled by `cNormalTiling`
+  (0.125 tiles per metre, i.e. one tile every 8 m). Two scrolling layers — the second rotated 90°
+  and scaled 1.37× — are summed to hide texture repetition and form crossing ripples; `cTime`
+  moves the layers and `cWaveStrength` scales their tilt before the normal is remapped onto the
+  XZ plane for Fresnel and reflection.
 - **Refraction/transparency** (adapted from Nursia's `Water.fx`): the pixel shader samples
   `ScreenMap` (the opaque scene copied before the water pass) at the water pixel's screen UV and
   multiplies it by `cWaterTint`.
@@ -82,9 +86,11 @@ this off-screen opaque scene buffer (sky + terrain before the water pass) full-s
 
 `WaterEffect` inherits `BaseEffect`, caches its `EffectParameter` references, exposes
 `SunDirection`, `SunColor`, `WaterTint`, `WaterColor`, `MurkinessStart`, `MurkinessFactor`,
-`SkyHorizonColor`, `SkyZenithColor`, `EdgeFactor`, `Time`, `WaveStrength`, `SpecularPower`,
-`SetSceneDepth(texture)`, and `SetScreenMap(texture)`. It updates `cWorld`, `cViewProjection`,
-`cCameraPosition`, `cNearPlane`, and `cFarPlane` when the camera or world transform changes.
+`SkyHorizonColor`, `SkyZenithColor`, `EdgeFactor`, `Time`, `WaveStrength`, `NormalTiling`,
+`SpecularPower`, `SetSceneDepth(texture)`, and `SetScreenMap(texture)`. It loads and binds the
+normal-map texture (`NormalMap` / `Assets/Textures/water_normal.png`) and updates `cWorld`,
+`cViewProjection`, `cCameraPosition`, `cNearPlane`, and `cFarPlane` when the camera or world
+transform changes.
 
 ## Timing
 

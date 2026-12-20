@@ -23,6 +23,7 @@ float cFarPlane;
 float cEdgeFactor;
 float cMurkinessStart;
 float cMurkinessFactor;
+float cNormalTiling;
 
 texture2D SceneDepthMap;
 sampler2D SceneDepthSampler = sampler_state
@@ -44,6 +45,17 @@ sampler2D ScreenSampler = sampler_state
 	MipFilter = None;
 	AddressU = Clamp;
 	AddressV = Clamp;
+};
+
+texture2D NormalMap;
+sampler2D NormalSampler = sampler_state
+{
+	Texture = <NormalMap>;
+	MinFilter = Linear;
+	MagFilter = Linear;
+	MipFilter = None;
+	AddressU = Wrap;
+	AddressV = Wrap;
 };
 
 struct VSInput
@@ -84,25 +96,17 @@ VSOutput VS(VSInput input)
 
 float3 ComputeWaterNormal(float2 p, float t)
 {
-	// Sum of scrolling directional sine waves; the analytic gradient gives a smooth
-	// animated ripple normal without sampling a normal map.
-	float2 gradient = float2(0.0, 0.0);
-	float phase;
+	// Two scrolling layers of the tileable water normal map (R = world X, G = world Z,
+	// B = up). The second layer is rotated 90 degrees and scaled differently to hide
+	// repetition and produce crossing ripples.
+	float2 uv1 = p * cNormalTiling + float2(t * 0.055, t * 0.035);
+	float2 uv2 = float2(p.y, -p.x) * (cNormalTiling * 1.37) + float2(-t * 0.041, t * 0.061);
+	float3 n1 = tex2D(NormalSampler, uv1).xyz * 2.0 - 1.0;
+	float3 n2 = tex2D(NormalSampler, uv2).xyz * 2.0 - 1.0;
+	float3 n = n1 + n2;
 
-	phase = dot(p, float2(0.82, 0.57)) * 0.35 + t * 1.15;
-	gradient += float2(0.82, 0.57) * (0.20 * 0.35) * cos(phase);
-
-	phase = dot(p, float2(-0.45, 0.89)) * 0.55 + t * 1.55;
-	gradient += float2(-0.45, 0.89) * (0.12 * 0.55) * cos(phase);
-
-	phase = dot(p, float2(0.97, -0.24)) * 0.82 + t * 1.95;
-	gradient += float2(0.97, -0.24) * (0.08 * 0.82) * cos(phase);
-
-	phase = dot(p, float2(-0.62, -0.78)) * 1.35 + t * 2.55;
-	gradient += float2(-0.62, -0.78) * (0.05 * 1.35) * cos(phase);
-
-	gradient *= cWaveStrength;
-	return normalize(float3(-gradient.x, 1.0, -gradient.y));
+	// Remap the tangent-space normal onto the XZ plane and scale the tilt by cWaveStrength.
+	return normalize(float3(n.x * cWaveStrength, n.z, n.y * cWaveStrength));
 }
 
 float Edge(float depth)
@@ -118,7 +122,7 @@ float4 PS(VSOutput input) : OUT_COLOR
 	float ndotv = saturate(dot(normal, viewDir));
 
 	// Schlick Fresnel: reflective at grazing angles, transparent-looking water when looking down.
-	float freööösnel = 0.02 + 0.98 * pow(1.0 - ndotv, 5.0);
+	float fresnel = 0.02 + 0.98 * pow(1.0 - ndotv, 5.0);
 	float3 sunDir = normalize(cSunDirection);
 	float3 reflectedDir = reflect(-viewDir, normal);
 

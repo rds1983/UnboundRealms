@@ -45,6 +45,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Water shoreline transition: depth-based alpha fade from the scene depth buffer (projected depth + Edge linearization, Nursia-style)
 - [x] Water transparency and murkiness: ScreenMap refraction pass with depth-based absorption into deep water color (Skyrim-style opaque deep water)
 - [x] Debug render types: Depth Buffer and off-screen Screen Buffer visualisation (`--depth-buffer`, `--screen-buffer`)
+- [x] Water normal map: tileable generated normal texture sampled in `Water.fx` (two scrolling layers, Fresnel/reflection input)
 - [ ] Waterfall rendering (flowing UVs, foam)
 - [ ] Foliage/vegetation: procedural trees, grass, snow cover
 - [ ] Ice rendering

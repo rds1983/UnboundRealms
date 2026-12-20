@@ -5,12 +5,15 @@ using UnboundRealmsSharp.Utility;
 namespace UnboundRealmsSharp.Rendering.Water;
 
 /// <summary>
-/// Water surface effect: animated analytic ripple normals, Schlick Fresnel, sky reflection, sun
+/// Water surface effect: animated normal-map ripple normals, Schlick Fresnel, sky reflection, sun
 /// specular highlight, Nursia-style depth-based shoreline alpha blending, and screen-map
 /// refraction for transparency.
 /// </summary>
 public sealed class WaterEffect : BaseEffect
 {
+	private const float DefaultNormalTiling = 0.125f;
+
+	private readonly Texture2D _normalTexture;
 	private readonly EffectParameter _worldParameter;
 	private readonly EffectParameter _viewProjectionParameter;
 	private readonly EffectParameter _cameraPositionParameter;
@@ -28,8 +31,10 @@ public sealed class WaterEffect : BaseEffect
 	private readonly EffectParameter _edgeFactorParameter;
 	private readonly EffectParameter _murkinessStartParameter;
 	private readonly EffectParameter _murkinessFactorParameter;
+	private readonly EffectParameter _normalTilingParameter;
 	private readonly EffectParameter _sceneDepthParameter;
 	private readonly EffectParameter _screenMapParameter;
+	private readonly EffectParameter _normalMapParameter;
 
 	private Vector3 _sunDirection = Vector3.Normalize(new Vector3(-0.35f, 0.85f, -0.4f));
 	private Vector3 _sunColor = new(0.95f, 0.9f, 0.8f);
@@ -45,7 +50,9 @@ public sealed class WaterEffect : BaseEffect
 	private float _edgeFactor = 1f;
 	private float _murkinessStart = 1f;
 	private float _murkinessFactor = 8f;
+	private float _normalTiling = DefaultNormalTiling;
 	private bool _parametersDirty = true;
+	private bool _texturesDisposed;
 
 	public Vector3 SunDirection
 	{
@@ -161,6 +168,17 @@ public sealed class WaterEffect : BaseEffect
 		}
 	}
 
+	// Normal-map repeats per world metre (0.125 = one tile every 8 metres).
+	public float NormalTiling
+	{
+		get => _normalTiling;
+		set
+		{
+			_normalTiling = value;
+			_parametersDirty = true;
+		}
+	}
+
 	// Water depth (in view-space metres) over which the shoreline fades from transparent to opaque.
 	public float EdgeFactor
 	{
@@ -198,6 +216,8 @@ public sealed class WaterEffect : BaseEffect
 	public WaterEffect()
 		: base(CompiledEffectLoader.LoadBytes("Water"))
 	{
+		_normalTexture = TextureAssetLoader.LoadFromFile("Assets/Textures/water_normal.png");
+
 		// The shader outputs straight (non-premultiplied) alpha; NonPremultiplied blends it as
 		// src * alpha + dst * (1 - alpha), which makes the shoreline fade reveal the terrain beneath.
 		BlendState = BlendState.NonPremultiplied;
@@ -218,8 +238,10 @@ public sealed class WaterEffect : BaseEffect
 		_edgeFactorParameter = GetParameter("cEdgeFactor");
 		_murkinessStartParameter = GetParameter("cMurkinessStart");
 		_murkinessFactorParameter = GetParameter("cMurkinessFactor");
+		_normalTilingParameter = GetParameter("cNormalTiling");
 		_sceneDepthParameter = GetParameter("SceneDepthMap");
 		_screenMapParameter = GetParameter("ScreenMap");
+		_normalMapParameter = GetParameter("NormalMap");
 	}
 
 	protected override void UpdateMatrixParameters()
@@ -257,9 +279,22 @@ public sealed class WaterEffect : BaseEffect
 		_edgeFactorParameter.SetValue(_edgeFactor);
 		_murkinessStartParameter.SetValue(_murkinessStart);
 		_murkinessFactorParameter.SetValue(_murkinessFactor);
+		_normalTilingParameter.SetValue(_normalTiling);
+		_normalMapParameter.SetValue(_normalTexture);
 		if (_sceneDepth is not null)
 			_sceneDepthParameter.SetValue(_sceneDepth);
 		if (_screenMap is not null)
 			_screenMapParameter.SetValue(_screenMap);
+	}
+
+	protected override void Dispose(bool disposing)
+	{
+		if (disposing && !_texturesDisposed)
+		{
+			_texturesDisposed = true;
+			_normalTexture.Dispose();
+		}
+
+		base.Dispose(disposing);
 	}
 }
