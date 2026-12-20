@@ -35,8 +35,5 @@ public sealed class Tile
 	/// <summary>Scratch data stored by the world generator and cleared after generation.</summary>
 	public object? Tag { get; set; }
 
-	public bool IsLake => WaterBody is { Kind: WaterBodyKind.Lake };
-	public bool IsPond => WaterBody is { Kind: WaterBodyKind.Pond };
-	public bool IsRiver => WaterBody is { Kind: WaterBodyKind.River };
-	public bool IsInlandWater => WaterBody is { Kind: WaterBodyKind.Lake or WaterBodyKind.Pond };
+	public WaterBodyKind? WaterBodyKind => WaterBody?.Kind;
 }

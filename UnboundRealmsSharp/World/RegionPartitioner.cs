@@ -137,7 +137,8 @@ public sealed class RegionPartitioner
 		return Math.Clamp(count, 1, MaxAutoRegions);
 	}
 
-	private static bool IsLand(Tile tile, float waterLevel) => tile.IsInlandWater || tile.Height > waterLevel;
+	private static bool IsLand(Tile tile, float waterLevel) =>
+		(tile.WaterBodyKind is WaterBodyKind.Lake or WaterBodyKind.Pond) || tile.Height > waterLevel;
 
 	/// <summary>Finds 8-connected land components and returns their row-major tile index lists.</summary>
 	private static List<List<int>> FindLandComponents(WorldMap map, bool[] isLand)

@@ -22,13 +22,14 @@ public sealed class MapTileClassifier
 			for (var x = 0; x < map.Width; x++)
 			{
 				var tile = map[x, y];
+				var waterBodyKind = tile.WaterBodyKind;
 				MapTileType mapTile;
 
-				if (tile.IsInlandWater)
+				if (waterBodyKind is WaterBodyKind.Lake or WaterBodyKind.Pond)
 				{
 					mapTile = tile.IsIce ? MapTileType.Ice : MapTileType.Lake;
 				}
-				else if (tile.IsRiver)
+				else if (waterBodyKind == WaterBodyKind.River)
 				{
 					mapTile = tile.IsWaterfall ? MapTileType.Waterfall : MapTileType.River;
 				}

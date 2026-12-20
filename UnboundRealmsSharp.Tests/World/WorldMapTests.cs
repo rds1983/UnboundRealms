@@ -41,11 +41,8 @@ public class WorldMapTests
 		Assert.Equal(0f, tile.Height);
 		Assert.Equal(0f, tile.Slope);
 		Assert.Null(tile.WaterBody);
+		Assert.Null(tile.WaterBodyKind);
 		Assert.Null(tile.Region);
-		Assert.False(tile.IsLake);
-		Assert.False(tile.IsPond);
-		Assert.False(tile.IsInlandWater);
-		Assert.False(tile.IsRiver);
 		Assert.False(tile.IsWaterfall);
 		Assert.False(tile.IsIce);
 	}
@@ -179,12 +176,12 @@ public class WorldMapTests
 		Assert.Equal("Test River", river.Name);
 		Assert.Equal("Test River", map.GetRiverNameAt(0, 0));
 		Assert.Null(map.GetRiverNameAt(1, 0));
-		Assert.True(map[0, 0].IsRiver);
-		Assert.False(map[1, 0].IsRiver);
+		Assert.Equal(WaterBodyKind.River, map[0, 0].WaterBodyKind);
+		Assert.Null(map[1, 0].WaterBodyKind);
 		Assert.Equal(1, map.RiverCount);
 
-		Assert.True(map[1, 1].IsLake);
-		Assert.False(map[0, 0].IsLake);
+		Assert.Equal(WaterBodyKind.Lake, map[1, 1].WaterBodyKind);
+		Assert.NotEqual(WaterBodyKind.Lake, map[0, 0].WaterBodyKind);
 
 		map.ResetNames();
 		Assert.False(lake.HasName);

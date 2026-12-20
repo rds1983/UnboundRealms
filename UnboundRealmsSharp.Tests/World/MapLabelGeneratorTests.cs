@@ -153,7 +153,7 @@ public class MapLabelGeneratorTests
 					Assert.True(tile.Region.HasName);
 					break;
 				case WorldMapLabelKind.Lake:
-					Assert.True(tile.IsLake);
+					Assert.Equal(WaterBodyKind.Lake, tile.WaterBodyKind);
 					Assert.NotNull(tile.WaterBody);
 					Assert.True(tile.WaterBody!.HasName);
 					Assert.Equal(label.Text, tile.WaterBody!.Name);

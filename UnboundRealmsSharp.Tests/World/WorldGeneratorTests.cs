@@ -28,7 +28,7 @@ public class WorldGeneratorTests
 			Assert.Equal(ta.Slope, tb.Slope);
 			Assert.Equal(ta.Biome, tb.Biome);
 			Assert.Equal(ta.RiverFlow, tb.RiverFlow);
-			Assert.Equal(ta.IsRiver, tb.IsRiver);
+			Assert.Equal(ta.WaterBodyKind, tb.WaterBodyKind);
 			Assert.Equal(ta.WaterBody?.Id, tb.WaterBody?.Id);
 			Assert.Equal(ta.WaterBody?.Kind, tb.WaterBody?.Kind);
 			Assert.Equal(ta.IsWaterfall, tb.IsWaterfall);

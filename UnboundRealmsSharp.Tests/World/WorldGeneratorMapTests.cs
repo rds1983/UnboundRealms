@@ -35,7 +35,7 @@ public class WorldGeneratorMapTests
 				waterTiles++;
 				Assert.Equal(BiomeType.Ocean, tile.Biome);
 			}
-			else if (tile.IsRiver)
+			else if (tile.WaterBodyKind == WaterBodyKind.River)
 			{
 				Assert.Equal(WaterBodyKind.River, tile.WaterBody!.Kind);
 			}
@@ -54,10 +54,10 @@ public class WorldGeneratorMapTests
 	{
 		var map = Generate(size: 16);
 
-		Assert.Contains(map.Tiles, tile => tile.IsRiver);
+		Assert.Contains(map.Tiles, tile => tile.WaterBodyKind == WaterBodyKind.River);
 		Assert.All(map.Tiles, tile =>
 		{
-			if (tile.IsRiver)
+			if (tile.WaterBodyKind == WaterBodyKind.River)
 			{
 				Assert.NotNull(tile.WaterBody);
 				Assert.Equal(WaterBodyKind.River, tile.WaterBody!.Kind);
@@ -80,7 +80,7 @@ public class WorldGeneratorMapTests
 		}
 
 		Assert.True(
-			map.Tiles.Where(tile => tile.IsRiver).Select(tile => tile.RiverFlow).Distinct().Count() > 1,
+			map.Tiles.Where(tile => tile.WaterBodyKind == WaterBodyKind.River).Select(tile => tile.RiverFlow).Distinct().Count() > 1,
 			"River flow should vary from tile to tile.");
 	}
 
@@ -108,7 +108,7 @@ public class WorldGeneratorMapTests
 			Assert.Equal(a.Tiles[i].Height, b.Tiles[i].Height);
 			Assert.Equal(a.Tiles[i].Biome, b.Tiles[i].Biome);
 			Assert.Equal(a.Tiles[i].MapTile, b.Tiles[i].MapTile);
-			Assert.Equal(a.Tiles[i].IsRiver, b.Tiles[i].IsRiver);
+			Assert.Equal(a.Tiles[i].WaterBodyKind, b.Tiles[i].WaterBodyKind);
 			Assert.Equal(a.Tiles[i].RiverFlow, b.Tiles[i].RiverFlow);
 			Assert.Equal(a.Tiles[i].WaterBody?.Id, b.Tiles[i].WaterBody?.Id);
 			Assert.Equal(a.Tiles[i].WaterBody?.Kind, b.Tiles[i].WaterBody?.Kind);

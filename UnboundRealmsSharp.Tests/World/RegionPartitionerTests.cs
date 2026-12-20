@@ -9,7 +9,8 @@ public class RegionPartitionerTests
 		return new WorldGenerator().Generate(parameters);
 	}
 
-	private static bool IsLand(Tile tile, float waterLevel) => tile.IsInlandWater || tile.Height > waterLevel;
+	private static bool IsLand(Tile tile, float waterLevel) =>
+		(tile.WaterBodyKind is WaterBodyKind.Lake or WaterBodyKind.Pond) || tile.Height > waterLevel;
 
 	private static int CountRegionCells(WorldMap map, int regionId) => map.Tiles.Count(t => t.Region?.Id == regionId);
 

@@ -164,7 +164,7 @@ public class WorldNamingTests
 		Assert.NotEqual(map.GetRiverNameAt(0, 0), map.GetRiverNameAt(4, 4));
 		Assert.NotEqual(map.GetRiverNameAt(0, 0), map.GetRiverNameAt(10, 10));
 		Assert.Null(map.GetRiverNameAt(2, 2));
-		Assert.False(map[2, 2].IsRiver);
+		Assert.Null(map[2, 2].WaterBodyKind);
 
 		var unique = new HashSet<string>();
 		foreach (var river in map.WaterBodies)
@@ -327,7 +327,7 @@ public class WorldNamingTests
 				Assert.Equal(tile.Region, map.GetRegion(tile.Region.Id));
 			}
 
-			if (tile.IsRiver)
+			if (tile.WaterBodyKind == WaterBodyKind.River)
 			{
 				Assert.NotNull(tile.WaterBody);
 				Assert.Equal(WaterBodyKind.River, tile.WaterBody!.Kind);
@@ -335,7 +335,7 @@ public class WorldNamingTests
 			}
 			else
 			{
-				Assert.True(tile.WaterBody is not { Kind: WaterBodyKind.River });
+				Assert.True(tile.WaterBodyKind != WaterBodyKind.River);
 			}
 		}
 	}

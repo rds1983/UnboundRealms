@@ -160,7 +160,7 @@ public class WorldStorageTests : IDisposable
 			Assert.Equal(a.Slope, b.Slope);
 			Assert.Equal(a.Biome, b.Biome);
 			Assert.Equal(a.RiverFlow, b.RiverFlow);
-			Assert.Equal(a.IsRiver, b.IsRiver);
+			Assert.Equal(a.WaterBodyKind, b.WaterBodyKind);
 			Assert.Equal(a.IsWaterfall, b.IsWaterfall);
 			Assert.Equal(a.WaterfallDropMeters, b.WaterfallDropMeters);
 			Assert.Equal(a.IsIce, b.IsIce);
