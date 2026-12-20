@@ -434,61 +434,22 @@ public sealed class WorldStorage
 		public int Size { get; set; }
 		public float Elevation { get; set; }
 		public float WaterLevel { get; set; }
-		public SavedBiomeWeights BiomeWeights { get; set; } = new();
 
-		public static SavedParameters From(WorldParameters parameters)
+		public static SavedParameters From(WorldParameters parameters) => new()
 		{
-			var weights = parameters.BiomeWeights;
-			return new SavedParameters
-			{
-				Seed = parameters.Seed,
-				Size = parameters.Size,
-				Elevation = parameters.Elevation,
-				WaterLevel = parameters.WaterLevel,
-				BiomeWeights = new SavedBiomeWeights
-				{
-					Forest = weights.Forest,
-					Snow = weights.Snow,
-					Tundra = weights.Tundra,
-					Desert = weights.Desert,
-					Ocean = weights.Ocean,
-					Ice = weights.Ice
-				}
-			};
-		}
+			Seed = parameters.Seed,
+			Size = parameters.Size,
+			Elevation = parameters.Elevation,
+			WaterLevel = parameters.WaterLevel
+		};
 
-		public WorldParameters ToParameters()
+		public WorldParameters ToParameters() => new()
 		{
-			if (BiomeWeights is null)
-				throw new ArgumentException("Biome weights are missing.");
-
-			return new WorldParameters
-			{
-				Seed = Seed,
-				Size = Size,
-				Elevation = Elevation,
-				WaterLevel = WaterLevel,
-				BiomeWeights = new BiomeWeights
-				{
-					Forest = BiomeWeights.Forest,
-					Snow = BiomeWeights.Snow,
-					Tundra = BiomeWeights.Tundra,
-					Desert = BiomeWeights.Desert,
-					Ocean = BiomeWeights.Ocean,
-					Ice = BiomeWeights.Ice
-				}
-			};
-		}
-	}
-
-	private sealed class SavedBiomeWeights
-	{
-		public float Forest { get; set; }
-		public float Snow { get; set; }
-		public float Tundra { get; set; }
-		public float Desert { get; set; }
-		public float Ocean { get; set; }
-		public float Ice { get; set; }
+			Seed = Seed,
+			Size = Size,
+			Elevation = Elevation,
+			WaterLevel = WaterLevel
+		};
 	}
 
 	private sealed class SavedWaterBody

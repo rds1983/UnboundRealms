@@ -16,7 +16,6 @@ public class WorldParametersTests
 		Assert.Equal(120f, parameters.Elevation);
 		Assert.Equal(0.35f, parameters.WaterLevel);
 		Assert.Equal(64 * WorldParameters.ChunkSizeMeters, parameters.WorldSizeMeters);
-		Assert.Equal(6f, parameters.BiomeWeights.Total);
 	}
 
 	[Theory]
@@ -72,50 +71,5 @@ public class WorldParametersTests
 		var parameters = new WorldParameters { WaterLevel = waterLevel };
 
 		Assert.Throws<ArgumentOutOfRangeException>(() => parameters.Validate());
-	}
-
-	[Fact]
-	public void NegativeBiomeWeight_Throws()
-	{
-		var parameters = new WorldParameters();
-		parameters.BiomeWeights.Forest = -1f;
-
-		Assert.Throws<ArgumentOutOfRangeException>(() => parameters.Validate());
-	}
-
-	[Fact]
-	public void NonFiniteBiomeWeight_Throws()
-	{
-		var parameters = new WorldParameters();
-		parameters.BiomeWeights.Snow = float.NaN;
-
-		Assert.Throws<ArgumentOutOfRangeException>(() => parameters.Validate());
-	}
-
-	[Fact]
-	public void AllBiomeWeightsZero_Throws()
-	{
-		var parameters = new WorldParameters
-		{
-			BiomeWeights = new BiomeWeights
-			{
-				Forest = 0f,
-				Snow = 0f,
-				Tundra = 0f,
-				Desert = 0f,
-				Ocean = 0f,
-				Ice = 0f
-			}
-		};
-
-		Assert.Throws<ArgumentException>(() => parameters.Validate());
-	}
-
-	[Fact]
-	public void NullBiomeWeights_Throws()
-	{
-		var parameters = new WorldParameters { BiomeWeights = null! };
-
-		Assert.Throws<ArgumentException>(() => parameters.Validate());
 	}
 }

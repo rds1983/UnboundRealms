@@ -291,12 +291,7 @@ public class UnboundRealmsGame : Game
 			return;
 
 		var parameters = _world.Parameters;
-		var elevation = parameters.Elevation;
-		var effectiveWaterLevel = Math.Clamp(
-			parameters.WaterLevel * (0.5f + 0.5f * parameters.BiomeWeights.Ocean),
-			0f,
-			1f);
-		var surfaceHeight = MathF.Max(_world[tileX, tileY].Height, effectiveWaterLevel) * elevation;
+		var surfaceHeight = MathF.Max(_world[tileX, tileY].Height, parameters.WaterLevel) * parameters.Elevation;
 		var eyeOffset = _camera.Mode == CameraMode.FreeFly ? _camera.EyeHeight : 0f;
 
 		_camera.Position = new Vector3(

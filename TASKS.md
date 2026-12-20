@@ -15,7 +15,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 
 ## Phase 1 — World Generation Core
 
-- [x] World parameters model: seed, size, elevation, water level, biome weights
+- [x] World parameters model: seed, size, elevation, water level
 - [x] Deterministic noise: separate AccidentalNoiseLibrary project (4D simplex/fractals) for wrapped world generation and terrain splat noise
 - [x] Move AccidentalNoiseLibrary into a separate root project referenced by the game; replace Udun.FastNoiseLite/ProceduralNoise with it for terrain splat noise
 - [x] Replace world generation with WorldGeneratorFinal's Wrapped generator: wrapped 4D height, heat, and moisture maps; height/heat/moisture tile bands

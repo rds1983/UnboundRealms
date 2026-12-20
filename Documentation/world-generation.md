@@ -40,10 +40,8 @@ for generating a world.
 | `Size` | `int` | `64` | `1..256` chunks per side (~4 km default world) |
 | `Elevation` | `float` | `120` | Positive finite meters of vertical relief |
 | `WaterLevel` | `float` | `0.35` | `0..1`, normalized height threshold for water |
-| `BiomeWeights` | `BiomeWeights` | all `1` | Finite, non-negative per biome, sum > 0 |
 
-`BiomeWeights` is retained for parameter/save compatibility and validation; the Wrapped
-generator uses WorldGeneratorFinal's fixed climate thresholds.
+The generator uses WorldGeneratorFinal's fixed climate thresholds.
 
 Each chunk is `WorldParameters.ChunkSizeMeters` (64 m) on a side, so `WorldSizeMeters` is
 `Size * ChunkSizeMeters`.

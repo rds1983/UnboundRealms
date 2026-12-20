@@ -1,38 +1,5 @@
 namespace UnboundRealmsSharp.World;
 
-/// <summary>Per-biome weights scaling climate thresholds during classification.</summary>
-public sealed class BiomeWeights
-{
-	public float Forest { get; set; } = 1f;
-	public float Snow { get; set; } = 1f;
-	public float Tundra { get; set; } = 1f;
-	public float Desert { get; set; } = 1f;
-	public float Ocean { get; set; } = 1f;
-	public float Ice { get; set; } = 1f;
-
-	public float Total => Forest + Snow + Tundra + Desert + Ocean + Ice;
-
-	/// <summary>Validates that every biome weight is finite and non-negative and at least one is positive.</summary>
-	public void Validate()
-	{
-		ValidateWeight(Forest, nameof(Forest));
-		ValidateWeight(Snow, nameof(Snow));
-		ValidateWeight(Tundra, nameof(Tundra));
-		ValidateWeight(Desert, nameof(Desert));
-		ValidateWeight(Ocean, nameof(Ocean));
-		ValidateWeight(Ice, nameof(Ice));
-
-		if (Total <= 0f)
-			throw new ArgumentException("At least one biome weight must be greater than zero.");
-	}
-
-	private static void ValidateWeight(float value, string name)
-	{
-		if (!float.IsFinite(value) || value < 0f)
-			throw new ArgumentOutOfRangeException(name, value, $"{name} weight must be a finite, non-negative number.");
-	}
-}
-
 /// <summary>User-facing seed and shape settings used to generate a deterministic world.</summary>
 public sealed class WorldParameters
 {
@@ -51,12 +18,10 @@ public sealed class WorldParameters
 	/// <summary>Normalized 0..1 threshold below which terrain becomes ocean water.</summary>
 	public float WaterLevel { get; set; } = 0.35f;
 
-	public BiomeWeights BiomeWeights { get; set; } = new();
-
 	/// <summary>Full world edge length in meters.</summary>
 	public float WorldSizeMeters => Size * ChunkSizeMeters;
 
-	/// <summary>Validates size, elevation, water level, and biome weight ranges.</summary>
+	/// <summary>Validates size, elevation, and water level ranges.</summary>
 	public void Validate()
 	{
 		if (Size < MinSize || Size > MaxSize)
@@ -67,10 +32,5 @@ public sealed class WorldParameters
 
 		if (!float.IsFinite(WaterLevel) || WaterLevel < 0f || WaterLevel > 1f)
 			throw new ArgumentOutOfRangeException(nameof(WaterLevel), WaterLevel, "Water level must be in the range 0..1.");
-
-		if (BiomeWeights is null)
-			throw new ArgumentException("Biome weights must be set.");
-
-		BiomeWeights.Validate();
 	}
 }

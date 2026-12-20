@@ -32,16 +32,7 @@ public class WorldStorageTests : IDisposable
 		Seed = seed,
 		Size = 2,
 		Elevation = 90f,
-		WaterLevel = 0.4f,
-		BiomeWeights = new BiomeWeights
-		{
-			Forest = 1.5f,
-			Snow = 0.5f,
-			Tundra = 2f,
-			Desert = 0.25f,
-			Ocean = 1.25f,
-			Ice = 0.75f
-		}
+		WaterLevel = 0.4f
 	};
 
 	[Fact]
@@ -68,7 +59,6 @@ public class WorldStorageTests : IDisposable
 		Assert.Equal(2, savedParameters.GetProperty("size").GetInt32());
 		Assert.Equal(90f, savedParameters.GetProperty("elevation").GetSingle());
 		Assert.Equal(0.4f, savedParameters.GetProperty("waterLevel").GetSingle());
-		Assert.Equal(1.5f, savedParameters.GetProperty("biomeWeights").GetProperty("forest").GetSingle());
 		Assert.Equal(map.WaterBodyCount, root.GetProperty("waterBodies").GetArrayLength());
 		Assert.Equal(map.RegionCount, root.GetProperty("regions").GetArrayLength());
 		Assert.Equal(map.RiverCount, root.GetProperty("riverNames").GetArrayLength());
@@ -134,8 +124,6 @@ public class WorldStorageTests : IDisposable
 		Assert.Equal(expected.Parameters.Size, actual.Parameters.Size);
 		Assert.Equal(expected.Parameters.Elevation, actual.Parameters.Elevation);
 		Assert.Equal(expected.Parameters.WaterLevel, actual.Parameters.WaterLevel);
-		Assert.Equal(expected.Parameters.BiomeWeights.Forest, actual.Parameters.BiomeWeights.Forest);
-		Assert.Equal(expected.Parameters.BiomeWeights.Ice, actual.Parameters.BiomeWeights.Ice);
 		Assert.Equal(expected.WaterBodyCount, actual.WaterBodyCount);
 		Assert.Equal(expected.RegionCount, actual.RegionCount);
 		Assert.Equal(expected.RiverCount, actual.RiverCount);
