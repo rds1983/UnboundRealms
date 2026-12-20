@@ -12,13 +12,13 @@
 ```
 UnboundRealmsSharp.slnx        Solution (slnx format)
 dotnet-tools.json              Local dotnet tools manifest (efscriptgen)
+AccidentalNoiseLibrary/        Noise/fractal library project (MIT)
 UnboundRealmsSharp/            Game project
   Assets/Textures/             Textures (loaded via XNAssets)
   Assets/Models/               3D models (glTF via DigitalRiseModel)
   Assets/Audio/                Audio
   Assets/Fonts/                Fonts (FontStashSharp via Myra/XNAssets)
   Effects/                     Shaders (efscriptgen)
-  ThirdParty/AccidentalNoiseLibrary/  Vendored 4D noise library (MIT)
 UnboundRealmsSharp.Tests/      xUnit tests
 Documentation/                 Detailed docs
 ```
@@ -36,7 +36,7 @@ XNAssets / DigitalRiseModel.
 | Myra | 1.6.8 | UI |
 | XNAssets.MonoGame | 0.8.9 (transitive) | Runtime asset loading |
 | efscriptgen | 0.7.6 (local tool) | Shader generation |
-| AccidentalNoiseLibrary | vendored source (MIT) | Wrapped 4D world-generation noise |
+| AccidentalNoiseLibrary | separate project (MIT source) | Wrapped world-generation and terrain splat noise |
 
 ## Commands
 

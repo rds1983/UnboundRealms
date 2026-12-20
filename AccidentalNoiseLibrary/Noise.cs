@@ -148,8 +148,12 @@ namespace TinkerWorX.AccidentalNoiseLibrary
         // FNV-based coordinate hashes
         internal static UInt32 HashCoordinates(Int32 x, Int32 y, Int32 seed)
         {
-            Int32[] d = { x, y, seed };
-            return XORFoldHash(FNV32Buffer(d, sizeof(Int32) * 3));
+            // Allocation-free equivalent of FNV32Buffer on the little-endian bytes of {x, y, seed}.
+            var hval = FNV_32_INIT;
+            hval = FnvHashInt(hval, x);
+            hval = FnvHashInt(hval, y);
+            hval = FnvHashInt(hval, seed);
+            return XORFoldHash(hval);
         }
 
         internal static UInt32 HashCoordinates(Int32 x, Int32 y, Int32 z, Int32 seed)
@@ -989,18 +993,14 @@ namespace TinkerWorX.AccidentalNoiseLibrary
             uint h2 = HashCoordinates(i + 1, j + 1, (int) seed);
 
             // Now, index the tables
-            Double[] g0 = {NoiseLookupTable.Gradient2D[h0, 0], NoiseLookupTable.Gradient2D[h0, 1]};
-            Double[] g1 = {NoiseLookupTable.Gradient2D[h1, 0], NoiseLookupTable.Gradient2D[h1, 1]};
-            Double[] g2 = {NoiseLookupTable.Gradient2D[h2, 0], NoiseLookupTable.Gradient2D[h2, 1]};
-
             Double n0, n1, n2;
-            // Calculate the contributions from the 3 corners
+            // Calculate the contributions from the 3 corners using allocation-free gradient lookups.
             Double t0 = 0.5 - x0*x0 - y0*y0;
             if (t0 < 0) n0 = 0;
             else
             {
                 t0 *= t0;
-                n0 = t0*t0*ArrayDot(g0, x0, y0);
+                n0 = t0*t0*(x0*NoiseLookupTable.Gradient2D[h0, 0] + y0*NoiseLookupTable.Gradient2D[h0, 1]);
             }
 
             Double t1 = 0.5 - x1*x1 - y1*y1;
@@ -1008,7 +1008,7 @@ namespace TinkerWorX.AccidentalNoiseLibrary
             else
             {
                 t1 *= t1;
-                n1 = t1*t1*ArrayDot(g1, x1, y1);
+                n1 = t1*t1*(x1*NoiseLookupTable.Gradient2D[h1, 0] + y1*NoiseLookupTable.Gradient2D[h1, 1]);
             }
 
             Double t2 = 0.5 - x2*x2 - y2*y2;
@@ -1016,7 +1016,7 @@ namespace TinkerWorX.AccidentalNoiseLibrary
             else
             {
                 t2 *= t2;
-                n2 = t2*t2*ArrayDot(g2, x2, y2);
+                n2 = t2*t2*(x2*NoiseLookupTable.Gradient2D[h2, 0] + y2*NoiseLookupTable.Gradient2D[h2, 1]);
             }
 
             // Add contributions together

@@ -11,7 +11,6 @@ All must be compatible with this project's MIT license (`LICENSE` at repo root).
 | DigitalRiseModel.MonoGame | 0.8.0 | MIT | https://github.com/rds1983/DigitalRiseModel/blob/master/LICENSE |
 | Myra | 1.6.8 | MIT | https://licenses.nuget.org/MIT |
 | efscriptgen (dotnet tool) | 0.7.6 | MIT | https://licenses.nuget.org/MIT |
-| Udun.FastNoiseLite | 1.0.1 | MIT | https://licenses.nuget.org/MIT |
 
 ## Adapted Source Code
 
@@ -26,7 +25,7 @@ All must be compatible with this project's MIT license (`LICENSE` at repo root).
 
 | Library | Location | License | License URL | Notes |
 |---|---|---|---|---|
-| AccidentalNoiseLibrary (https://github.com/TinkerWorX/AccidentalNoiseLibrary) | `UnboundRealmsSharp/ThirdParty/AccidentalNoiseLibrary/` | MIT (Copyright (c) 2016 Nikolaj Mariager) | https://github.com/TinkerWorX/AccidentalNoiseLibrary/blob/master/LICENSE | Coherent noise/fractal modules used for the wrapped 4D height, heat, and moisture maps; vendored source with an allocation-free 4D simplex hash/gradient lookup path. |
+| AccidentalNoiseLibrary (https://github.com/TinkerWorX/AccidentalNoiseLibrary) | `AccidentalNoiseLibrary/` (separate project referenced by `UnboundRealmsSharp`) | MIT (Copyright (c) 2016 Nikolaj Mariager) | https://github.com/TinkerWorX/AccidentalNoiseLibrary/blob/master/LICENSE | Coherent noise/fractal modules used for the wrapped 4D height, heat, and moisture maps and terrain splat variation; vendored source with allocation-free 2D/4D simplex hash and gradient lookup paths. |
 
 ## Transitive Dependencies
 

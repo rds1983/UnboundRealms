@@ -28,7 +28,9 @@
     <PackageReference Include="DigitalRiseModel.MonoGame" Version="0.8.0" />
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6.1" />
     <PackageReference Include="Myra" Version="1.6.8" />
-    <PackageReference Include="Udun.FastNoiseLite" Version="1.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AccidentalNoiseLibrary\AccidentalNoiseLibrary.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets/**/*" CopyToOutputDirectory="PreserveNewest" />

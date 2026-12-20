@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using TinkerWorX.AccidentalNoiseLibrary;
 using UnboundRealmsSharp.World;
 
 namespace UnboundRealmsSharp.Rendering.Landscape;
@@ -100,21 +101,23 @@ public static class TerrainSplatMapBuilder
 	private sealed class SplatContext
 	{
 		private readonly WorldMap _map;
-		private readonly ProceduralNoise _macroNoise;
-		private readonly ProceduralNoise _detailNoise;
+		private readonly ImplicitFractal _macroNoise;
+		private readonly ImplicitFractal _detailNoise;
 
 		public SplatContext(WorldMap map)
 		{
 			_map = map;
-			_macroNoise = new ProceduralNoise(
-				unchecked(map.Parameters.Seed + 911),
-				MacroNoiseFrequency);
-			_macroNoise.EnableFbm(2);
-			_detailNoise = new ProceduralNoise(
-				unchecked(map.Parameters.Seed + 1013),
-				DetailNoiseFrequency);
-			_detailNoise.EnableFbm(2);
+			_macroNoise = CreateNoise(unchecked(map.Parameters.Seed + 911), MacroNoiseFrequency);
+			_detailNoise = CreateNoise(unchecked(map.Parameters.Seed + 1013), DetailNoiseFrequency);
 		}
+
+		private static ImplicitFractal CreateNoise(int seed, float frequency) =>
+			new(FractalType.FractionalBrownianMotion, BasisType.Simplex, InterpolationType.Quintic)
+			{
+				Octaves = 2,
+				Frequency = frequency,
+				Seed = seed
+			};
 
 		public Vector4 ComputeWeights(float worldX, float worldZ)
 		{
@@ -144,8 +147,8 @@ public static class TerrainSplatMapBuilder
 				fx,
 				fz);
 
-			var macro = _macroNoise.GetNormalized2D(worldX, worldZ);
-			var detail = _detailNoise.GetNormalized2D(worldX, worldZ);
+			var macro = (float)_macroNoise.Get(worldX, worldZ) * 0.5f + 0.5f;
+			var detail = (float)_detailNoise.Get(worldX, worldZ) * 0.5f + 0.5f;
 			var variation = macro * MacroNoiseWeight + detail * DetailNoiseWeight - 0.5f;
 			var accent = SmoothStep(0.35f, 0.85f, detail);
 

@@ -111,16 +111,13 @@ and synthetic maps.
 
 ## Noise
 
-The wrapped height, heat, and moisture maps use the vendored
-[AccidentalNoiseLibrary](https://github.com/TinkerWorX/AccidentalNoiseLibrary) 1.x API
-(`UnboundRealmsSharp/ThirdParty/AccidentalNoiseLibrary/`, MIT; see `Licenses/libraries.md`):
-`ImplicitFractal` (multi-fractal simplex/Quintic), `ImplicitCombiner`, and `ImplicitGradient`.
-The library is seeded deterministically through `ImplicitFractal.Seed`.
-
-`ProceduralNoise` (`UnboundRealmsSharp/World/ProceduralNoise.cs`) is a small seeded wrapper over
-MIT-licensed [FastNoiseLite](https://github.com/Auburn/FastNoiseLite) (`Udun.FastNoiseLite`
-1.0.1) exposing OpenSimplex2 noise with optional FBm octaves; it is used by terrain splat
-generation (`TerrainSplatMapBuilder`), not by world generation.
+All procedural noise uses the
+[AccidentalNoiseLibrary](https://github.com/TinkerWorX/AccidentalNoiseLibrary) separate project
+(`AccidentalNoiseLibrary/`, MIT; see `Licenses/libraries.md`): `ImplicitFractal` (simplex/FBm
+and related fractals), `ImplicitCombiner`, and `ImplicitGradient`. The library is seeded
+deterministically through `ImplicitFractal.Seed`. The wrapped world generator samples 4D noise
+from it, and `TerrainSplatMapBuilder` uses 2D `FractionalBrownianMotion` simplex noise for
+terrain splat variation.
 
 `WorldRandom` (`UnboundRealmsSharp/World/WorldRandom.cs`) wraps `System.Random` for seeded,
 reproducible randomness: `NextInt(min, max)`, `NextFloat()` (`0..1`), `NextBool()`,

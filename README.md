@@ -12,6 +12,7 @@ Procedurally generated Skyrim-like worlds: forests, lakes, rivers, waterfalls, m
 - DigitalRise Model (3D modelling)
 - Myra (UI), with XNAssets as a transitive dependency
 - efscriptgen (shaders)
+- AccidentalNoiseLibrary (separate `.csproj`, 4D noise/fractals)
 
 Rendering: forward rendering. Shadows (cascaded shadow maps) come last.
 
@@ -24,11 +25,10 @@ Agent workflow: [AGENTS.md](./AGENTS.md)
 
 ## Project Layout
 
+- `AccidentalNoiseLibrary/` — 4D noise library project (MIT)
 - `UnboundRealmsSharp/` — game code and `.csproj`
   - `Assets/` — non-shader assets, one folder per asset type (`Textures/`, `Models/`, `Audio/`, `Fonts/`)
   - `Effects/` — shaders
-  - `ThirdParty/` — vendored third-party source
-    - `AccidentalNoiseLibrary/` — 4D noise library for wrapped world generation (MIT)
 - `UnboundRealmsSharp.Tests/` — xUnit unit tests
 - `UnboundRealmsSharp.slnx` — solution
 - `Documentation/` — project documentation
@@ -40,12 +40,12 @@ Agent workflow: [AGENTS.md](./AGENTS.md)
 
 | Project | Files | LOC | Size |
 |---------|-------|-----|------|
-| AccidentalNoiseLibrary (vendored) | 13 | 4780 | 195.2 KB |
-| UnboundRealmsSharp | 66 | 8851 | 255.3 KB |
-| UnboundRealmsSharp.Tests | 23 | 3936 | 126.1 KB |
-| **Total** | **102** | **17567** | **576.6 KB** |
+| AccidentalNoiseLibrary | 13 | 4780 | 195.3 KB |
+| UnboundRealmsSharp | 65 | 8821 | 254.4 KB |
+| UnboundRealmsSharp.Tests | 22 | 3857 | 124.2 KB |
+| **Total** | **100** | **17458** | **573.9 KB** |
 
 Updated periodically as the project grows. Metrics cover C# source files only;
-`AccidentalNoiseLibrary` is the vendored source under `UnboundRealmsSharp/ThirdParty/`.
+`AccidentalNoiseLibrary` is the separate noise project at the repo root.
 
 Screenshots are captured periodically as the project progresses.
