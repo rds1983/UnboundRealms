@@ -1,0 +1,29 @@
+<Project>
+  <Project.ExportOptions Namespace="UnboundRealms.Ui" Class="DebugOverlay" FieldsVisibility="Private" />
+  <VerticalStackPanel Id="_panelRoot" Width="260" Spacing="2" Background="#000000A6" Padding="10,6">
+    <Label Id="_labelHeader" Text="Debug Overlay" TextColor="#FFCC66" />
+    <Label Id="_labelFps" Text="FPS: 0" TextColor="#E8E8E8" />
+    <Label Id="_labelTime" Text="Time: 0 ms" TextColor="#E8E8E8" />
+    <Label Id="_labelPosition" Text="Position: 0.0, 0.0, 0.0" TextColor="#E8E8E8" />
+    <Label Id="_labelYaw" Text="Yaw: 0.0°" TextColor="#E8E8E8" />
+    <Label Id="_labelPitch" Text="Pitch: 0.0°" TextColor="#E8E8E8" />
+    <Label Id="_labelMode" Text="Mode: FreeFly" TextColor="#E8E8E8" />
+    <Label Id="_labelDrawCalls" Text="Draw calls: 0" TextColor="#E8E8E8" />
+    <Label Id="_labelTriangles" Text="Triangles: 0" TextColor="#E8E8E8" />
+    <CheckButton Id="_checkShowTerrainLods">
+      <Label Text="Show Terrain LODs" TextColor="#E8E8E8" />
+    </CheckButton>
+    <CheckButton Id="_checkWireframe">
+      <Label Text="Wireframe" TextColor="#E8E8E8" />
+    </CheckButton>
+    <CheckButton Id="_checkDrawBoundingSpheres">
+      <Label Text="Draw Bounding Spheres" TextColor="#E8E8E8" />
+    </CheckButton>
+    <Label Id="_labelRenderType" Text="Render Type" TextColor="#E8E8E8" />
+    <ComboView Id="_comboRenderType">
+      <Label Text="Normal" TextColor="#E8E8E8" />
+      <Label Text="Depth Buffer" TextColor="#E8E8E8" />
+      <Label Text="Screen Buffer" TextColor="#E8E8E8" />
+    </ComboView>
+  </VerticalStackPanel>
+</Project>

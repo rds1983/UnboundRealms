@@ -1,5 +1,0 @@
-<Solution>
-  <Project Path="AccidentalNoiseLibrary/AccidentalNoiseLibrary.csproj" />
-  <Project Path="UnboundRealmsSharp.Tests/UnboundRealmsSharp.Tests.csproj" />
-  <Project Path="UnboundRealmsSharp/UnboundRealmsSharp.csproj" />
-</Solution>

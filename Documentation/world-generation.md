@@ -8,7 +8,7 @@ tiles, rivers, and climate biomes. Region partitioning and naming remain our own
 
 ## Pipeline
 
-`WorldGenerator.Generate(WorldParameters)` (`UnboundRealmsSharp/World/WorldGenerator.cs`)
+`WorldGenerator.Generate(WorldParameters)` (`UnboundRealms/World/WorldGenerator.cs`)
 creates a `WorldMap` and runs the passes, reporting each stage to the progress callback:
 
 1. `WorldGenerator` — **Climate maps**: samples the wrapped 4D noise maps.
@@ -31,7 +31,7 @@ creates the map and adds the retained regions and naming passes.
 
 ## Parameters
 
-`WorldParameters` (`UnboundRealmsSharp/World/WorldParameters.cs`) defines the user-facing inputs
+`WorldParameters` (`UnboundRealms/World/WorldParameters.cs`) defines the user-facing inputs
 for generating a world.
 
 | Parameter | Type | Default | Validation |
@@ -51,7 +51,7 @@ invalid values.
 
 ## WorldMap and Tile
 
-All world state lives in one mutable `WorldMap` (`UnboundRealmsSharp/World/WorldMap.cs`)
+All world state lives in one mutable `WorldMap` (`UnboundRealms/World/WorldMap.cs`)
 holding a row-major `Tile[]`. `WorldGenerator.Generate(WorldParameters)` creates the map and
 passes it to every generator.
 
@@ -73,7 +73,7 @@ passes it to every generator.
 - Rivers: `RiverNames` (`IReadOnlyDictionary<int, string>`), `RiverCount`,
   `HasRiverName`/`GetRiverName`, `GetRiverNameAt(x, y)`.
 
-`Tile` (`UnboundRealmsSharp/World/Tile.cs`) properties:
+`Tile` (`UnboundRealms/World/Tile.cs`) properties:
 
 | Property | Meaning |
 |---|---|
@@ -97,13 +97,13 @@ passes it to every generator.
 | `Region` | The tile's `Region` reference (`null` for water) |
 | `MapTile` | `MapTileType` for the 2D map viewer |
 
-`Region` (`UnboundRealmsSharp/World/Region.cs`) properties: `Id`, `Size` (tile count),
+`Region` (`UnboundRealms/World/Region.cs`) properties: `Id`, `Size` (tile count),
 `Name`, and `HasName`. `Tile.Region` exposes them directly (e.g., `tile.Region?.Name`).
 `RegionTheme` is a naming-only enum (`Mixed`, `Frozen`, `Woodland`, `Arid`); `WorldNaming`
 computes a style locally from each region's tile composition and passes it to `NameGenerator`,
 without storing it on `Region` or in saves.
 
-`WaterBody` (`UnboundRealmsSharp/World/WaterBody.cs`) represents one lake, pond, or ocean:
+`WaterBody` (`UnboundRealms/World/WaterBody.cs`) represents one lake, pond, or ocean:
 `Id`, `Kind` (`WaterBodyKind.Lake` / `WaterBodyKind.Pond` / `WaterBodyKind.Ocean`),
 `SurfaceLevel` (normalized 0..1), `SampleCount`, inclusive sample bounds `MinX/MinY/MaxX/MaxY`,
 and `Name`/`HasName` for lakes. Tiles point to their body through `Tile.WaterBody`;
@@ -121,7 +121,7 @@ deterministically through `ImplicitFractal.Seed`. The wrapped world generator sa
 from it, and `TerrainSplatMapBuilder` uses 2D `FractionalBrownianMotion` simplex noise for
 terrain splat variation.
 
-`WorldRandom` (`UnboundRealmsSharp/World/WorldRandom.cs`) wraps `System.Random` for seeded,
+`WorldRandom` (`UnboundRealms/World/WorldRandom.cs`) wraps `System.Random` for seeded,
 reproducible randomness: `NextInt(min, max)`, `NextFloat()` (`0..1`), `NextBool()`,
 `NextSeed()`, and `Range(min, max)`. Same seed yields the same sequence.
 

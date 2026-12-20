@@ -2,7 +2,7 @@
 
 ## Application Singletons
 
-`UR` (`UnboundRealmsSharp/UR.cs`) is a static class holding application-wide singleton services
+`UR` (`UnboundRealms/UR.cs`) is a static class holding application-wide singleton services
 so methods that need them do not have to take them as parameters. `UnboundRealmsGame.LoadContent`
 initializes `UR.GraphicsDevice = GraphicsDevice`; renderer, effect, texture/material, map-texture,
 and terrain LOD generation code read `UR.GraphicsDevice` instead of receiving a device argument.
@@ -55,11 +55,11 @@ bounding-sphere drawing).
 
 Per-frame code avoids heap allocations where practical: `Scene.Draw` iterates patches by index
 and `Renderer` iterates effect passes by index. Generic utility classes live under
-`UnboundRealmsSharp/Utility/` (`GeometryUtils`, `TextureAssetLoader`, `CompiledEffectLoader`);
+`UnboundRealms/Utility/` (`GeometryUtils`, `TextureAssetLoader`, `CompiledEffectLoader`);
 `GeometryUtils.Transform(this BoundingBox, Matrix)` reuses a static `Vector3[8]` corner buffer
 for allocation-free bounding-box projection.
 
-`DebugSettings` (`UnboundRealmsSharp/DebugSettings.cs`) holds global debug-drawing switches:
+`DebugSettings` (`UnboundRealms/DebugSettings.cs`) holds global debug-drawing switches:
 
 - `DrawBoundingSphere` — draw a wireframe bounding sphere after each mesh (checkbox
   "Draw Bounding Spheres" / `--draw-bounding-spheres`).
@@ -160,7 +160,7 @@ world and UI from interfering across frames.
 `Ui/Controls` is a Myra `VerticalStackPanel` anchored to the bottom-right (8 px inset, same
 panel styling as the debug overlay) and always visible. It lists the current key and mouse
 bindings (movement, look, camera mode, debug overlay toggle, view switching and map travel).
-Its layout lives in `UnboundRealmsSharp/Ui/Controls.xmmp` and is exported with
+Its layout lives in `UnboundRealms/Ui/Controls.xmmp` and is exported with
 `myra-export Controls.xmmp`; keep the `.xmmp` in sync when bindings change in
 `UnboundRealmsGame.Update`.
 
@@ -186,8 +186,8 @@ after `Renderer.EndFrame()` so the frame's counters are final. It displays:
   opaque sky + terrain pass into the off-screen screen buffer and shows that buffer before the
   water pass. Enabled at startup with `--depth-buffer` / `--screen-buffer`.
 
-The layout is authored in `UnboundRealmsSharp/Ui/DebugOverlay.xmmp` and exported with
-`myra-export DebugOverlay.xmmp` (run from `UnboundRealmsSharp/Ui`). The exporter writes
+The layout is authored in `UnboundRealms/Ui/DebugOverlay.xmmp` and exported with
+`myra-export DebugOverlay.xmmp` (run from `UnboundRealms/Ui`). The exporter writes
 `DebugOverlay.Generated.cs` (designer: `BuildUI()` and widget fields, private via
 `FieldsVisibility="Private"`) and `DebugOverlay.cs` (user code). Re-exporting overwrites the
 `.Generated.cs` file but does not overwrite an existing `DebugOverlay.cs`, so all logic lives

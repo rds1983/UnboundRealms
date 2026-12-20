@@ -10,16 +10,16 @@
 ## Repository Layout
 
 ```
-UnboundRealmsSharp.slnx        Solution (slnx format)
+UnboundRealms.slnx        Solution (slnx format)
 dotnet-tools.json              Local dotnet tools manifest (efscriptgen)
 AccidentalNoiseLibrary/        Noise/fractal library project (MIT)
-UnboundRealmsSharp/            Game project
+UnboundRealms/            Game project
   Assets/Textures/             Textures (loaded via XNAssets)
   Assets/Models/               3D models (glTF via DigitalRiseModel)
   Assets/Audio/                Audio
   Assets/Fonts/                Fonts (FontStashSharp via Myra/XNAssets)
   Effects/                     Shaders (efscriptgen)
-UnboundRealmsSharp.Tests/      xUnit tests
+UnboundRealms.Tests/      xUnit tests
 Documentation/                 Detailed docs
 ```
 
@@ -42,19 +42,19 @@ XNAssets / DigitalRiseModel.
 
 ```bash
 dotnet tool restore                # restore efscriptgen local tool
-dotnet efscriptgen UnboundRealmsSharp/Effects
-UnboundRealmsSharp\Effects\MonoGameOGL\compile_all.bat
-cd UnboundRealmsSharp\Ui && myra-export MainMenu.xmmp && myra-export NewWorld.xmmp && myra-export LoadWorld.xmmp && myra-export DebugOverlay.xmmp
+dotnet efscriptgen UnboundRealms/Effects
+UnboundRealms\Effects\MonoGameOGL\compile_all.bat
+cd UnboundRealms\Ui && myra-export MainMenu.xmmp && myra-export NewWorld.xmmp && myra-export LoadWorld.xmmp && myra-export DebugOverlay.xmmp
 cd ..\..
-dotnet build UnboundRealmsSharp.slnx
-dotnet test UnboundRealmsSharp.Tests/UnboundRealmsSharp.Tests.csproj
-dotnet run --project UnboundRealmsSharp
-dotnet run --project UnboundRealmsSharp -- --terrain
-dotnet run --project UnboundRealmsSharp -- --terrain --draw-bounding-spheres
-dotnet run --project UnboundRealmsSharp -- --terrain --wireframe
-dotnet run --project UnboundRealmsSharp -- --terrain --show-terrain-lods
-dotnet run --project UnboundRealmsSharp -- --terrain --depth-buffer
-dotnet run --project UnboundRealmsSharp -- --terrain --screen-buffer
+dotnet build UnboundRealms.slnx
+dotnet test UnboundRealms.Tests/UnboundRealms.Tests.csproj
+dotnet run --project UnboundRealms
+dotnet run --project UnboundRealms -- --terrain
+dotnet run --project UnboundRealms -- --terrain --draw-bounding-spheres
+dotnet run --project UnboundRealms -- --terrain --wireframe
+dotnet run --project UnboundRealms -- --terrain --show-terrain-lods
+dotnet run --project UnboundRealms -- --terrain --depth-buffer
+dotnet run --project UnboundRealms -- --terrain --screen-buffer
 ```
 
 Command line arguments: running without arguments opens the main menu (see
@@ -79,7 +79,7 @@ Run `dotnet efscriptgen --help` for shader generator options.
 
 ## Test Suite
 
-`UnboundRealmsSharp.Tests` (xUnit) covers: parameter validation and seeded noise/random
+`UnboundRealms.Tests` (xUnit) covers: parameter validation and seeded noise/random
 determinism, wrapped world generation (wrapped height/heat/moisture continuity, tile bands,
 river digging, biomes, water body, map tile classification, stage reporting), contiguous region
 partitioning and naming styles, lake/river/region naming, map label generation, chunk

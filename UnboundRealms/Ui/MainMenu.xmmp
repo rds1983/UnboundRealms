@@ -1,0 +1,11 @@
+<Project>
+  <Project.ExportOptions Namespace="UnboundRealms.Ui" Class="MainMenu" FieldsVisibility="Private" />
+  <VerticalStackPanel Id="_panelRoot" Width="320" Spacing="10" Background="#10141CE6" Padding="24">
+    <Label Id="_labelHeader" Text="Unbound Realms" TextColor="#FFCC66" />
+    <VerticalMenu Id="_menu">
+      <MenuItem Id="_itemCreateWorld" Text="Create New World" />
+      <MenuItem Id="_itemLoadWorld" Text="Load Existing World" />
+      <MenuItem Id="_itemQuit" Text="Quit" />
+    </VerticalMenu>
+  </VerticalStackPanel>
+</Project>

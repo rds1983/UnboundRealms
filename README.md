@@ -26,11 +26,11 @@ Agent workflow: [AGENTS.md](./AGENTS.md)
 ## Project Layout
 
 - `AccidentalNoiseLibrary/` — 4D noise library project (MIT)
-- `UnboundRealmsSharp/` — game code and `.csproj`
+- `UnboundRealms/` — game code and `.csproj`
   - `Assets/` — non-shader assets, one folder per asset type (`Textures/`, `Models/`, `Audio/`, `Fonts/`)
   - `Effects/` — shaders
-- `UnboundRealmsSharp.Tests/` — xUnit unit tests
-- `UnboundRealmsSharp.slnx` — solution
+- `UnboundRealms.Tests/` — xUnit unit tests
+- `UnboundRealms.slnx` — solution
 - `Documentation/` — project documentation
 - `Licenses/` — license tracking for libraries and assets
 - `TASKS.md` — development roadmap
@@ -41,8 +41,8 @@ Agent workflow: [AGENTS.md](./AGENTS.md)
 | Project | Files | LOC | Size |
 |---------|-------|-----|------|
 | AccidentalNoiseLibrary | 13 | 4780 | 195.3 KB |
-| UnboundRealmsSharp | 64 | 8718 | 254.5 KB |
-| UnboundRealmsSharp.Tests | 22 | 3747 | 120.3 KB |
+| UnboundRealms | 64 | 8718 | 254.5 KB |
+| UnboundRealms.Tests | 22 | 3747 | 120.3 KB |
 | **Total** | **99** | **17245** | **570.1 KB** |
 
 Updated periodically as the project grows. Metrics cover C# source files only;

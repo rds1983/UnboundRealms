@@ -5,7 +5,7 @@ Whiterun, Windhelm; lakes such as Lake Honrich; rivers such as White River).
 
 ## NameGenerator
 
-`NameGenerator` (`UnboundRealmsSharp/World/NameGenerator.cs`) is constructed with an `int seed`
+`NameGenerator` (`UnboundRealms/World/NameGenerator.cs`) is constructed with an `int seed`
 and uses `WorldRandom`, so the same seed and call order reproduce the same names.
 
 Name styles:

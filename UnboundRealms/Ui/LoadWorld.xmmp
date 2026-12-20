@@ -1,0 +1,20 @@
+<Project>
+  <Project.ExportOptions Namespace="UnboundRealms.Ui" Class="LoadWorld" FieldsVisibility="Private" />
+  <VerticalStackPanel Id="_panelRoot" Width="420" Spacing="10" Background="#10141CE6" Padding="24">
+    <Label Id="_labelTitle" Text="Load Existing World" TextColor="#FFCC66" />
+    <Label Id="_labelSelect" Text="Select a saved world:" TextColor="#E8E8E8" />
+    <ListView Id="_listWorlds" Width="360" Height="280" />
+    <Label Id="_labelProgress" Text="" TextColor="#FFCC66" />
+    <HorizontalStackPanel Id="_rowButtons" Spacing="8">
+      <Button Id="_buttonBack">
+        <Label Text="Back" TextColor="#E8E8E8" />
+      </Button>
+      <Button Id="_buttonDelete">
+        <Label Text="Delete" TextColor="#E8E8E8" />
+      </Button>
+      <Button Id="_buttonLoad">
+        <Label Text="Load" TextColor="#E8E8E8" />
+      </Button>
+    </HorizontalStackPanel>
+  </VerticalStackPanel>
+</Project>

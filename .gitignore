@@ -488,6 +488,6 @@ $RECYCLE.BIN/
 
 .commandcode/
 
-UnboundRealmsSharp/Effects/MonoGameOGL/
-UnboundRealmsSharp/Effects/MonoGameDX11/
-UnboundRealmsSharp/Effects/FNA/
+UnboundRealms/Effects/MonoGameOGL/
+UnboundRealms/Effects/MonoGameDX11/
+UnboundRealms/Effects/FNA/

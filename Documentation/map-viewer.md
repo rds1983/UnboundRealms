@@ -5,7 +5,7 @@ world it displays the world as a color-coded 2D map using a custom Myra widget.
 
 ## Pipeline
 
-`WorldGenerator.Generate(WorldParameters)` (`UnboundRealmsSharp/World/WorldGenerator.cs`)
+`WorldGenerator.Generate(WorldParameters)` (`UnboundRealms/World/WorldGenerator.cs`)
 creates a `WorldMap` and runs each pass on it:
 
 1. `WorldGenerator` **Climate maps** — samples wrapped 4D height, heat, and moisture maps.
@@ -44,7 +44,7 @@ creates a `WorldMap` and runs each pass on it:
 
 ## Palette
 
-`MapTilePalette` (`UnboundRealmsSharp/Ui/MapTilePalette.cs`) defines the colors:
+`MapTilePalette` (`UnboundRealms/Ui/MapTilePalette.cs`) defines the colors:
 
 | Tile | RGB |
 |---|---|
@@ -104,8 +104,8 @@ Run with defaults (main menu; create/load a world, 1900x1200 window; `--terrain`
 default 4 km world in the 3D view):
 
 ```bash
-dotnet run --project UnboundRealmsSharp
-dotnet run --project UnboundRealmsSharp -- --terrain
+dotnet run --project UnboundRealms
+dotnet run --project UnboundRealms -- --terrain
 ```
 
 See [interface.md](interface.md) for the main menu, create/load screens, and world save files.

@@ -1,0 +1,16 @@
+<Project>
+  <Project.ExportOptions Namespace="UnboundRealms.Ui" Class="Controls" FieldsVisibility="Private" />
+  <VerticalStackPanel Id="_panelRoot" Spacing="2" Background="#000000A6" Padding="10,6">
+    <Label Id="_labelHeader" Text="Controls" TextColor="#FFCC66" />
+    <Label Id="_labelMove" Text="WASD - Move" TextColor="#E8E8E8" />
+    <Label Id="_labelUpDown" Text="E / Space, Q / Ctrl - Up / Down" TextColor="#E8E8E8" />
+    <Label Id="_labelFast" Text="Shift - Fast move" TextColor="#E8E8E8" />
+    <Label Id="_labelRotate" Text="Arrows - Rotate camera" TextColor="#E8E8E8" />
+    <Label Id="_labelMouseLook" Text="Right mouse - Look" TextColor="#E8E8E8" />
+    <Label Id="_labelCameraMode" Text="F1 - Camera mode" TextColor="#E8E8E8" />
+    <Label Id="_labelDebugOverlay" Text="F2 - Toggle debug overlay" TextColor="#E8E8E8" />
+    <Label Id="_labelViews" Text="Tab - Toggle map / 3D" TextColor="#E8E8E8" />
+    <Label Id="_labelMap" Text="M - Return to map" TextColor="#E8E8E8" />
+    <Label Id="_labelTravel" Text="Click map - Travel" TextColor="#E8E8E8" />
+  </VerticalStackPanel>
+</Project>

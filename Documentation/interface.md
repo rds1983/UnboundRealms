@@ -18,7 +18,7 @@ the main menu. CLI modes:
 `UnboundRealmsGame` is a minimal shell: it owns the Myra `Desktop`, the viewer-rendering state
 (`Renderer`, `Scene`, camera), keyboard/mouse handling, and a main-thread action queue. Menu
 logic, world generation/loading orchestration, validation, progress display, and persistence live
-in the UI forms under `UnboundRealmsSharp/Ui/`.
+in the UI forms under `UnboundRealms/Ui/`.
 
 `UR` is the application singleton: `UR.Game` references the active `UnboundRealmsGame` and
 `UR.GraphicsDevice` proxies `Game.GraphicsDevice`. Background workers post UI updates with
@@ -60,7 +60,7 @@ errors are shown in message boxes.
 
 ## World save format
 
-`WorldStorage` (`UnboundRealmsSharp/World/WorldStorage.cs`) saves complete `WorldMap` snapshots to:
+`WorldStorage` (`UnboundRealms/World/WorldStorage.cs`) saves complete `WorldMap` snapshots to:
 
 ```
 {ApplicationFolder}/Worlds/{WorldName}.json
@@ -88,7 +88,7 @@ A default 4 km world produces a ~16.5 MB JSON file (save ~1.5 s, load ~1.7 s).
 
 ## Tests
 
-`UnboundRealmsSharp.Tests/World/WorldStorageTests.cs` covers JSON contents, duplicate/case-insensitive
+`UnboundRealms.Tests/World/WorldStorageTests.cs` covers JSON contents, duplicate/case-insensitive
 name rejection, invalid names, sorted world listing, complete world round-trip (all tile, body,
 region, and name fields plus reference reconnection), delete, missing files, corrupt JSON, and
 unsupported versions. `WorldGeneratorTests.Generate_ReportsIncreasingStageProgress` covers stage

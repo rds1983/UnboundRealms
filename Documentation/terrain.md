@@ -124,12 +124,12 @@ sky colors are configurable through `Scene` / `SkyEffect`. See [rendering.md](re
 
 ## Terrain Shader
 
-`UnboundRealmsSharp/Effects/Terrain.fx` is compiled for MonoGame OpenGL with `efscriptgen` +
+`UnboundRealms/Effects/Terrain.fx` is compiled for MonoGame OpenGL with `efscriptgen` +
 `mgfxc`:
 
 ```bash
-dotnet efscriptgen UnboundRealmsSharp/Effects
-UnboundRealmsSharp\Effects\MonoGameOGL\compile_all.bat
+dotnet efscriptgen UnboundRealms/Effects
+UnboundRealms\Effects\MonoGameOGL\compile_all.bat
 ```
 
 This produces `Effects/MonoGameOGL/bin/Terrain.efb` (and `Sky.efb`), copied to the build output by the csproj.
@@ -187,7 +187,7 @@ different tile types blend smoothly across the 4 m grid) and modulates them with
 - **Water surfaces**: water tiles stay sand beds without accents.
 - Channels are clamped and normalized to sum to one.
 
-Material textures live in `UnboundRealmsSharp/Assets/Textures/`: `terrain_grass.png`,
+Material textures live in `UnboundRealms/Assets/Textures/`: `terrain_grass.png`,
 `terrain_rock.png`, `terrain_snow.png`, `terrain_sand.png` (128×128 RGBA, RGB color + alpha
 height). They are agent-generated periodic procedural patterns (sine/cosine FBM layers; no
 external source). `TextureAssetLoader` decodes them with StbImageSharp.
