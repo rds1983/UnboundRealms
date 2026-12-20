@@ -164,21 +164,27 @@ the patch's local texture UV, and `Scene` binds the patch's splat through
 `TerrainEffect.SetSplat` before drawing it. Patch texels sample continuous world positions with
 edge texels exactly on the patch borders, so adjacent patches match along shared edges.
 
-Weights are evaluated continuously (bilinear height/water masks and continuous noise fields)
-using these rules:
+Weights are driven by `MapTileType` painting:
 
-- **Water data**: frozen water (`IsIce`) blends to snow; lake/river beds and submerged ground
-  blend to sand, with noise-perturbed mask edges.
-- **Slope**: the interpolated heightfield gradient magnitude in world units drives rock on steep
-  terrain.
-- **Altitude**: height above the water level drives snow (snow line scales with the Snow biome
-  weight) and additional rock on high ground.
-- **Climate**: continuous temperature and moisture noise using the same frequencies, seeds, and
-  thresholds as `BiomeClassifier` drive snow/tundra and desert instead of per-tile biome flags.
-- **Noise**: seeded FBM noise at macro (~110 m) and detail (~8 m) scales perturbs rock, snow,
-  desert, and shore thresholds, producing sub-tile variation and organic transitions.
-- **Shorelines**: land just above the water level blends toward sand.
-- Channels are normalized to sum to one; remaining coverage is grass.
+| Map tile | Grass | Rock | Snow | Sand |
+|---|---|---|---|---|
+| Forest, Grassland | 1 | 0 | 0 | 0 |
+| Hill | 0.5 | 0.5 | 0 | 0 |
+| Mountain | 0 | 1 | 0 | 0 |
+| Snow, Ice | 0 | 0 | 1 | 0 |
+| Tundra | 0.6 | 0 | 0 | 0.4 |
+| Desert | 0 | 0 | 0 | 1 |
+| DeepWater, Water, Lake, River, Waterfall | 0 | 0 | 0 | 1 |
+
+Each patch evaluates these tile weights bilinearly in world space (so boundaries between
+different tile types blend smoothly across the 4 m grid) and modulates them with seeded noise:
+
+- **Multiplicative modulation**: macro (~40 m) and detail (~6 m) noise shifts the channel
+  balance (favoring grass/snow or rock/sand) inside each tile.
+- **Noise accents**: detail noise adds rock/dirt patches to grass and desert, grass patches to
+  rock, and exposed rock patches to snow, so single-material tiles are not flat.
+- **Water surfaces**: water tiles stay sand beds without accents.
+- Channels are clamped and normalized to sum to one.
 
 Material textures live in `UnboundRealmsSharp/Assets/Textures/`: `terrain_grass.png`,
 `terrain_rock.png`, `terrain_snow.png`, `terrain_sand.png` (128×128 RGBA, RGB color + alpha

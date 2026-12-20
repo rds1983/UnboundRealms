@@ -5,24 +5,16 @@ namespace UnboundRealmsSharp.Rendering.Landscape;
 
 /// <summary>
 /// Builds per-patch terrain splat weights (R = grass, G = rock, B = snow, A = sand) from
-/// continuous terrain data rather than map-tile colors. Every texel samples bilinearly
-/// interpolated height, continuous climate/moisture noise matching BiomeClassifier, slope, and
-/// multi-scale detail noise, so materials blend and vary within heightfield tiles.
+/// <see cref="MapTileType"/> painting. Each patch evaluates tile weights bilinearly at its own
+/// high resolution and adds noise-driven variation (accent patches and channel modulation), so
+/// transitions are smooth and every heightfield tile still has variation inside it.
 /// </summary>
 public static class TerrainSplatMapBuilder
 {
-	private const float TemperatureFrequency = 1f / 2000f;
-	private const float MoistureFrequency = 1f / 600f;
-	private const float MacroNoiseFrequency = 1f / 110f;
-	private const float DetailNoiseFrequency = 1f / 8f;
-	private const float MacroNoiseWeight = 0.55f;
-	private const float DetailNoiseWeight = 0.45f;
-	private const float RockSlopeStart = 0.35f;
-	private const float RockSlopeEnd = 1.1f;
-	private const float HighRockStart = 0.55f;
-	private const float HighRockEnd = 0.85f;
-	private const float HighRockStrength = 0.6f;
-	private const float ShoreWidth = 0.03f;
+	private const float MacroNoiseFrequency = 1f / 40f;
+	private const float DetailNoiseFrequency = 1f / 6f;
+	private const float MacroNoiseWeight = 0.3f;
+	private const float DetailNoiseWeight = 0.7f;
 
 	/// <summary>
 	/// Builds an RGBA splat texture covering the heightfield sample rectangle
@@ -68,6 +60,21 @@ public static class TerrainSplatMapBuilder
 		return colors;
 	}
 
+	private static Vector4 TileWeights(MapTileType tile) => tile switch
+	{
+		MapTileType.Forest or MapTileType.Grassland => new Vector4(1f, 0f, 0f, 0f),
+		MapTileType.Hill => new Vector4(0.5f, 0.5f, 0f, 0f),
+		MapTileType.Mountain => new Vector4(0f, 1f, 0f, 0f),
+		MapTileType.Snow or MapTileType.Ice => new Vector4(0f, 0f, 1f, 0f),
+		MapTileType.Desert => new Vector4(0f, 0f, 0f, 1f),
+		MapTileType.Tundra => new Vector4(0.6f, 0f, 0f, 0.4f),
+		_ => new Vector4(0f, 0f, 0f, 1f)
+	};
+
+	private static bool IsWaterSurface(MapTileType tile) => tile is
+		MapTileType.DeepWater or MapTileType.Water or MapTileType.Lake or
+		MapTileType.River or MapTileType.Waterfall;
+
 	private static Color Pack(Vector4 weights) => new(
 		ToByte(weights.X),
 		ToByte(weights.Y),
@@ -90,231 +97,80 @@ public static class TerrainSplatMapBuilder
 		return top + (bottom - top) * fz;
 	}
 
-	private readonly struct TerrainSample
-	{
-		public float Height { get; init; }
-		public float LakeRiver { get; init; }
-		public float Ice { get; init; }
-	}
-
 	private sealed class SplatContext
 	{
 		private readonly WorldMap _map;
 		private readonly ProceduralNoise _macroNoise;
 		private readonly ProceduralNoise _detailNoise;
-		private readonly ProceduralNoise _temperatureNoise;
-		private readonly ProceduralNoise _moistureNoise;
-		private readonly float _waterLevel;
-		private readonly float _effectiveWaterLevel;
-		private readonly float _landRange;
-		private readonly float _snowLine;
-		private readonly float _snowTempThreshold;
-		private readonly float _tundraTempThreshold;
-		private readonly float _desertMoistureThreshold;
 
 		public SplatContext(WorldMap map)
 		{
 			_map = map;
-			var parameters = map.Parameters;
-			var weights = parameters.BiomeWeights;
-			_waterLevel = parameters.WaterLevel;
-			_effectiveWaterLevel = Math.Clamp(parameters.WaterLevel * (0.5f + 0.5f * weights.Ocean), 0f, 1f);
-			_landRange = MathF.Max(1f - _effectiveWaterLevel, 0.0001f);
-			_snowLine = Math.Clamp(1f - 0.25f * weights.Snow, 0f, 1f);
-			_snowTempThreshold = Math.Clamp(0.25f * weights.Snow, 0f, 1f);
-			_tundraTempThreshold = Math.Clamp(0.45f * weights.Tundra, 0f, 1f);
-			_desertMoistureThreshold = Math.Clamp(
-				0.35f * weights.Desert / MathF.Max(weights.Forest, 0.0001f),
-				0f,
-				1f);
-
 			_macroNoise = new ProceduralNoise(
-				unchecked(parameters.Seed + 911),
+				unchecked(map.Parameters.Seed + 911),
 				NoiseAlgorithm.OpenSimplex2,
 				MacroNoiseFrequency);
-			_macroNoise.EnableFbm(3);
+			_macroNoise.EnableFbm(2);
 			_detailNoise = new ProceduralNoise(
-				unchecked(parameters.Seed + 1013),
+				unchecked(map.Parameters.Seed + 1013),
 				NoiseAlgorithm.OpenSimplex2,
 				DetailNoiseFrequency);
 			_detailNoise.EnableFbm(2);
-			_temperatureNoise = new ProceduralNoise(
-				unchecked(parameters.Seed + 503),
-				NoiseAlgorithm.OpenSimplex2,
-				TemperatureFrequency);
-			_temperatureNoise.EnableFbm(3);
-			_moistureNoise = new ProceduralNoise(
-				unchecked(parameters.Seed + 607),
-				NoiseAlgorithm.OpenSimplex2,
-				MoistureFrequency);
-			_moistureNoise.EnableFbm(4);
 		}
 
 		public Vector4 ComputeWeights(float worldX, float worldZ)
 		{
-			var sample = SampleTerrain(worldX, worldZ);
-			var slope = ComputeSlope(worldX, worldZ);
+			var spacing = _map.SpacingMeters;
+			var column = Math.Clamp(worldX / spacing, 0f, _map.Width - 1);
+			var row = Math.Clamp(worldZ / spacing, 0f, _map.Height - 1);
+			var x1 = (int)column;
+			var z1 = (int)row;
+			var x2 = Math.Min(x1 + 1, _map.Width - 1);
+			var z2 = Math.Min(z1 + 1, _map.Height - 1);
+			var fx = column - x1;
+			var fz = row - z1;
+
+			var w00 = TileWeights(_map[x1, z1].MapTile);
+			var w10 = TileWeights(_map[x2, z1].MapTile);
+			var w01 = TileWeights(_map[x1, z2].MapTile);
+			var w11 = TileWeights(_map[x2, z2].MapTile);
+			var baseGrass = Bilinear(w00.X, w10.X, w01.X, w11.X, fx, fz);
+			var baseRock = Bilinear(w00.Y, w10.Y, w01.Y, w11.Y, fx, fz);
+			var baseSnow = Bilinear(w00.Z, w10.Z, w01.Z, w11.Z, fx, fz);
+			var baseSand = Bilinear(w00.W, w10.W, w01.W, w11.W, fx, fz);
+			var land = Bilinear(
+				IsWaterSurface(_map[x1, z1].MapTile) ? 0f : 1f,
+				IsWaterSurface(_map[x2, z1].MapTile) ? 0f : 1f,
+				IsWaterSurface(_map[x1, z2].MapTile) ? 0f : 1f,
+				IsWaterSurface(_map[x2, z2].MapTile) ? 0f : 1f,
+				fx,
+				fz);
+
 			var macro = _macroNoise.GetNormalized2D(worldX, worldZ);
 			var detail = _detailNoise.GetNormalized2D(worldX, worldZ);
-			var noiseValue = macro * MacroNoiseWeight + detail * DetailNoiseWeight;
-			var detailPerturb = detail - 0.5f;
+			var variation = macro * MacroNoiseWeight + detail * DetailNoiseWeight - 0.5f;
+			var accent = SmoothStep(0.35f, 0.85f, detail);
 
-			var altitude = Math.Clamp(
-				(sample.Height - _effectiveWaterLevel) / _landRange,
-				0f,
-				1f);
+			var grass = baseGrass * (1f + variation * 0.5f);
+			var rock = baseRock * (1f - variation * 0.5f);
+			var snow = baseSnow * (1f + variation * 0.25f);
+			var sand = baseSand * (1f - variation * 0.25f);
 
-			// Continuous climate matching BiomeClassifier, plus detail-noise perturbation so
-			// snow/tundra/desert edges break up organically within heightfield tiles.
-			var latitude = Math.Clamp(
-				worldZ / MathF.Max((_map.Height - 1) * _map.SpacingMeters, 0.0001f),
-				0f,
-				1f);
-			var latitudeTemp = 1f - MathF.Abs(latitude * 2f - 1f);
-			var temperature = latitudeTemp * 0.9f +
-				(_temperatureNoise.GetNormalized2D(worldX, worldZ) - 0.5f) * 0.35f -
-				altitude * 0.4f;
-			var temperatureNoisy = temperature + detailPerturb * 0.12f;
-			var moistureNoisy =
-				_moistureNoise.GetNormalized2D(worldX, worldZ) + detailPerturb * 0.15f;
+			// Noise-driven accent patches keep single-material tiles from being flat:
+			// rock/dirt in grass and desert, grass on rock, exposed rock in snow.
+			rock += accent * land * 0.3f * (baseGrass + baseSand);
+			grass += accent * land * 0.12f * baseRock;
+			rock += accent * land * 0.15f * baseSnow;
 
-			var snowClimate = 1f - SmoothStep(
-				_snowTempThreshold - 0.05f,
-				_snowTempThreshold + 0.05f,
-				temperatureNoisy);
-			var tundra = 1f - SmoothStep(
-				_tundraTempThreshold - 0.05f,
-				_tundraTempThreshold + 0.05f,
-				temperatureNoisy);
-			var snowBiome = MathF.Max(snowClimate, tundra * 0.35f);
-			var warm = 1f - tundra;
-			var desert = warm * (1f - SmoothStep(
-				_desertMoistureThreshold - 0.04f,
-				_desertMoistureThreshold + 0.04f,
-				moistureNoisy));
-
-			var rock = MathF.Max(
-				SmoothStep(
-					RockSlopeStart,
-					RockSlopeEnd,
-					slope + (noiseValue - 0.5f) * 0.45f),
-				SmoothStep(
-					HighRockStart,
-					HighRockEnd,
-					altitude + (noiseValue - 0.5f) * 0.08f) * HighRockStrength);
-			rock *= 0.8f + 0.2f * noiseValue;
-
-			var snow = SmoothStep(
-				_snowLine - 0.05f,
-				_snowLine + 0.05f,
-				altitude + (noiseValue - 0.5f) * 0.08f);
-			snow = MathF.Max(snow, snowBiome * (0.8f + 0.2f * noiseValue));
-
-			var sand = desert * (0.75f + 0.25f * noiseValue);
-			var shore = 1f - SmoothStep(
-				0f,
-				ShoreWidth,
-				sample.Height - _waterLevel + (noiseValue - 0.5f) * 0.015f);
-			sand = MathF.Max(sand, shore);
-
-			var grass = MathF.Max(0f, 1f - (rock + snow + sand));
-
-			// Lake/river beds and submerged ground use sand; frozen water uses snow.
-			var lakeRiver = SmoothStep(0.35f, 0.65f, sample.LakeRiver + detailPerturb * 0.25f);
-			var submerged = sample.Height <= _waterLevel ? 1f : 0f;
-			var waterBed = MathF.Max(lakeRiver, submerged);
-			if (waterBed > 0f)
-			{
-				var keep = 1f - waterBed;
-				grass *= keep;
-				rock *= keep;
-				snow *= keep;
-				sand = sand * keep + waterBed;
-			}
-
-			var ice = SmoothStep(0.35f, 0.65f, sample.Ice + detailPerturb * 0.25f);
-			if (ice > 0f)
-			{
-				var keep = 1f - ice;
-				grass *= keep;
-				rock *= keep;
-				sand *= keep;
-				snow = snow * keep + ice;
-			}
+			grass = MathF.Max(0f, grass);
+			rock = MathF.Max(0f, rock);
+			snow = MathF.Max(0f, snow);
+			sand = MathF.Max(0f, sand);
 
 			var sum = grass + rock + snow + sand;
 			return sum > 0f
 				? new Vector4(grass / sum, rock / sum, snow / sum, sand / sum)
 				: new Vector4(1f, 0f, 0f, 0f);
-		}
-
-		private TerrainSample SampleTerrain(float worldX, float worldZ)
-		{
-			var spacing = _map.SpacingMeters;
-			var column = Math.Clamp(worldX / spacing, 0f, _map.Width - 1);
-			var row = Math.Clamp(worldZ / spacing, 0f, _map.Height - 1);
-			var x1 = (int)column;
-			var z1 = (int)row;
-			var x2 = Math.Min(x1 + 1, _map.Width - 1);
-			var z2 = Math.Min(z1 + 1, _map.Height - 1);
-			var fx = column - x1;
-			var fz = row - z1;
-
-			var t00 = _map[x1, z1];
-			var t10 = _map[x2, z1];
-			var t01 = _map[x1, z2];
-			var t11 = _map[x2, z2];
-
-			return new TerrainSample
-			{
-				Height = Bilinear(t00.Height, t10.Height, t01.Height, t11.Height, fx, fz),
-				LakeRiver = Bilinear(
-					t00.IsLake || t00.IsRiver ? 1f : 0f,
-					t10.IsLake || t10.IsRiver ? 1f : 0f,
-					t01.IsLake || t01.IsRiver ? 1f : 0f,
-					t11.IsLake || t11.IsRiver ? 1f : 0f,
-					fx,
-					fz),
-				Ice = Bilinear(
-					t00.IsIce ? 1f : 0f,
-					t10.IsIce ? 1f : 0f,
-					t01.IsIce ? 1f : 0f,
-					t11.IsIce ? 1f : 0f,
-					fx,
-					fz)
-			};
-		}
-
-		private float SampleHeight(float worldX, float worldZ)
-		{
-			var spacing = _map.SpacingMeters;
-			var column = Math.Clamp(worldX / spacing, 0f, _map.Width - 1);
-			var row = Math.Clamp(worldZ / spacing, 0f, _map.Height - 1);
-			var x1 = (int)column;
-			var z1 = (int)row;
-			var x2 = Math.Min(x1 + 1, _map.Width - 1);
-			var z2 = Math.Min(z1 + 1, _map.Height - 1);
-			var fx = column - x1;
-			var fz = row - z1;
-
-			var h00 = _map[x1, z1].Height;
-			var h10 = _map[x2, z1].Height;
-			var h01 = _map[x1, z2].Height;
-			var h11 = _map[x2, z2].Height;
-			var top = h00 + (h10 - h00) * fx;
-			var bottom = h01 + (h11 - h01) * fx;
-			return top + (bottom - top) * fz;
-		}
-
-		private float ComputeSlope(float worldX, float worldZ)
-		{
-			var step = _map.SpacingMeters * 0.5f;
-			var elevation = _map.Parameters.Elevation;
-			var dx = (SampleHeight(worldX + step, worldZ) - SampleHeight(worldX - step, worldZ)) *
-				elevation / (2f * step);
-			var dz = (SampleHeight(worldX, worldZ + step) - SampleHeight(worldX, worldZ - step)) *
-				elevation / (2f * step);
-			return MathF.Sqrt(dx * dx + dz * dz);
 		}
 	}
 }

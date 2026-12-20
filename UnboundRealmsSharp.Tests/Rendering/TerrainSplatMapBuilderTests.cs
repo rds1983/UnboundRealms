@@ -7,29 +7,15 @@ namespace UnboundRealmsSharp.Tests.Rendering;
 
 public class TerrainSplatMapBuilderTests
 {
-	private static BiomeWeights TemperateWeights() => new()
+	private static WorldMap CreateMap(MapTileType tileType, float height = 0.5f)
 	{
-		Forest = 1f,
-		Snow = 0f,
-		Tundra = 0f,
-		Desert = 0f,
-		Ocean = 1f,
-		Ice = 1f
-	};
-
-	private static WorldMap CreateFlatMap(BiomeWeights? weights = null, float height = 0.5f)
-	{
-		var parameters = new WorldParameters
-		{
-			Seed = 1,
-			Size = 1,
-			Elevation = 100f,
-			WaterLevel = 0.35f,
-			BiomeWeights = weights ?? new BiomeWeights()
-		};
+		var parameters = new WorldParameters { Seed = 1, Size = 1, Elevation = 100f, WaterLevel = 0.35f };
 		var map = new WorldMap(parameters, 17, 17);
 		foreach (var tile in map.Tiles)
+		{
 			tile.Height = height;
+			tile.MapTile = tileType;
+		}
 		return map;
 	}
 
@@ -52,115 +38,133 @@ public class TerrainSplatMapBuilderTests
 		return Weights(colors[y * resolution + x]);
 	}
 
-	[Fact]
-	public void BuildPatchColors_FlatLowlandIsMostlyGrass()
+	[Theory]
+	[InlineData(MapTileType.Forest)]
+	[InlineData(MapTileType.Grassland)]
+	public void TileType_GrassTilesAreMostlyGrass(MapTileType tileType)
 	{
-		var map = CreateFlatMap(TemperateWeights());
+		var weights = SampleAt(CreateMap(tileType), 8, 8);
 
-		var weights = SampleAt(map, 8, 8);
-
-		Assert.True(weights.X > 0.9f, $"Expected grass-dominant lowland, got {weights}.");
+		Assert.True(weights.X > 0.6f, $"Expected grass-dominant {tileType}, got {weights}.");
 	}
 
 	[Fact]
-	public void BuildPatchColors_SteepSlopeIsMostlyRock()
+	public void TileType_HillMixesGrassAndRock()
 	{
-		var map = CreateFlatMap(TemperateWeights());
+		var weights = SampleAt(CreateMap(MapTileType.Hill), 8, 8);
+
+		Assert.True(weights.X > 0.15f && weights.Y > 0.15f, $"Expected grass/rock mix, got {weights}.");
+	}
+
+	[Fact]
+	public void TileType_MountainIsMostlyRock()
+	{
+		var weights = SampleAt(CreateMap(MapTileType.Mountain), 8, 8);
+
+		Assert.True(weights.Y > 0.7f, $"Expected rock-dominant mountain, got {weights}.");
+	}
+
+	[Theory]
+	[InlineData(MapTileType.Snow)]
+	[InlineData(MapTileType.Ice)]
+	public void TileType_SnowAndIceAreMostlySnow(MapTileType tileType)
+	{
+		var weights = SampleAt(CreateMap(tileType), 8, 8);
+
+		Assert.True(weights.Z > 0.7f, $"Expected snow-dominant {tileType}, got {weights}.");
+	}
+
+	[Fact]
+	public void TileType_DesertIsMostlySand()
+	{
+		var weights = SampleAt(CreateMap(MapTileType.Desert), 8, 8);
+
+		Assert.True(weights.W > 0.6f, $"Expected sand-dominant desert, got {weights}.");
+	}
+
+	[Fact]
+	public void TileType_TundraMixesGrassAndSand()
+	{
+		var weights = SampleAt(CreateMap(MapTileType.Tundra), 8, 8);
+
+		Assert.True(weights.X > 0.4f && weights.W > 0.15f, $"Expected grass/sand tundra, got {weights}.");
+	}
+
+	[Theory]
+	[InlineData(MapTileType.DeepWater)]
+	[InlineData(MapTileType.Water)]
+	[InlineData(MapTileType.Lake)]
+	[InlineData(MapTileType.River)]
+	[InlineData(MapTileType.Waterfall)]
+	public void TileType_WaterBedsAreSand(MapTileType tileType)
+	{
+		var weights = SampleAt(CreateMap(tileType), 8, 8);
+
+		Assert.Equal(1f, weights.W, 2);
+	}
+
+	[Fact]
+	public void TileType_BlendsBetweenAdjacentTileTypes()
+	{
+		var map = CreateMap(MapTileType.Forest);
 		for (var y = 0; y < map.Height; y++)
-			for (var x = 0; x < map.Width; x++)
-				map[x, y].Height = 0.3f + 0.05f * x;
+			for (var x = 8; x < map.Width; x++)
+				map[x, y].MapTile = MapTileType.Mountain;
 
-		var weights = SampleAt(map, 8, 8);
+		var colors = TerrainSplatMapBuilder.BuildPatchColors(map, 7, 8, 8, 9, 5);
 
-		Assert.True(weights.Y > 0.7f, $"Expected rock-dominant steep slope, got {weights}.");
-	}
-
-	[Fact]
-	public void BuildPatchColors_HighAltitudeIsMostlySnow()
-	{
-		var weightsConfig = new BiomeWeights
+		var hasBlend = false;
+		foreach (var color in colors)
 		{
-			Forest = 1f,
-			Snow = 1f,
-			Tundra = 1f,
-			Desert = 0f,
-			Ocean = 1f,
-			Ice = 1f
-		};
-		var map = CreateFlatMap(weightsConfig, height: 0.95f);
-
-		var weights = SampleAt(map, 8, 8);
-
-		Assert.True(weights.Z > weights.Y && weights.Z > weights.X, $"Expected snow-dominant peak, got {weights}.");
-	}
-
-	[Fact]
-	public void BuildPatchColors_DesertClimateIsMostlySand()
-	{
-		var weightsConfig = new BiomeWeights
-		{
-			Forest = 0.0001f,
-			Snow = 0f,
-			Tundra = 0f,
-			Desert = 1f,
-			Ocean = 1f,
-			Ice = 0f
-		};
-		var map = CreateFlatMap(weightsConfig);
-
-		var weights = SampleAt(map, 8, 8);
-
-		Assert.True(weights.W > 0.7f, $"Expected sand-dominant desert, got {weights}.");
-	}
-
-	[Fact]
-	public void BuildPatchColors_ShorelineIsSandy()
-	{
-		var map = CreateFlatMap(TemperateWeights(), height: 0.351f);
-
-		var weights = SampleAt(map, 8, 8);
-
-		Assert.True(weights.W > 0.5f, $"Expected sandy shoreline, got {weights}.");
-	}
-
-	[Fact]
-	public void BuildPatchColors_WaterBedsAreSandAndIceIsSnow()
-	{
-		var water = CreateFlatMap(TemperateWeights(), height: 0.2f);
-		var lake = CreateFlatMap(TemperateWeights());
-		lake[8, 8].LakeId = 0;
-		var river = CreateFlatMap(TemperateWeights());
-		river[8, 8].IsRiver = true;
-		var ice = CreateFlatMap(TemperateWeights());
-		ice[8, 8].LakeId = 0;
-		ice[8, 8].IsIce = true;
-
-		foreach (var map in new[] { water, lake, river })
-		{
-			var weights = SampleAt(map, 8, 8);
-			Assert.Equal(1f, weights.W, 2);
+			var weights = Weights(color);
+			if (weights.X > 0.1f && weights.Y > 0.1f)
+			{
+				hasBlend = true;
+				break;
+			}
 		}
 
-		var iceWeights = SampleAt(ice, 8, 8);
-		Assert.Equal(1f, iceWeights.Z, 2);
+		Assert.True(hasBlend, "Expected blended grass/rock weights across the tile-type boundary.");
 	}
 
 	[Fact]
-	public void BuildPatchColors_IgnoresMapTilePainting()
+	public void TileType_IgnoresHeightAndSlope()
 	{
-		var map = CreateFlatMap(TemperateWeights());
-		foreach (var tile in map.Tiles)
-			tile.MapTile = MapTileType.Mountain;
+		var flat = CreateMap(MapTileType.Forest);
+		var sloped = CreateMap(MapTileType.Forest);
+		for (var y = 0; y < sloped.Height; y++)
+			for (var x = 0; x < sloped.Width; x++)
+				sloped[x, y].Height = 0.1f + 0.05f * x + 0.02f * y;
 
-		var weights = SampleAt(map, 8, 8);
+		var flatColors = TerrainSplatMapBuilder.BuildPatchColors(flat, 0, 0, 16, 16, 17);
+		var slopedColors = TerrainSplatMapBuilder.BuildPatchColors(sloped, 0, 0, 16, 16, 17);
 
-		Assert.True(weights.X > 0.9f, $"Map tile classification should not paint terrain, got {weights}.");
+		Assert.Equal(flatColors, slopedColors);
+	}
+
+	[Fact]
+	public void BuildPatchColors_VariesWithinASingleTile()
+	{
+		var map = CreateMap(MapTileType.Forest);
+
+		var colors = TerrainSplatMapBuilder.BuildPatchColors(map, 8, 8, 9, 9, 33);
+
+		var minRock = 1f;
+		var maxRock = 0f;
+		foreach (var color in colors)
+		{
+			var rock = color.G / 255f;
+			minRock = MathF.Min(minRock, rock);
+			maxRock = MathF.Max(maxRock, rock);
+		}
+
+		Assert.True(maxRock - minRock > 0.03f, $"Expected sub-tile variation, got {minRock}..{maxRock}.");
 	}
 
 	[Fact]
 	public void BuildPatchColors_PacksWeightsIntoRgba()
 	{
-		var map = CreateFlatMap(TemperateWeights());
+		var map = CreateMap(MapTileType.Hill);
 
 		var colors = TerrainSplatMapBuilder.BuildPatchColors(map, 0, 0, 16, 16, 5);
 
@@ -205,10 +209,14 @@ public class TerrainSplatMapBuilderTests
 	[Fact]
 	public void BuildPatchColors_AdjacentPatchesMatchAlongSharedEdge()
 	{
-		var map = CreateFlatMap(new BiomeWeights());
+		var map = CreateMap(MapTileType.Hill);
 		for (var y = 0; y < map.Height; y++)
 			for (var x = 0; x < map.Width; x++)
-				map[x, y].Height = 0.3f + 0.02f * x + 0.01f * y;
+				map[x, y].MapTile = (x + y) % 3 == 0
+					? MapTileType.Mountain
+					: (x + y) % 3 == 1
+						? MapTileType.Forest
+						: MapTileType.Desert;
 
 		const int resolution = 17;
 		var left = TerrainSplatMapBuilder.BuildPatchColors(map, 0, 0, 8, 16, resolution);
@@ -219,55 +227,9 @@ public class TerrainSplatMapBuilderTests
 	}
 
 	[Fact]
-	public void BuildPatchColors_ProducesSmoothIntermediateTransitions()
-	{
-		var map = CreateFlatMap(TemperateWeights());
-		for (var y = 0; y < map.Height; y++)
-			for (var x = 0; x < map.Width; x++)
-				map[x, y].Height = 0.33f + 0.0025f * x;
-
-		var colors = TerrainSplatMapBuilder.BuildPatchColors(map, 0, 0, 16, 16, 65);
-
-		var hasBlend = false;
-		foreach (var color in colors)
-		{
-			var sand = color.A / 255f;
-			if (sand > 0.05f && sand < 0.95f)
-			{
-				hasBlend = true;
-				break;
-			}
-		}
-
-		Assert.True(hasBlend, "Expected intermediate shoreline weights at sub-cell splat resolution.");
-	}
-
-	[Fact]
-	public void BuildPatchColors_VariesWithinASingleHeightfieldTile()
-	{
-		var map = CreateFlatMap(TemperateWeights());
-		for (var y = 0; y < map.Height; y++)
-			for (var x = 0; x < map.Width; x++)
-				map[x, y].Height = 0.3f + 0.02f * x;
-
-		var colors = TerrainSplatMapBuilder.BuildPatchColors(map, 8, 8, 9, 9, 33);
-
-		var minRock = 1f;
-		var maxRock = 0f;
-		foreach (var color in colors)
-		{
-			var rock = color.G / 255f;
-			minRock = MathF.Min(minRock, rock);
-			maxRock = MathF.Max(maxRock, rock);
-		}
-
-		Assert.True(maxRock - minRock > 0.05f, $"Expected sub-tile variation, got {minRock}..{maxRock}.");
-	}
-
-	[Fact]
 	public void BuildPatchColors_ValidatesArguments()
 	{
-		var map = CreateFlatMap(TemperateWeights());
+		var map = CreateMap(MapTileType.Forest);
 
 		Assert.Throws<ArgumentNullException>(() =>
 			TerrainSplatMapBuilder.BuildPatchColors(null!, 0, 0, 1, 1, 8));
