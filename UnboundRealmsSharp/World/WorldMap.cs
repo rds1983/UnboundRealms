@@ -14,10 +14,8 @@ public sealed class WorldMap
 
 	private readonly Tile[] _tiles;
 	private readonly WorldChunk[] _chunks;
-	private readonly List<int> _lakeSizes = [];
-	private readonly List<float> _lakeSurfaces = [];
+	private readonly List<WaterBody> _waterBodies = [];
 	private readonly List<Region> _regions = [];
-	private readonly Dictionary<int, string> _lakeNames = [];
 	private readonly Dictionary<int, string> _riverNames = [];
 
 	public WorldParameters Parameters { get; }
@@ -30,11 +28,22 @@ public sealed class WorldMap
 
 	public IReadOnlyList<Tile> Tiles => _tiles;
 	public IReadOnlyList<WorldChunk> Chunks => _chunks;
+	public IReadOnlyList<WaterBody> WaterBodies => _waterBodies;
 	public IReadOnlyList<Region> Regions => _regions;
+	public int WaterBodyCount => _waterBodies.Count;
 	public int ChunkCount => _chunks.Length;
-	public IReadOnlyDictionary<int, string> LakeNames => _lakeNames;
 	public IReadOnlyDictionary<int, string> RiverNames => _riverNames;
-	public int LakeCount => _lakeSizes.Count;
+	public int LakeCount
+	{
+		get
+		{
+			var count = 0;
+			for (var i = 0; i < _waterBodies.Count; i++)
+				if (_waterBodies[i].Kind == WaterBodyKind.Lake)
+					count++;
+			return count;
+		}
+	}
 	public int RegionCount => _regions.Count;
 	public int RiverCount => _riverNames.Count;
 
@@ -138,20 +147,12 @@ public sealed class WorldMap
 		return count;
 	}
 
-	public int GetLakeSize(int lakeId)
+	public WaterBody GetWaterBody(int id)
 	{
-		if (lakeId < 0 || lakeId >= _lakeSizes.Count)
-			throw new ArgumentOutOfRangeException(nameof(lakeId), lakeId, "Lake id is out of range.");
+		if (id < 0 || id >= _waterBodies.Count)
+			throw new ArgumentOutOfRangeException(nameof(id), id, "Water body id is out of range.");
 
-		return _lakeSizes[lakeId];
-	}
-
-	public float GetLakeSurface(int lakeId)
-	{
-		if (lakeId < 0 || lakeId >= _lakeSurfaces.Count)
-			throw new ArgumentOutOfRangeException(nameof(lakeId), lakeId, "Lake id is out of range.");
-
-		return _lakeSurfaces[lakeId];
+		return _waterBodies[id];
 	}
 
 	public Region GetRegion(int regionId)
@@ -160,16 +161,6 @@ public sealed class WorldMap
 			throw new ArgumentOutOfRangeException(nameof(regionId), regionId, "Region id is out of range.");
 
 		return _regions[regionId];
-	}
-
-	public bool HasLakeName(int lakeId) => _lakeNames.ContainsKey(lakeId);
-
-	public string GetLakeName(int lakeId)
-	{
-		if (!_lakeNames.TryGetValue(lakeId, out var name))
-			throw new ArgumentOutOfRangeException(nameof(lakeId), lakeId, "Lake id is not present.");
-
-		return name;
 	}
 
 	public bool HasRiverName(int riverId) => _riverNames.ContainsKey(riverId);
@@ -188,23 +179,38 @@ public sealed class WorldMap
 		return riverId >= 0 ? GetRiverName(riverId) : null;
 	}
 
-	internal int AddLake(int size, float surface)
+	internal WaterBody AddWaterBody(
+		WaterBodyKind kind,
+		float surfaceLevel,
+		int sampleCount,
+		int minX,
+		int minY,
+		int maxX,
+		int maxY)
 	{
-		if (size < 1)
-			throw new ArgumentOutOfRangeException(nameof(size), size, "Lake size must be at least 1.");
-		if (!float.IsFinite(surface))
-			throw new ArgumentOutOfRangeException(nameof(surface), surface, "Lake surface must be finite.");
-
-		var lakeId = _lakeSizes.Count;
-		_lakeSizes.Add(size);
-		_lakeSurfaces.Add(surface);
-		return lakeId;
+		var body = new WaterBody(
+			_waterBodies.Count,
+			kind,
+			surfaceLevel,
+			sampleCount,
+			minX,
+			minY,
+			maxX,
+			maxY);
+		_waterBodies.Add(body);
+		return body;
 	}
 
-	internal void ResetLakes()
+	internal void RemoveWaterBodiesOfKind(WaterBodyKind kind)
 	{
-		_lakeSizes.Clear();
-		_lakeSurfaces.Clear();
+		for (var i = _waterBodies.Count - 1; i >= 0; i--)
+			if (_waterBodies[i].Kind == kind)
+				_waterBodies.RemoveAt(i);
+	}
+
+	internal void ResetWaterBodies()
+	{
+		_waterBodies.Clear();
 	}
 
 	internal Region AddRegion(int size)
@@ -224,18 +230,9 @@ public sealed class WorldMap
 
 	internal void ResetNames()
 	{
-		_lakeNames.Clear();
+		for (var i = 0; i < _waterBodies.Count; i++)
+			_waterBodies[i].Name = string.Empty;
 		_riverNames.Clear();
-	}
-
-	internal void SetLakeName(int lakeId, string name)
-	{
-		if (lakeId < 0)
-			throw new ArgumentOutOfRangeException(nameof(lakeId), lakeId, "Lake id must be non-negative.");
-		if (string.IsNullOrWhiteSpace(name))
-			throw new ArgumentException("Lake name must be non-empty.", nameof(name));
-
-		_lakeNames[lakeId] = name;
 	}
 
 	internal void SetRiverName(int riverId, string name)

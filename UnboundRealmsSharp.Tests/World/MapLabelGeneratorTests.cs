@@ -54,20 +54,20 @@ public class MapLabelGeneratorTests
 	public void LakeAndRiverLabels_RespectThresholdsAndOrder()
 	{
 		var map = new WorldMap(Parameters, 10, 10);
-		map.AddLake(24, 0.6f);
-		map.AddLake(4, 0.6f);
-		map.SetLakeName(0, "Lake Big");
-		map.SetLakeName(1, "Lake Small");
+		var bigLakeBody = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 24, 0, 0, 7, 2);
+		bigLakeBody.Name = "Lake Big";
+		var smallLakeBody = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 4, 8, 8, 9, 9);
+		smallLakeBody.Name = "Lake Small";
 		map.SetRiverName(0, "Big River");
 		map.SetRiverName(1, "Small River");
 
 		for (var y = 0; y <= 2; y++)
 		for (var x = 0; x <= 7; x++)
-			map[x, y].LakeId = 0;
+			map[x, y].WaterBody = bigLakeBody;
 
 		for (var y = 8; y <= 9; y++)
 		for (var x = 8; x <= 9; x++)
-			map[x, y].LakeId = 1;
+			map[x, y].WaterBody = smallLakeBody;
 
 		for (var x = 0; x <= 7; x++)
 		{
@@ -83,7 +83,7 @@ public class MapLabelGeneratorTests
 		var bigLake = Assert.Single(labels, l => l.Text == "Lake Big");
 		Assert.Equal(WorldMapLabelKind.Lake, bigLake.Kind);
 		Assert.Equal(24, bigLake.TileCount);
-		Assert.Equal(0, map[bigLake.TileX, bigLake.TileY].LakeId);
+		Assert.Same(bigLakeBody, map[bigLake.TileX, bigLake.TileY].WaterBody);
 		Assert.DoesNotContain(labels, l => l.Text == "Lake Small");
 
 		var bigRiver = Assert.Single(labels, l => l.Text == "Big River");
@@ -100,11 +100,11 @@ public class MapLabelGeneratorTests
 	{
 		var map = new WorldMap(Parameters, 4, 4);
 		var region = map.AddRegion(16);
-		map.AddLake(1, 0.6f);
+		var lake = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 16, 0, 0, 3, 3);
 		foreach (var tile in map.Tiles)
 		{
 			tile.Region = region;
-			tile.LakeId = 0;
+			tile.WaterBody = lake;
 		}
 
 		var labels = new MapLabelGenerator().Generate(map);
@@ -150,7 +150,9 @@ public class MapLabelGeneratorTests
 					break;
 				case WorldMapLabelKind.Lake:
 					Assert.True(tile.IsLake);
-					Assert.Equal(label.Text, map.GetLakeName(tile.LakeId));
+					Assert.NotNull(tile.WaterBody);
+					Assert.True(tile.WaterBody!.HasName);
+					Assert.Equal(label.Text, tile.WaterBody!.Name);
 					Assert.True(label.TileCount >= MapLabelGenerator.MinLakeSize);
 					break;
 				case WorldMapLabelKind.River:

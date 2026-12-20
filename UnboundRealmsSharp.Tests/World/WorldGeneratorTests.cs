@@ -15,6 +15,7 @@ public class WorldGeneratorTests
 		Assert.Equal(a.Height, b.Height);
 		Assert.Equal(a.Tiles.Count, b.Tiles.Count);
 		Assert.Equal(a.LakeCount, b.LakeCount);
+		Assert.Equal(a.WaterBodyCount, b.WaterBodyCount);
 		Assert.Equal(a.RegionCount, b.RegionCount);
 		Assert.Equal(a.RiverCount, b.RiverCount);
 		Assert.Equal(a.ChunkCount, b.ChunkCount);
@@ -30,8 +31,8 @@ public class WorldGeneratorTests
 			Assert.Equal(ta.IsRiver, tb.IsRiver);
 			Assert.Equal(ta.RiverDirection, tb.RiverDirection);
 			Assert.Equal(ta.RiverId, tb.RiverId);
-			Assert.Equal(ta.LakeId, tb.LakeId);
-			Assert.Equal(ta.LakeSurfaceLevel, tb.LakeSurfaceLevel);
+			Assert.Equal(ta.WaterBody?.Id, tb.WaterBody?.Id);
+			Assert.Equal(ta.WaterBody?.Kind, tb.WaterBody?.Kind);
 			Assert.Equal(ta.IsWaterfall, tb.IsWaterfall);
 			Assert.Equal(ta.WaterfallDropMeters, tb.WaterfallDropMeters);
 			Assert.Equal(ta.IsIce, tb.IsIce);
@@ -41,11 +42,19 @@ public class WorldGeneratorTests
 			Assert.Equal(ta.Region?.Theme, tb.Region?.Theme);
 		}
 
-		for (var lakeId = 0; lakeId < a.LakeCount; lakeId++)
+		for (var bodyId = 0; bodyId < a.WaterBodyCount; bodyId++)
 		{
-			Assert.Equal(a.GetLakeSize(lakeId), b.GetLakeSize(lakeId));
-			Assert.Equal(a.GetLakeSurface(lakeId), b.GetLakeSurface(lakeId));
-			Assert.Equal(a.GetLakeName(lakeId), b.GetLakeName(lakeId));
+			var ba = a.WaterBodies[bodyId];
+			var bb = b.WaterBodies[bodyId];
+			Assert.Equal(ba.Id, bb.Id);
+			Assert.Equal(ba.Kind, bb.Kind);
+			Assert.Equal(ba.SurfaceLevel, bb.SurfaceLevel);
+			Assert.Equal(ba.SampleCount, bb.SampleCount);
+			Assert.Equal(ba.MinX, bb.MinX);
+			Assert.Equal(ba.MinY, bb.MinY);
+			Assert.Equal(ba.MaxX, bb.MaxX);
+			Assert.Equal(ba.MaxY, bb.MaxY);
+			Assert.Equal(ba.Name, bb.Name);
 		}
 
 		for (var regionId = 0; regionId < a.RegionCount; regionId++)

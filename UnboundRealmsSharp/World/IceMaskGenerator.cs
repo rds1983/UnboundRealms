@@ -46,7 +46,7 @@ public sealed class IceMaskGenerator
 
 				var worldX = x * spacing;
 				var altitude = isLake
-					? Math.Clamp((tile.LakeSurfaceLevel - waterLevel) / landRange, 0f, 1f)
+					? Math.Clamp((tile.WaterBody!.SurfaceLevel - waterLevel) / landRange, 0f, 1f)
 					: 0f;
 				var temperatureNoiseValue = (temperatureNoise.GetNormalized2D(worldX, worldY) - 0.5f) * 0.35f;
 				var floeNoiseValue = (floeNoise.GetNormalized2D(worldX, worldY) - 0.5f) * 0.15f;

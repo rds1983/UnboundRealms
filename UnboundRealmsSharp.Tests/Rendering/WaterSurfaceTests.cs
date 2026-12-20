@@ -6,71 +6,105 @@ namespace UnboundRealmsSharp.Tests.Rendering;
 
 public class WaterSurfaceTests
 {
-	private static WorldMap CreateMap(WorldParameters parameters, int width = 5, int height = 5)
+	[Fact]
+	public void Constructor_ValidatesInputs()
 	{
-		return new WorldMap(parameters, width, height);
+		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 1 }, 3, 3);
+		var body = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 1, 1, 1, 1);
+		var settings = WaterBodySettings.CreateDefault(map, body);
+
+		Assert.Throws<ArgumentNullException>(() => new WaterSurface(null!, body, settings));
+		Assert.Throws<ArgumentNullException>(() => new WaterSurface(map, null!, settings));
+		Assert.Throws<ArgumentNullException>(() => new WaterSurface(map, body, null!));
 	}
 
 	[Fact]
-	public void WaterSurface_CoversTerrainFootprintAtWaterHeight()
+	public void WaterHeight_MatchesBodySurfaceAndElevation()
 	{
-		var parameters = new WorldParameters
-		{
-			Seed = 1,
-			Size = 1,
-			Elevation = 100f,
-			WaterLevel = 0.35f
-		};
-		var map = CreateMap(parameters);
-		var surface = new WaterSurface(map);
-		const float worldSize = 64f;
+		var parameters = new WorldParameters { Seed = 2, Size = 1, Elevation = 120f };
+		var map = new WorldMap(parameters, 4, 4);
+		var lakeBody = map.AddWaterBody(WaterBodyKind.Lake, 0.5f, 1, 1, 1, 1, 1);
+		var oceanBody = map.AddWaterBody(WaterBodyKind.Ocean, 0.35f, 1, 0, 0, 0, 0);
 
-		Assert.Equal(0.35f * 100f, surface.WaterHeight, 3);
-		Assert.Equal(worldSize, surface.Width, 3);
-		Assert.Equal(worldSize, surface.Depth, 3);
-		Assert.Equal(worldSize * 0.5f, surface.Transform.Translation.X, 3);
-		Assert.Equal(0.35f * 100f, surface.Transform.Translation.Y, 3);
-		Assert.Equal(worldSize * 0.5f, surface.Transform.Translation.Z, 3);
+		var lake = new WaterSurface(map, lakeBody, WaterBodySettings.CreateDefault(map, lakeBody));
+		var ocean = new WaterSurface(map, oceanBody, WaterBodySettings.CreateDefault(map, oceanBody));
 
-		// The origin-centered plane corners map onto the terrain corners.
-		var minCorner = Vector3.Transform(new Vector3(-surface.Width * 0.5f, 0f, -surface.Depth * 0.5f), surface.Transform);
-		var maxCorner = Vector3.Transform(new Vector3(surface.Width * 0.5f, 0f, surface.Depth * 0.5f), surface.Transform);
-		Assert.Equal(0f, minCorner.X, 3);
-		Assert.Equal(0f, minCorner.Z, 3);
-		Assert.Equal(worldSize, maxCorner.X, 3);
-		Assert.Equal(worldSize, maxCorner.Z, 3);
-		Assert.Equal(surface.WaterHeight, minCorner.Y, 3);
-		Assert.Equal(surface.WaterHeight, maxCorner.Y, 3);
+		Assert.Same(lakeBody, lake.Body);
+		Assert.Same(oceanBody, ocean.Body);
+		Assert.Equal(60f, lake.WaterHeight, 3);
+		Assert.Equal(42f, ocean.WaterHeight, 3);
+		Assert.NotSame(lake.Settings, ocean.Settings);
 	}
 
 	[Fact]
-	public void WaterSurface_MatchesRectangularTerrainAndParameters()
+	public void MeshPart_ThrowsBeforeGenerateMesh()
 	{
-		var parameters = new WorldParameters
-		{
-			Seed = 2,
-			Size = 1,
-			Elevation = 50f,
-			WaterLevel = 0.4f
-		};
-		var map = CreateMap(parameters, width: 6, height: 4);
-		var spacing = map.SpacingMeters;
-		var surface = new WaterSurface(map);
+		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 1 }, 3, 3);
+		var body = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 1, 1, 1, 1);
+		var surface = new WaterSurface(map, body, WaterBodySettings.CreateDefault(map, body));
 
-		Assert.Equal(20f, surface.WaterHeight, 3);
-		Assert.Equal(5f * spacing, surface.Width, 3);
-		Assert.Equal(3f * spacing, surface.Depth, 3);
-		Assert.Equal(2.5f * spacing, surface.Transform.Translation.X, 3);
-		Assert.Equal(1.5f * spacing, surface.Transform.Translation.Z, 3);
-	}
-
-	[Fact]
-	public void WaterSurface_ValidatesMapAndGenerationState()
-	{
-		Assert.Throws<ArgumentNullException>(() => new WaterSurface(null!));
-
-		var map = CreateMap(new WorldParameters { Seed = 1, Size = 1 });
-		var surface = new WaterSurface(map);
 		Assert.Throws<InvalidOperationException>(() => surface.MeshPart);
+	}
+
+	[Fact]
+	public void SettingsPresets_DifferByKindAndAreIndependent()
+	{
+		var map = new WorldMap(new WorldParameters { Seed = 7, Size = 1 }, 4, 4);
+		var lakeBody = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 1, 1, 1, 1);
+		var oceanBody = map.AddWaterBody(WaterBodyKind.Ocean, 0.35f, 1, 0, 0, 0, 0);
+
+		var lake = WaterBodySettings.CreateDefault(map, lakeBody);
+		var ocean = WaterBodySettings.CreateDefault(map, oceanBody);
+
+		Assert.Equal(WaterNormalMap.Lake, lake.NormalMap);
+		Assert.Equal(WaterNormalMap.Ocean, ocean.NormalMap);
+		Assert.NotEqual(lake.WaveStrength, ocean.WaveStrength);
+		Assert.NotEqual(lake.NormalTiling, ocean.NormalTiling);
+		Assert.NotEqual(lake.WaterTint, ocean.WaterTint);
+		Assert.NotSame(lake, WaterBodySettings.CreateDefault(map, lakeBody));
+	}
+
+	[Fact]
+	public void LakeVariation_IsDeterministicAndDiffersPerLake()
+	{
+		var mapA = new WorldMap(new WorldParameters { Seed = 42, Size = 1 }, 4, 4);
+		var lakeA = mapA.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 0, 0, 0, 0);
+		var lakeB = mapA.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 1, 1, 1, 1);
+		var mapB = new WorldMap(new WorldParameters { Seed = 42, Size = 1 }, 4, 4);
+		var lakeC = mapB.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 0, 0, 0, 0);
+
+		var a = WaterBodySettings.CreateDefault(mapA, lakeA);
+		var b = WaterBodySettings.CreateDefault(mapA, lakeB);
+		var c = WaterBodySettings.CreateDefault(mapB, lakeC);
+
+		Assert.Equal(a.WaterTint, c.WaterTint);
+		Assert.Equal(a.WaterColor, c.WaterColor);
+		Assert.Equal(a.WaveStrength, c.WaveStrength);
+		Assert.Equal(a.NormalTiling, c.NormalTiling);
+		Assert.Equal(a.MurkinessFactor, c.MurkinessFactor);
+
+		var differs = a.WaterTint != b.WaterTint ||
+			a.WaterColor != b.WaterColor ||
+			a.WaveStrength != b.WaveStrength ||
+			a.NormalTiling != b.NormalTiling ||
+			a.MurkinessFactor != b.MurkinessFactor;
+		Assert.True(differs, "Different lakes should get different deterministic settings.");
+	}
+
+	[Fact]
+	public void OceanVariation_IsFixed()
+	{
+		var map = new WorldMap(new WorldParameters { Seed = 9, Size = 1 }, 4, 4);
+		var first = map.AddWaterBody(WaterBodyKind.Ocean, 0.35f, 1, 0, 0, 0, 0);
+		var second = map.AddWaterBody(WaterBodyKind.Ocean, 0.35f, 1, 1, 1, 1, 1);
+
+		var a = WaterBodySettings.CreateDefault(map, first);
+		var b = WaterBodySettings.CreateDefault(map, second);
+
+		Assert.Equal(a.WaterTint, b.WaterTint);
+		Assert.Equal(a.WaterColor, b.WaterColor);
+		Assert.Equal(a.WaveStrength, b.WaveStrength);
+		Assert.Equal(a.NormalTiling, b.NormalTiling);
+		Assert.Equal(a.MurkinessFactor, b.MurkinessFactor);
 	}
 }

@@ -9,13 +9,12 @@ public sealed class Tile
 	public bool IsRiver { get; set; }
 	public sbyte RiverDirection { get; set; } = -1;
 	public int RiverId { get; set; } = -1;
-	public int LakeId { get; set; } = -1;
-	public float LakeSurfaceLevel { get; set; }
+	public WaterBody? WaterBody { get; set; }
 	public bool IsWaterfall { get; set; }
 	public float WaterfallDropMeters { get; set; }
 	public bool IsIce { get; set; }
 	public Region? Region { get; set; }
 	public MapTileType MapTile { get; set; }
 
-	public bool IsLake => LakeId >= 0;
+	public bool IsLake => WaterBody is { Kind: WaterBodyKind.Lake };
 }

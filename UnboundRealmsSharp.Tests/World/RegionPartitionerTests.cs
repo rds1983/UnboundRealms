@@ -192,9 +192,7 @@ public class RegionPartitionerTests
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 1, WaterLevel = 0.35f };
 		var map = WorldTestHelpers.CreateFlatMap(parameters, 2, 2, 0.1f);
-		var lakeId = map.AddLake(1, 0.5f);
-		map[1, 1].LakeId = lakeId;
-		map[1, 1].LakeSurfaceLevel = 0.5f;
+		WorldTestHelpers.CreateLake(map, 0.5f, (1, 1));
 
 		new RegionPartitioner(1).Generate(map);
 

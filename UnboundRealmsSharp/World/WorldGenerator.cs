@@ -13,6 +13,7 @@ public sealed class WorldGenerator
 		new BiomeClassifier().Classify(map);
 		new RiverNetworkGenerator().Generate(map);
 		new LakeGenerator().Generate(map);
+		new WaterBodyGenerator().Generate(map);
 		new WaterfallGenerator().Generate(map);
 		new IceMaskGenerator().Generate(map);
 		new MapTileClassifier().Classify(map);

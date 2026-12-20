@@ -1,21 +1,58 @@
 # Water
 
-`Rendering/Water/WaterSurface.cs` and `WaterEffect.cs` render the water. `Scene` owns both,
-creates the water plane on startup, draws it after the terrain, and shares its sun
-direction/color with the sky and terrain.
+`Rendering/Water/` renders one water surface per water body. `World/WaterBodyGenerator.cs` and
+`World/LakeGenerator.cs` provide the body data on the `WorldMap`; `Scene` owns a `WaterSurface`
+per body, draws them after the terrain, and shares one `WaterEffect` (with per-body settings)
+and one sun direction/color with the sky and terrain.
+
+## Water Bodies
+
+Each water body is a `WaterBody` (`World/WaterBody.cs`) with a `Kind` (`Lake` or `Ocean`),
+`SurfaceLevel` (normalized 0..1), `SampleCount`, inclusive sample bounds (`MinX/MinY/MaxX/MaxY`),
+and an optional `Name` for lakes. `Tile.WaterBody` references the owning body directly for both
+lakes and ocean cells (`Tile.IsLake` is true only for lake bodies); land and river tiles have
+`null`.
+
+- **Lakes** — `LakeGenerator` creates one `WaterBody` per detected basin at the basin's spill
+  surface and assigns it to each lake tile.
+- **Ocean** — `WaterBodyGenerator` creates a single `Ocean` body at the global
+  `WorldParameters.WaterLevel` when any non-lake tile has `Height <= WaterLevel`, and assigns it
+  to those ocean-level tiles.
+- Lake bodies are created first, followed by the ocean body. Bodies are exposed through
+  `WorldMap.WaterBodies`, `WaterBodyCount`, and `GetWaterBody(id)`.
+
+Rivers do not have water surfaces yet; they are handled by the future waterfall/flow work.
 
 ## Surface Geometry
 
-`WaterSurface` represents water as one simple rectangle matching the terrain footprint
-(`(map.Width - 1) * spacing` by `(map.Height - 1) * spacing`) at the world water height
-(`WaterLevel * Elevation`). On `GenerateMesh` it creates the plane with DigitalRiseModel's
-`MeshPrimitives.CreatePlane(device, Width, Depth, 1, 1, cullClockwise: false)` and stores
-`Transform = Matrix.CreateTranslation(Width / 2, WaterHeight, Depth / 2)`. The plane is centered
-in XZ at the terrain center, facing +Y; terrain above the water occludes it through the depth
-buffer, giving a shoreline that follows the terrain surface rather than tile boundaries.
+`WaterSurface` (`Rendering/Water/WaterSurface.cs`) represents one water body at
+`Body.SurfaceLevel * Elevation`. On `GenerateMesh` it calls `WaterMeshBuilder.Build(map, body)`,
+which produces world-space `VertexPositionNormalTexture` vertices and 32-bit indices for a flat
+mesh at the body's surface height, then uploads a `DrModelMeshPart` with a bounding sphere for
+frustum culling. `Scene` draws the mesh with `Matrix.Identity`.
 
-Lakes and rivers are currently not represented as separate water surfaces; the single plane at
-the global water height is the first implementation.
+`WaterMeshBuilder` (`Rendering/Water/WaterMeshBuilder.cs`) walks grid cells in the body's bounds
+expanded by one cell; a cell belongs to the body if any of its four corner samples satisfies
+`body.Contains(tile)` (reference equality with `Tile.WaterBody`). Consecutive cells in each row
+are merged into spans and emitted as one flat quad per span with the same winding as terrain
+(`TL, TR, BR, BL`), normal `+Y`. Extending one cell past the body's samples lets the terrain
+depth buffer hide water outside the basin, while the depth-based shoreline fade shapes the
+visible edge. Because lake and ocean samples are never 8-adjacent, bodies do not share cells
+and their meshes do not overlap, even when lakes sit at different surface levels.
+
+## Water Body Settings
+
+`WaterBodySettings` (`Rendering/Water/WaterBodySettings.cs`) stores appearance per body:
+`NormalMap` (`WaterNormalMap.Lake` or `WaterNormalMap.Ocean`), `WaterTint`, `WaterColor`,
+`MurkinessStart`, `MurkinessFactor`, `WaveStrength`, `SpecularPower`, and `NormalTiling`.
+`WaterBodySettings.CreateDefault(map, body)` returns a fresh instance for each body:
+
+- **Ocean preset** — `Ocean` normal map, `WaveStrength = 1.0`, `NormalTiling = 0.09` (larger
+  swells), tint `0.85/0.93/0.97`, deep color `0.06/0.25/0.33`, murkiness `1`/`8`, specular `128`.
+- **Lake preset** — `Lake` normal map, `WaveStrength = 0.55`, `NormalTiling = 0.16` (calmer,
+  smaller ripples), clearer tint `0.86/0.95/0.92`, deep color `0.05/0.22/0.24`, same murkiness
+  and specular defaults, plus subtle deterministic variation per lake (stable hash of the world
+  seed and body id jittering tint/color, wave strength, normal tiling, and murkiness).
 
 ## Scene Depth Buffer
 
@@ -50,31 +87,31 @@ this off-screen opaque scene buffer (sky + terrain before the water pass) full-s
 `Effects/Water.fx` is compiled for MonoGame OpenGL with `efscriptgen` + `mgfxc` (generated
 `compile_Water.bat` / `compile_all.bat`), producing `Effects/MonoGameOGL/bin/Water.efb`.
 
-- **World transform**: the vertex shader transforms the DigitalRiseModel plane by `cWorld`
-  (passed from `WaterEffect.World`) before `cViewProjection`, and passes the world position to
-  the pixel shader.
-- **Animated normals**: the pixel shader samples the tileable normal map `Assets/Textures/water_normal.png`
-  (512×512, R = world X, G = world Z, B = up) at the world XZ position scaled by `cNormalTiling`
-  (0.125 tiles per metre, i.e. one tile every 8 m). Two scrolling layers — the second rotated 90°
-  and scaled 1.37× — are summed to hide texture repetition and form crossing ripples; `cTime`
-  moves the layers and `cWaveStrength` scales their tilt before the normal is remapped onto the
-  XZ plane for Fresnel and reflection.
+- **World transform**: the vertex shader transforms the water mesh by `cWorld` (passed from
+  `WaterEffect.World`) before `cViewProjection`, and passes the world position to the pixel
+  shader.
+- **Animated normals**: the pixel shader samples the body's tileable normal map (`NormalMap`) —
+  `Assets/Textures/water_lake_normal.png` or `Assets/Textures/water_ocean_normal.png`, both
+  512×512 with R = world X, G = world Z, B = up — at the world XZ position scaled by
+  `cNormalTiling`. Two scrolling layers — the second rotated 90° and scaled 1.37× — are summed to
+  hide texture repetition and form crossing ripples; `cTime` moves the layers and
+  `cWaveStrength` scales their tilt before the normal is remapped onto the XZ plane for Fresnel
+  and reflection.
 - **Refraction/transparency** (adapted from Nursia's `Water.fx`): the pixel shader samples
   `ScreenMap` (the opaque scene copied before the water pass) at the water pixel's screen UV and
   multiplies it by `cWaterTint`.
 - **Murkiness** (Nursia's `MurkinessStart`/`MurkinessFactor` parameters): deeper water absorbs
   the refracted scene and fades into the opaque deep-water color `cWaterColor`
   (`murkiness = 1 - saturate(exp((waterDepth - cMurkinessStart) * -(cMurkinessFactor / 10)))`,
-  `refractColor = lerp(refractColor, cWaterColor, murkiness)`). The defaults (`WaterTint` =
-  0.85/0.93/0.97, `WaterColor` = 0.06/0.25/0.33, `MurkinessStart` = 1 m, `MurkinessFactor` = 8)
-  keep the lakebed visible in the shallows and fade deep water to an opaque Skyrim-style blue;
-  setting `MurkinessFactor` to 0 disables the fade (fully clear water).
+  `refractColor = lerp(refractColor, cWaterColor, murkiness)`). The per-body settings keep the
+  lakebed visible in the shallows and fade deep water to an opaque Skyrim-style blue; setting
+  `MurkinessFactor` to 0 disables the fade (fully clear water).
 - **Fresnel**: Schlick Fresnel (`0.02 + 0.98 * (1 - N·V)^5`) blends the refracted/murky color
   toward the reflected sky at grazing angles.
 - **Shoreline transition** (adapted from Nursia's `Water.fx`): the vertex shader stores the
   clip-space position (`PosCopy`) and the screen-space UV pre-multiplied by clip `w`
   (`ScreenPos`); the pixel shader divides by the interpolated `w`, which keeps the lookups exact
-  across the large water plane. It samples `SceneDepthMap` (projected terrain depth) and
+  across each water quad. It samples `SceneDepthMap` (projected terrain depth) and
   linearizes both the terrain distance (`Edge(sceneDepth)`) and the water surface distance
   (`Edge(PosCopy.z / PosCopy.w)`) with `cNearPlane`/`cFarPlane`. Their difference is the
   view-space water depth; the shader outputs
@@ -84,13 +121,13 @@ this off-screen opaque scene buffer (sky + terrain before the water pass) full-s
   output as `src * alpha + dst * (1 - alpha)` so the terrain beneath shows through in shallow
   water.
 
-`WaterEffect` inherits `BaseEffect`, caches its `EffectParameter` references, exposes
-`SunDirection`, `SunColor`, `WaterTint`, `WaterColor`, `MurkinessStart`, `MurkinessFactor`,
-`SkyHorizonColor`, `SkyZenithColor`, `EdgeFactor`, `Time`, `WaveStrength`, `NormalTiling`,
-`SpecularPower`, `SetSceneDepth(texture)`, and `SetScreenMap(texture)`. It loads and binds the
-normal-map texture (`NormalMap` / `Assets/Textures/water_normal.png`) and updates `cWorld`,
-`cViewProjection`, `cCameraPosition`, `cNearPlane`, and `cFarPlane` when the camera or world
-transform changes.
+`WaterEffect` inherits `BaseEffect`, caches its `EffectParameter` references, and keeps the
+shared properties `SunDirection`, `SunColor`, `SkyHorizonColor`, `SkyZenithColor`, `EdgeFactor`,
+`Time`, `SetSceneDepth(texture)`, and `SetScreenMap(texture)`. It loads both normal maps
+(`water_lake_normal.png` and `water_ocean_normal.png`), and `ApplySettings(WaterBodySettings)`
+copies a body's settings and selects its normal texture before `Scene` draws that body. It updates
+`cWorld`, `cViewProjection`, `cCameraPosition`, `cNearPlane`, and `cFarPlane` when the camera or
+world transform changes.
 
 ## Timing
 

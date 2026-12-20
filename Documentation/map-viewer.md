@@ -12,15 +12,17 @@ creates a `WorldMap` and runs each pass on it:
 2. `BiomeClassifier.Classify(map)` — sets `Tile.Biome`.
 3. `RiverNetworkGenerator.Generate(map)` — sets `Tile.RiverFlow`, `Tile.IsRiver`,
    `Tile.RiverDirection`, `Tile.Slope`.
-4. `LakeGenerator.Generate(map)` — sets `Tile.LakeId`, `Tile.LakeSurfaceLevel`, carves
-   `Tile.Height`, and records lake metadata on the map.
-5. `WaterfallGenerator.Generate(map)` — sets `Tile.IsWaterfall`, `Tile.WaterfallDropMeters`.
-6. `IceMaskGenerator.Generate(map)` — sets `Tile.IsIce`.
-7. `MapTileClassifier.Classify(map)` — sets `Tile.MapTile`.
-8. `RegionPartitioner.Generate(map)` — creates `Region` objects (sizes on the map) and sets
+4. `LakeGenerator.Generate(map)` — creates a `WaterBody` per lake at its spill level, assigns
+   `Tile.WaterBody`, and carves `Tile.Height`.
+5. `WaterBodyGenerator.Generate(map)` — creates the ocean `WaterBody` at `WaterLevel` and
+   assigns it to ocean-level tiles.
+6. `WaterfallGenerator.Generate(map)` — sets `Tile.IsWaterfall`, `Tile.WaterfallDropMeters`.
+7. `IceMaskGenerator.Generate(map)` — sets `Tile.IsIce`.
+8. `MapTileClassifier.Classify(map)` — sets `Tile.MapTile`.
+9. `RegionPartitioner.Generate(map)` — creates `Region` objects (sizes on the map) and sets
    `Tile.Region` for contiguous land regions.
-9. `WorldNaming.Assign(map)` — sets `Region.Name` and `Region.Theme`, labels river systems
-   (`Tile.RiverId` + `RiverNames`), and names lakes (`LakeNames`).
+10. `WorldNaming.Assign(map)` — sets `Region.Name` and `Region.Theme`, labels river systems
+    (`Tile.RiverId` + `RiverNames`), and names lakes (`WaterBody.Name`).
 
 ## Map Tile Classification
 

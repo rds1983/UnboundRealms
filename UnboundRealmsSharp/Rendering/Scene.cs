@@ -10,11 +10,11 @@ namespace UnboundRealmsSharp.Rendering;
 
 /// <summary>
 /// High-level scene renderer. Draws the procedural sky first, then each terrain patch's
-/// camera-selected LOD mesh part, then the water surface through
+/// camera-selected LOD mesh part, then each water body surface through
 /// <see cref="Renderer.DrawMeshPart"/> (which handles frustum culling and device state). Sky,
-/// terrain, and water share one sun direction/color. Patch LOD arrays and the static water mesh
-/// are generated here on startup. Additional visual objects will be drawn from this class as the
-/// scene grows.
+/// terrain, and water share one sun direction/color. Patch LOD arrays and the per-body water
+/// meshes are generated here on startup. Additional visual objects will be drawn from this class
+/// as the scene grows.
 /// </summary>
 public sealed class Scene : IDisposable
 {
@@ -32,7 +32,7 @@ public sealed class Scene : IDisposable
 	private readonly Terrain _terrain;
 	private readonly TerrainEffect _effect;
 	private readonly SkyEffect _skyEffect;
-	private readonly WaterSurface _water;
+	private readonly WaterSurface[] _waterSurfaces;
 	private readonly WaterEffect _waterEffect;
 	private readonly SceneDepthBuffer _sceneDepth;
 	private readonly DepthViewEffect _depthViewEffect;
@@ -42,7 +42,7 @@ public sealed class Scene : IDisposable
 
 	public Terrain Terrain => _terrain;
 	public SkyEffect Sky => _skyEffect;
-	public WaterSurface Water => _water;
+	public IReadOnlyList<WaterSurface> WaterSurfaces => _waterSurfaces;
 	public SceneDepthBuffer SceneDepth => _sceneDepth;
 
 	// Shared sun properties: setting them keeps sky, terrain, and water lighting in sync.
@@ -97,12 +97,25 @@ public sealed class Scene : IDisposable
 			SkyHorizonColor = _skyEffect.HorizonColor,
 			SkyZenithColor = _skyEffect.ZenithColor
 		};
-		_water = new WaterSurface(terrain.Map);
+
+		var map = terrain.Map;
+		var bodies = map.WaterBodies;
+		_waterSurfaces = new WaterSurface[bodies.Count];
+		for (var i = 0; i < bodies.Count; i++)
+		{
+			var body = bodies[i];
+			_waterSurfaces[i] = new WaterSurface(
+				map,
+				body,
+				WaterBodySettings.CreateDefault(map, body));
+		}
+
 		_sceneDepth = new SceneDepthBuffer();
 		_depthViewEffect = new DepthViewEffect();
 		_blitEffect = new BlitEffect();
 		_terrain.GenerateLods();
-		_water.GenerateMesh();
+		for (var i = 0; i < _waterSurfaces.Length; i++)
+			_waterSurfaces[i].GenerateMesh();
 	}
 
 	public void Draw(Camera camera, float elapsedSeconds = 0f)
@@ -177,7 +190,12 @@ public sealed class Scene : IDisposable
 		_waterEffect.SetScreenMap(_screenMap!);
 		_waterEffect.Time = elapsedSeconds;
 		_renderer.BeginRenderTargetPass(_screenTarget!, clear: false, auxiliary: false);
-		_renderer.DrawMeshPart(_water.MeshPart, _water.Transform, _waterEffect);
+		for (var i = 0; i < _waterSurfaces.Length; i++)
+		{
+			var surface = _waterSurfaces[i];
+			_waterEffect.ApplySettings(surface.Settings);
+			_renderer.DrawMeshPart(surface.MeshPart, Matrix.Identity, _waterEffect);
+		}
 		_renderer.EndRenderTargetPass();
 
 		// Present the composed screen buffer to the backbuffer.
@@ -221,7 +239,8 @@ public sealed class Scene : IDisposable
 		_terrain.Dispose();
 		_effect.Dispose();
 		_skyEffect.Dispose();
-		_water.Dispose();
+		for (var i = 0; i < _waterSurfaces.Length; i++)
+			_waterSurfaces[i].Dispose();
 		_waterEffect.Dispose();
 		_sceneDepth.Dispose();
 		_depthViewEffect.Dispose();

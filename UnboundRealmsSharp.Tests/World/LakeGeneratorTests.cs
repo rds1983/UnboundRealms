@@ -31,12 +31,26 @@ public class LakeGeneratorTests
 		var a = CreateLakedMap(Parameters);
 		var b = CreateLakedMap(new WorldParameters { Seed = 1234, Size = 8 });
 
+		Assert.Equal(a.WaterBodyCount, b.WaterBodyCount);
 		Assert.Equal(a.LakeCount, b.LakeCount);
+		for (var i = 0; i < a.WaterBodyCount; i++)
+		{
+			var ba = a.WaterBodies[i];
+			var bb = b.WaterBodies[i];
+			Assert.Equal(ba.Id, bb.Id);
+			Assert.Equal(ba.Kind, bb.Kind);
+			Assert.Equal(ba.SurfaceLevel, bb.SurfaceLevel);
+			Assert.Equal(ba.SampleCount, bb.SampleCount);
+			Assert.Equal(ba.MinX, bb.MinX);
+			Assert.Equal(ba.MinY, bb.MinY);
+			Assert.Equal(ba.MaxX, bb.MaxX);
+			Assert.Equal(ba.MaxY, bb.MaxY);
+		}
+
 		for (var y = 0; y < a.Height; y++)
 		for (var x = 0; x < a.Width; x++)
 		{
-			Assert.Equal(a[x, y].LakeId, b[x, y].LakeId);
-			Assert.Equal(a[x, y].LakeSurfaceLevel, b[x, y].LakeSurfaceLevel);
+			Assert.Equal(a[x, y].WaterBody?.Id, b[x, y].WaterBody?.Id);
 			Assert.Equal(a[x, y].Height, b[x, y].Height);
 		}
 	}
@@ -49,16 +63,20 @@ public class LakeGeneratorTests
 		Assert.True(map.LakeCount > 0);
 		Assert.True(CountLakeCells(map) > 0);
 
-		for (var lakeId = 0; lakeId < map.LakeCount; lakeId++)
+		foreach (var body in map.WaterBodies)
 		{
-			Assert.True(map.GetLakeSurface(lakeId) > Parameters.WaterLevel);
-			Assert.True(map.GetLakeSize(lakeId) >= LakeGenerator.DefaultMinLakeCells);
+			Assert.Equal(WaterBodyKind.Lake, body.Kind);
+			Assert.True(body.SurfaceLevel > Parameters.WaterLevel);
+			Assert.True(body.SampleCount >= LakeGenerator.DefaultMinLakeCells);
 		}
 
 		foreach (var tile in map.Tiles)
 		{
 			if (tile.IsLake)
-				Assert.True(tile.LakeSurfaceLevel > Parameters.WaterLevel);
+			{
+				Assert.NotNull(tile.WaterBody);
+				Assert.True(tile.WaterBody!.SurfaceLevel > Parameters.WaterLevel);
+			}
 		}
 	}
 
@@ -76,7 +94,7 @@ public class LakeGeneratorTests
 			if (tile.IsLake)
 			{
 				Assert.True(tile.Height <= original[i]);
-				Assert.True(tile.Height <= tile.LakeSurfaceLevel - LakeGenerator.DefaultMinLakeDepth + 1e-5f);
+				Assert.True(tile.Height <= tile.WaterBody!.SurfaceLevel - LakeGenerator.DefaultMinLakeDepth + 1e-5f);
 			}
 			else
 			{
@@ -92,14 +110,22 @@ public class LakeGeneratorTests
 		var map = CreateMap(parameters, 3, 3, (x, y) => x == 1 && y == 1 ? 0.795f : 0.8f);
 		new LakeGenerator(minLakeCells: 1, minLakeDepth: 0.01f).Generate(map);
 
+		Assert.Equal(1, map.WaterBodyCount);
 		Assert.Equal(1, map.LakeCount);
 		Assert.True(map[1, 1].IsLake);
-		Assert.Equal(0, map[1, 1].LakeId);
-		Assert.Equal(1, map.GetLakeSize(0));
-		Assert.Equal(0.8f, map.GetLakeSurface(0), 4);
-		Assert.Equal(0.8f, map[1, 1].LakeSurfaceLevel, 4);
+		var body = map[1, 1].WaterBody;
+		Assert.NotNull(body);
+		Assert.Same(body, map.WaterBodies[0]);
+		Assert.Equal(WaterBodyKind.Lake, body!.Kind);
+		Assert.Equal(1, body.SampleCount);
+		Assert.Equal(0.8f, body.SurfaceLevel, 4);
+		Assert.Equal(1, body.MinX);
+		Assert.Equal(1, body.MaxX);
+		Assert.Equal(1, body.MinY);
+		Assert.Equal(1, body.MaxY);
 		Assert.Equal(0.79f, map[1, 1].Height, 4);
 		Assert.Equal(0.8f, map[0, 0].Height);
+		Assert.Null(map[0, 0].WaterBody);
 		Assert.False(map[0, 0].IsLake);
 	}
 
@@ -113,14 +139,22 @@ public class LakeGeneratorTests
 				: 0.8f);
 		new LakeGenerator(minLakeCells: 4, minLakeDepth: 0.01f).Generate(map);
 
+		Assert.Equal(1, map.WaterBodyCount);
 		Assert.Equal(1, map.LakeCount);
-		Assert.Equal(9, map.GetLakeSize(0));
+		Assert.Equal(9, map.WaterBodies[0].SampleCount);
 		Assert.Equal(9, CountLakeCells(map));
-		Assert.Equal(0.8f, map.GetLakeSurface(0), 4);
+		Assert.Equal(0.8f, map.WaterBodies[0].SurfaceLevel, 4);
+		Assert.Equal(1, map.WaterBodies[0].MinX);
+		Assert.Equal(3, map.WaterBodies[0].MaxX);
+		Assert.Equal(1, map.WaterBodies[0].MinY);
+		Assert.Equal(3, map.WaterBodies[0].MaxY);
 
 		for (var y = 1; y <= 3; y++)
 		for (var x = 1; x <= 3; x++)
+		{
 			Assert.True(map[x, y].IsLake);
+			Assert.Same(map.WaterBodies[0], map[x, y].WaterBody);
+		}
 	}
 
 	[Fact]
@@ -130,8 +164,10 @@ public class LakeGeneratorTests
 		var map = CreateMap(parameters, 3, 3, (x, y) => x == 1 && y == 1 ? 0.795f : 0.8f);
 		new LakeGenerator(minLakeCells: 2).Generate(map);
 
+		Assert.Equal(0, map.WaterBodyCount);
 		Assert.Equal(0, map.LakeCount);
 		Assert.False(map[1, 1].IsLake);
+		Assert.Null(map[1, 1].WaterBody);
 		Assert.Equal(0.795f, map[1, 1].Height);
 	}
 
@@ -142,10 +178,14 @@ public class LakeGeneratorTests
 		var map = WorldTestHelpers.CreateFlatMap(parameters, 5, 5, 0.5f);
 		new LakeGenerator().Generate(map);
 
+		Assert.Equal(0, map.WaterBodyCount);
 		Assert.Equal(0, map.LakeCount);
 		Assert.Equal(0, CountLakeCells(map));
 		foreach (var tile in map.Tiles)
+		{
 			Assert.Equal(0.5f, tile.Height);
+			Assert.Null(tile.WaterBody);
+		}
 	}
 
 	[Fact]
@@ -155,9 +195,13 @@ public class LakeGeneratorTests
 		var map = CreateMap(parameters, 5, 5, (x, _) => x == 0 ? 0.2f : 0.8f);
 		new LakeGenerator(minLakeCells: 1).Generate(map);
 
+		Assert.Equal(0, map.WaterBodyCount);
 		Assert.Equal(0, map.LakeCount);
 		for (var y = 0; y < 5; y++)
+		{
 			Assert.False(map[0, y].IsLake);
+			Assert.Null(map[0, y].WaterBody);
+		}
 	}
 
 	[Fact]
@@ -189,7 +233,7 @@ public class LakeGeneratorTests
 		var exact = CreateMap(parameters, 5, 5, (x, y) => x >= 1 && x <= 3 && y >= 1 && y <= 3 ? 0.5f : 0.8f);
 		new LakeGenerator(minLakeCells: 9).Generate(exact);
 		Assert.Equal(1, exact.LakeCount);
-		Assert.Equal(9, exact.GetLakeSize(0));
+		Assert.Equal(9, exact.WaterBodies[0].SampleCount);
 
 		var smaller = CreateMap(parameters, 5, 5, (x, y) => x >= 1 && x <= 3 && y >= 1 && y <= 3 ? 0.5f : 0.8f);
 		new LakeGenerator(minLakeCells: 10).Generate(smaller);

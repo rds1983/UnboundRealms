@@ -29,4 +29,29 @@ internal static class WorldTestHelpers
 	}
 
 	public static float[] GetHeights(WorldMap map) => map.Tiles.Select(t => t.Height).ToArray();
+
+	public static WaterBody CreateLake(WorldMap map, float surfaceLevel, params (int X, int Y)[] cells)
+	{
+		if (cells.Length == 0)
+			throw new ArgumentException("At least one lake cell is required.", nameof(cells));
+
+		var minX = int.MaxValue;
+		var minY = int.MaxValue;
+		var maxX = int.MinValue;
+		var maxY = int.MinValue;
+		foreach (var (x, y) in cells)
+		{
+			if (!map.InBounds(x, y))
+				throw new ArgumentOutOfRangeException(nameof(cells), $"Cell ({x}, {y}) is out of bounds.");
+			if (x < minX) minX = x;
+			if (y < minY) minY = y;
+			if (x > maxX) maxX = x;
+			if (y > maxY) maxY = y;
+		}
+
+		var body = map.AddWaterBody(WaterBodyKind.Lake, surfaceLevel, cells.Length, minX, minY, maxX, maxY);
+		foreach (var (x, y) in cells)
+			map[x, y].WaterBody = body;
+		return body;
+	}
 }

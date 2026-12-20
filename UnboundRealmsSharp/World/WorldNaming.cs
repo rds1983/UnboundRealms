@@ -21,8 +21,12 @@ public sealed class WorldNaming
 			region.Name = nameGenerator.NextRegionName(region.Theme);
 		}
 
-		for (var lakeId = 0; lakeId < map.LakeCount; lakeId++)
-			map.SetLakeName(lakeId, nameGenerator.NextLakeName());
+		for (var i = 0; i < map.WaterBodies.Count; i++)
+		{
+			var body = map.WaterBodies[i];
+			if (body.Kind == WaterBodyKind.Lake)
+				body.Name = nameGenerator.NextLakeName();
+		}
 
 		var width = map.Width;
 		var height = map.Height;

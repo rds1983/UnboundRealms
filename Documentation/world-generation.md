@@ -38,11 +38,11 @@ passes it to every generator.
 - `TryGetDownhill(x, y, out nx, out ny)` — follows `Tile.RiverDirection` (8 directions).
 - `RiverThreshold`, `GetRiverStrength(x, y)` (0..1 scaled by threshold × 8).
 - `Count(MapTileType)` — number of tiles of a visual tile type.
-- Lake metadata: `LakeCount`, `GetLakeSize(id)`, `GetLakeSurface(id)`.
+- Water bodies: `WaterBodies` (`IReadOnlyList<WaterBody>`), `WaterBodyCount`, `GetWaterBody(id)`,
+  `LakeCount` (count of lake bodies).
 - Regions: `Regions` (`IReadOnlyList<Region>`), `RegionCount`, `GetRegion(id)`.
-- Names: `LakeNames` / `RiverNames` (`IReadOnlyDictionary<int, string>`), `LakeCount`,
-  `RiverCount`, `HasLakeName`/`GetLakeName`, `HasRiverName`/`GetRiverName`,
-  `GetRiverNameAt(x, y)`.
+- Rivers: `RiverNames` (`IReadOnlyDictionary<int, string>`), `RiverCount`,
+  `HasRiverName`/`GetRiverName`, `GetRiverNameAt(x, y)`.
 
 `Tile` (`UnboundRealmsSharp/World/Tile.cs`) properties:
 
@@ -55,8 +55,7 @@ passes it to every generator.
 | `IsRiver` | flow above threshold on land |
 | `RiverDirection` | sbyte index into the 8 directions, `-1` if none |
 | `RiverId` | river system id, `-1` if not a river |
-| `LakeId` | lake id, `-1` if not a lake; `IsLake => LakeId >= 0` |
-| `LakeSurfaceLevel` | normalized lake water surface |
+| `WaterBody` | owning `WaterBody` reference (`null` for land/river); `IsLake => WaterBody is lake body` |
 | `IsWaterfall` / `WaterfallDropMeters` | steep river drop and its height in meters |
 | `IsIce` | frozen sea/lake cell |
 | `Region` | the tile's `Region` reference (`null` for water) |
@@ -65,6 +64,12 @@ passes it to every generator.
 `Region` (`UnboundRealmsSharp/World/Region.cs`) properties: `Id`, `Size` (tile count),
 `Name`, `Theme` (`RegionTheme`: `Mixed`, `Frozen`, `Woodland`, `Arid`), and `HasName`.
 `Tile.Region` exposes them directly (e.g., `tile.Region?.Theme`).
+
+`WaterBody` (`UnboundRealmsSharp/World/WaterBody.cs`) represents one lake or the ocean:
+`Id`, `Kind` (`WaterBodyKind.Lake` / `WaterBodyKind.Ocean`), `SurfaceLevel` (normalized 0..1),
+`SampleCount`, inclusive sample bounds `MinX/MinY/MaxX/MaxY`, and `Name`/`HasName` for lakes.
+Tiles point to their body through `Tile.WaterBody`; `WaterBody.Contains(tile)` checks reference
+equality.
 
 ## Noise and Randomness
 
@@ -149,10 +154,16 @@ Water tiles and sinks have no `RiverDirection` and zero `Slope`.
    depressions.
 2. 8-connected depression cells form basins; basins smaller than `MinLakeCells` (default 16)
    are ignored.
-3. Each lake gets a surface equal to its highest fill (spill) level, stored in
-   `Tile.LakeSurfaceLevel` and in the map metadata; `Tile.LakeId` is assigned.
-4. Lake tiles are carved: `Tile.Height = min(Height, LakeSurfaceLevel - MinLakeDepth)`
+3. Each lake gets a `WaterBody` (`WaterBodyKind.Lake`) with surface equal to its highest fill
+   (spill) level, count, and sample bounds; it is added to `WorldMap.WaterBodies` and assigned
+   to every component tile through `Tile.WaterBody`.
+4. Lake tiles are carved: `Tile.Height = min(Height, lake.SurfaceLevel - MinLakeDepth)`
    (default depth 0.01 normalized). Non-lake tiles are unchanged.
+
+`WaterBodyGenerator.Generate(WorldMap)` then creates the ocean body: every non-lake tile with
+`Height <= WaterLevel` is counted and bounds-accumulated; if any exist, one `WaterBody`
+(`WaterBodyKind.Ocean`, surface `WaterLevel`) is added and assigned to those tiles through
+`Tile.WaterBody`. Running it again replaces the ocean body without affecting lakes.
 
 ## Waterfalls
 

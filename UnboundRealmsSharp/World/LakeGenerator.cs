@@ -32,12 +32,9 @@ public sealed class LakeGenerator
 		var waterLevel = parameters.WaterLevel;
 
 		foreach (var tile in map.Tiles)
-		{
-			tile.LakeId = -1;
-			tile.LakeSurfaceLevel = 0f;
-		}
+			tile.WaterBody = null;
 
-		map.ResetLakes();
+		map.ResetWaterBodies();
 
 		var filled = new float[count];
 		var visited = new bool[count];
@@ -93,16 +90,21 @@ public sealed class LakeGenerator
 		}
 
 		var component = new List<int>();
+		var inComponent = new bool[count];
 		var work = new Stack<int>();
 
 		for (var start = 0; start < count; start++)
 		{
-			if (!isDepression[start] || map.Tiles[start].LakeId != -1)
+			if (!isDepression[start] || inComponent[start])
 				continue;
 
 			component.Clear();
 			work.Push(start);
-			map.Tiles[start].LakeId = -2;
+			inComponent[start] = true;
+			var minX = int.MaxValue;
+			var minY = int.MaxValue;
+			var maxX = int.MinValue;
+			var maxY = int.MinValue;
 
 			while (work.Count > 0)
 			{
@@ -111,6 +113,11 @@ public sealed class LakeGenerator
 
 				var x = index % width;
 				var y = index / width;
+				if (x < minX) minX = x;
+				if (y < minY) minY = y;
+				if (x > maxX) maxX = x;
+				if (y > maxY) maxY = y;
+
 				for (var d = 0; d < WorldMap.Directions.Length; d++)
 				{
 					var (dx, dy) = WorldMap.Directions[d];
@@ -120,38 +127,37 @@ public sealed class LakeGenerator
 						continue;
 
 					var neighborIndex = ny * width + nx;
-					if (!isDepression[neighborIndex] || map.Tiles[neighborIndex].LakeId != -1)
+					if (!isDepression[neighborIndex] || inComponent[neighborIndex])
 						continue;
 
-					map.Tiles[neighborIndex].LakeId = -2;
+					inComponent[neighborIndex] = true;
 					work.Push(neighborIndex);
 				}
 			}
 
 			if (component.Count < MinLakeCells)
-			{
-				foreach (var index in component)
-					map.Tiles[index].LakeId = -1;
 				continue;
-			}
 
 			var lakeSurface = 0f;
 			foreach (var index in component)
 				lakeSurface = MathF.Max(lakeSurface, filled[index]);
 
-			var lakeId = map.AddLake(component.Count, lakeSurface);
+			var lake = map.AddWaterBody(
+				WaterBodyKind.Lake,
+				lakeSurface,
+				component.Count,
+				minX,
+				minY,
+				maxX,
+				maxY);
 			foreach (var index in component)
-			{
-				var tile = map.Tiles[index];
-				tile.LakeId = lakeId;
-				tile.LakeSurfaceLevel = lakeSurface;
-			}
+				map.Tiles[index].WaterBody = lake;
 		}
 
 		foreach (var tile in map.Tiles)
 		{
-			if (tile.IsLake)
-				tile.Height = MathF.Min(tile.Height, tile.LakeSurfaceLevel - MinLakeDepth);
+			if (tile.WaterBody is { Kind: WaterBodyKind.Lake } lake)
+				tile.Height = MathF.Min(tile.Height, lake.SurfaceLevel - MinLakeDepth);
 		}
 	}
 }

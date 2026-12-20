@@ -11,9 +11,8 @@ namespace UnboundRealmsSharp.Rendering.Water;
 /// </summary>
 public sealed class WaterEffect : BaseEffect
 {
-	private const float DefaultNormalTiling = 0.125f;
-
-	private readonly Texture2D _normalTexture;
+	private readonly Texture2D _lakeNormalTexture;
+	private readonly Texture2D _oceanNormalTexture;
 	private readonly EffectParameter _worldParameter;
 	private readonly EffectParameter _viewProjectionParameter;
 	private readonly EffectParameter _cameraPositionParameter;
@@ -50,7 +49,8 @@ public sealed class WaterEffect : BaseEffect
 	private float _edgeFactor = 1f;
 	private float _murkinessStart = 1f;
 	private float _murkinessFactor = 8f;
-	private float _normalTiling = DefaultNormalTiling;
+	private float _normalTiling = 0.09f;
+	private WaterNormalMap _normalMap = WaterNormalMap.Ocean;
 	private bool _parametersDirty = true;
 	private bool _texturesDisposed;
 
@@ -70,50 +70,6 @@ public sealed class WaterEffect : BaseEffect
 		set
 		{
 			_sunColor = value;
-			_parametersDirty = true;
-		}
-	}
-
-	// Tint applied to the scene color refracted through the water (multiplicative).
-	public Vector3 WaterTint
-	{
-		get => _waterTint;
-		set
-		{
-			_waterTint = value;
-			_parametersDirty = true;
-		}
-	}
-
-	// Opaque water color that refracted light fades into as depth increases (deep water color).
-	public Vector3 WaterColor
-	{
-		get => _waterColor;
-		set
-		{
-			_waterColor = value;
-			_parametersDirty = true;
-		}
-	}
-
-	// View-space water depth (metres) at which murkiness starts, and its absorption rate
-	// (Nursia's MurkinessStart/MurkinessFactor; 0 disables the fade).
-	public float MurkinessStart
-	{
-		get => _murkinessStart;
-		set
-		{
-			_murkinessStart = value;
-			_parametersDirty = true;
-		}
-	}
-
-	public float MurkinessFactor
-	{
-		get => _murkinessFactor;
-		set
-		{
-			_murkinessFactor = value;
 			_parametersDirty = true;
 		}
 	}
@@ -144,37 +100,6 @@ public sealed class WaterEffect : BaseEffect
 		set
 		{
 			_time = value;
-			_parametersDirty = true;
-		}
-	}
-
-	public float WaveStrength
-	{
-		get => _waveStrength;
-		set
-		{
-			_waveStrength = value;
-			_parametersDirty = true;
-		}
-	}
-
-	public float SpecularPower
-	{
-		get => _specularPower;
-		set
-		{
-			_specularPower = value;
-			_parametersDirty = true;
-		}
-	}
-
-	// Normal-map repeats per world metre (0.125 = one tile every 8 metres).
-	public float NormalTiling
-	{
-		get => _normalTiling;
-		set
-		{
-			_normalTiling = value;
 			_parametersDirty = true;
 		}
 	}
@@ -213,10 +138,28 @@ public sealed class WaterEffect : BaseEffect
 		_parametersDirty = true;
 	}
 
+	// Applies the water appearance settings of the water body about to be drawn.
+	public void ApplySettings(WaterBodySettings settings)
+	{
+		if (settings is null)
+			throw new ArgumentNullException(nameof(settings));
+
+		_normalMap = settings.NormalMap;
+		_waterTint = settings.WaterTint;
+		_waterColor = settings.WaterColor;
+		_murkinessStart = settings.MurkinessStart;
+		_murkinessFactor = settings.MurkinessFactor;
+		_waveStrength = settings.WaveStrength;
+		_specularPower = settings.SpecularPower;
+		_normalTiling = settings.NormalTiling;
+		_parametersDirty = true;
+	}
+
 	public WaterEffect()
 		: base(CompiledEffectLoader.LoadBytes("Water"))
 	{
-		_normalTexture = TextureAssetLoader.LoadFromFile("Assets/Textures/water_normal.png");
+		_lakeNormalTexture = TextureAssetLoader.LoadFromFile("Assets/Textures/water_lake_normal.png");
+		_oceanNormalTexture = TextureAssetLoader.LoadFromFile("Assets/Textures/water_ocean_normal.png");
 
 		// The shader outputs straight (non-premultiplied) alpha; NonPremultiplied blends it as
 		// src * alpha + dst * (1 - alpha), which makes the shoreline fade reveal the terrain beneath.
@@ -280,7 +223,7 @@ public sealed class WaterEffect : BaseEffect
 		_murkinessStartParameter.SetValue(_murkinessStart);
 		_murkinessFactorParameter.SetValue(_murkinessFactor);
 		_normalTilingParameter.SetValue(_normalTiling);
-		_normalMapParameter.SetValue(_normalTexture);
+		_normalMapParameter.SetValue(_normalMap == WaterNormalMap.Ocean ? _oceanNormalTexture : _lakeNormalTexture);
 		if (_sceneDepth is not null)
 			_sceneDepthParameter.SetValue(_sceneDepth);
 		if (_screenMap is not null)
@@ -292,7 +235,8 @@ public sealed class WaterEffect : BaseEffect
 		if (disposing && !_texturesDisposed)
 		{
 			_texturesDisposed = true;
-			_normalTexture.Dispose();
+			_lakeNormalTexture.Dispose();
+			_oceanNormalTexture.Dispose();
 		}
 
 		base.Dispose(disposing);

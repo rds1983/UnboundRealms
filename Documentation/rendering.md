@@ -132,16 +132,16 @@ and effects, while all device state and draw calls go through `Renderer`.
 terrain, and water, and additional visual objects will be rendered from it as the scene grows:
 
 - Owns the `SkyEffect`, `TerrainEffect`, `WaterEffect`, `BlitEffect`, `DepthEffect`/`SceneDepthBuffer`,
-  `Terrain` patch model, `WaterSurface`, and the reusable screen-sized render targets (scene
-  depth buffer, screen color target with preserved contents, screen refraction map). Each frame
-  `Scene.Draw(camera, elapsedSeconds)` renders the terrain into the scene depth buffer, renders
-  the full-screen sky and terrain into the off-screen screen target, copies that color into the
-  screen map, draws the water over the preserved screen target (sampling the depth buffer and
-  screen map), and presents the composed screen target to the backbuffer (`elapsedSeconds` drives
-  water animation). On construction it calls
-  `Terrain.GenerateLods`, so every `TerrainPatch` builds its own array of LOD levels, each
-  holding a GPU `DrModelMeshPart` (vertex/index buffers and a bounding sphere from the patch's
-  base-LOD bounds; skirts excluded).
+  `Terrain` patch model, one `WaterSurface` per `WaterBody`, and the reusable screen-sized render
+  targets (scene depth buffer, screen color target with preserved contents, screen refraction map).
+  Each frame `Scene.Draw(camera, elapsedSeconds)` renders the terrain into the scene depth buffer,
+  renders the full-screen sky and terrain into the off-screen screen target, copies that color into
+  the screen map, draws each water body over the preserved screen target (applying its per-body
+  `WaterBodySettings` and sampling the depth buffer and screen map), and presents the composed
+  screen target to the backbuffer (`elapsedSeconds` drives water animation). On construction it
+  calls `Terrain.GenerateLods` and `GenerateMesh` on each `WaterSurface`, so every `TerrainPatch`
+  builds its own array of LOD levels, each holding a GPU `DrModelMeshPart` (vertex/index buffers
+  and a bounding sphere from the patch's base-LOD bounds; skirts excluded).
 - Each frame each patch selects its LOD from its screen-space size (`patch.SelectMeshPart(camera)`,
   Nursia's `radius / distance / tan(fov / 2)` metric) and the scene draws the returned
   triangle-list part with

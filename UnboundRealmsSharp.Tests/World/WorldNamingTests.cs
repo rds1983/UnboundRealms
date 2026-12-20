@@ -29,8 +29,8 @@ public class WorldNamingTests
 		map.Tiles[0].IsRiver = true;
 		map.Tiles[1].IsRiver = true;
 		map.Tiles[8].IsRiver = true;
-		map.AddLake(1, 0.6f);
-		map.AddLake(1, 0.6f);
+		map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 0, 0, 0, 0);
+		map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 0, 0, 0, 0);
 		map.AddRegion(1);
 		map.AddRegion(1);
 		return map;
@@ -190,25 +190,25 @@ public class WorldNamingTests
 	public void LakeNames_AreAssignedPerLake()
 	{
 		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 1 }, 2, 2);
-		map.AddLake(1, 0.6f);
-		map.AddLake(1, 0.6f);
+		var first = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 0, 0, 0, 0);
+		var second = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 1, 1, 1, 1);
+		var ocean = map.AddWaterBody(WaterBodyKind.Ocean, 0.35f, 1, 0, 1, 0, 1);
 
 		new WorldNaming().Assign(map);
 
 		Assert.Equal(2, map.LakeCount);
-		Assert.Equal(2, map.LakeNames.Count);
+		Assert.Equal(3, map.WaterBodyCount);
 
 		var unique = new HashSet<string>();
-		for (var lakeId = 0; lakeId < 2; lakeId++)
+		foreach (var lake in new[] { first, second })
 		{
-			var name = map.GetLakeName(lakeId);
+			var name = lake.Name;
 			Assert.StartsWith("Lake ", name);
 			Assert.True(unique.Add(name));
-			Assert.True(map.HasLakeName(lakeId));
+			Assert.True(lake.HasName);
 		}
 
-		Assert.False(map.HasLakeName(2));
-		Assert.Throws<ArgumentOutOfRangeException>(() => map.GetLakeName(2));
+		Assert.False(ocean.HasName);
 		Assert.Equal(0, map.RiverCount);
 	}
 
@@ -231,8 +231,11 @@ public class WorldNamingTests
 			Assert.Equal(a.GetRiverNameAt(x, y), b.GetRiverNameAt(x, y));
 		}
 
-		for (var lakeId = 0; lakeId < 2; lakeId++)
-			Assert.Equal(a.GetLakeName(lakeId), b.GetLakeName(lakeId));
+		for (var i = 0; i < 2; i++)
+		{
+			Assert.Equal(a.WaterBodies[i].Name, b.WaterBodies[i].Name);
+			Assert.StartsWith("Lake ", a.WaterBodies[i].Name);
+		}
 		for (var regionId = 0; regionId < a.RegionCount; regionId++)
 		{
 			Assert.Equal(a.GetRegion(regionId).Name, b.GetRegion(regionId).Name);
@@ -242,8 +245,8 @@ public class WorldNamingTests
 		var allSame = true;
 		for (var regionId = 0; regionId < a.RegionCount && allSame; regionId++)
 			allSame = a.GetRegion(regionId).Name == c.GetRegion(regionId).Name;
-		for (var lakeId = 0; lakeId < 2 && allSame; lakeId++)
-			allSame = a.GetLakeName(lakeId) == c.GetLakeName(lakeId);
+		for (var i = 0; i < 2 && allSame; i++)
+			allSame = a.WaterBodies[i].Name == c.WaterBodies[i].Name;
 		for (var riverId = 0; riverId < a.RiverCount && allSame; riverId++)
 			allSame = a.GetRiverName(riverId) == c.GetRiverName(riverId);
 
@@ -258,7 +261,7 @@ public class WorldNamingTests
 		Assert.Equal(map.RegionCount, map.Regions.Count);
 		Assert.Equal(map.RegionCount, map.Regions.Count(r => r.HasName));
 		Assert.True(map.RegionCount > 0);
-		Assert.Equal(map.LakeCount, map.LakeNames.Count);
+		Assert.True(map.LakeCount > 0);
 		Assert.True(map.RiverCount > 0);
 
 		var regionNames = new HashSet<string>();
@@ -299,11 +302,16 @@ public class WorldNamingTests
 		}
 
 		var lakeNames = new HashSet<string>();
-		for (var lakeId = 0; lakeId < map.LakeCount; lakeId++)
+		foreach (var body in map.WaterBodies)
 		{
-			var name = map.GetLakeName(lakeId);
-			Assert.StartsWith("Lake ", name);
-			Assert.True(lakeNames.Add(name));
+			if (body.Kind != WaterBodyKind.Lake)
+			{
+				Assert.False(body.HasName);
+				continue;
+			}
+
+			Assert.StartsWith("Lake ", body.Name);
+			Assert.True(lakeNames.Add(body.Name));
 		}
 
 		var riverNames = new HashSet<string>();

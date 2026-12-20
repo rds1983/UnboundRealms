@@ -62,9 +62,7 @@ public class IceMaskGeneratorTests
 		var parameters = new WorldParameters { Seed = 1, Size = 1, WaterLevel = 0.35f };
 		parameters.BiomeWeights.Ice = 100f;
 		var map = WorldTestHelpers.CreateMap(parameters, 2, 2, 0.1f, 0.5f, 0.2f, 0.5f);
-		var lakeId = map.AddLake(1, 0.6f);
-		map[1, 1].LakeId = lakeId;
-		map[1, 1].LakeSurfaceLevel = 0.6f;
+		WorldTestHelpers.CreateLake(map, 0.6f, (1, 1));
 
 		new IceMaskGenerator().Generate(map);
 

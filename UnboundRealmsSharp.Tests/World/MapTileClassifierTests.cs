@@ -68,14 +68,15 @@ public class MapTileClassifierTests
 		var map = CreateMap(2, 2, 0.5f, 0.5f, 0.5f, 0.5f);
 		SetBiomes(map, BiomeType.Forest, BiomeType.Forest, BiomeType.Forest, BiomeType.Forest);
 
-		map[0, 0].LakeId = 0;
+		var lake0 = WorldTestHelpers.CreateLake(map, 0.6f, (0, 0));
+		Assert.NotNull(lake0);
 		map[0, 0].IsRiver = true;
 		map[0, 0].IsWaterfall = true;
 
 		map[1, 0].IsRiver = true;
 		map[1, 0].IsWaterfall = true;
 
-		map[0, 1].LakeId = 1;
+		WorldTestHelpers.CreateLake(map, 0.6f, (0, 1));
 		map[0, 1].IsIce = true;
 		map[0, 1].IsRiver = true;
 
@@ -105,7 +106,7 @@ public class MapTileClassifierTests
 		var map = CreateMap(2, 2, 0.3f, 0.5f, 0.5f, 0.3f);
 		SetBiomes(map, BiomeType.Ocean, BiomeType.Forest, BiomeType.Forest, BiomeType.Ocean);
 		map[1, 0].IsIce = true;
-		map[0, 1].LakeId = 0;
+		WorldTestHelpers.CreateLake(map, 0.6f, (0, 1));
 		map[0, 1].IsIce = true;
 
 		new MapTileClassifier().Classify(map);

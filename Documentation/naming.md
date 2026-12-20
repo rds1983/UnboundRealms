@@ -33,11 +33,10 @@ name endings, and name suffixes. Add to these pools to broaden the generated voc
 
 ## Lake and River Naming
 
-`WorldNaming.Assign(WorldMap)` runs on the shared `WorldMap` and fills its name dictionaries:
+`WorldNaming.Assign(WorldMap)` runs on the shared `WorldMap` and assigns names:
 
-- **Lakes** — for every lake (`0..WorldMap.LakeCount-1`) it adds a name to
-  `WorldMap.LakeNames` (`Dictionary<int, string>` keyed by lake id); read with
-  `GetLakeName(id)` / `HasLakeName(id)`.
+- **Lakes** — every `WaterBody` of kind `Lake` receives a name on `WaterBody.Name` (read
+  `body.Name` / `body.HasName`).
 - **Rivers** — labels each 8-connected component of river tiles as one river system
   (`0..WorldMap.RiverCount-1`), storing the id in `Tile.RiverId` and the name in
   `WorldMap.RiverNames`; read with `GetRiverName(id)`, `GetRiverNameAt(x, y)`,
