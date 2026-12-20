@@ -17,7 +17,7 @@ public sealed class WorldStorage
 	public const string FileExtension = ".json";
 	public const int MaxNameLength = 100;
 
-	private const int CurrentVersion = 1;
+	private const int CurrentVersion = 2;
 	private const byte FlagIsRiver = 1;
 	private const byte FlagIsWaterfall = 2;
 	private const byte FlagIsIce = 4;

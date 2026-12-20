@@ -54,15 +54,15 @@ public sealed class WorldGenerator
 	private const int MinRiverLength = 20;
 	private const int MaxRiverIntersections = 2;
 
-	private static readonly WrappedBiome[,] BiomeTable =
+	private static readonly BiomeType[,] BiomeTable =
 	{
-		// COLDEST     COLDER       COLD            WARM            WARMER            WARMEST
-		{ WrappedBiome.Ice, WrappedBiome.Tundra, WrappedBiome.Grassland, WrappedBiome.Desert, WrappedBiome.Desert, WrappedBiome.Desert }, // DRYEST
-		{ WrappedBiome.Ice, WrappedBiome.Tundra, WrappedBiome.Grassland, WrappedBiome.Desert, WrappedBiome.Desert, WrappedBiome.Desert }, // DRYER
-		{ WrappedBiome.Ice, WrappedBiome.Tundra, WrappedBiome.Woodland, WrappedBiome.Woodland, WrappedBiome.Savanna, WrappedBiome.Savanna }, // DRY
-		{ WrappedBiome.Ice, WrappedBiome.Tundra, WrappedBiome.BorealForest, WrappedBiome.Woodland, WrappedBiome.Savanna, WrappedBiome.Savanna }, // WET
-		{ WrappedBiome.Ice, WrappedBiome.Tundra, WrappedBiome.BorealForest, WrappedBiome.SeasonalForest, WrappedBiome.TropicalRainforest, WrappedBiome.TropicalRainforest }, // WETTER
-		{ WrappedBiome.Ice, WrappedBiome.Tundra, WrappedBiome.BorealForest, WrappedBiome.TemperateRainforest, WrappedBiome.TropicalRainforest, WrappedBiome.TropicalRainforest } // WETTEST
+		// COLDEST      COLDER         COLD             WARM             WARMER                 WARMEST
+		{ BiomeType.Ice, BiomeType.Tundra, BiomeType.Grassland, BiomeType.Desert, BiomeType.Desert, BiomeType.Desert }, // DRYEST
+		{ BiomeType.Ice, BiomeType.Tundra, BiomeType.Grassland, BiomeType.Desert, BiomeType.Desert, BiomeType.Desert }, // DRYER
+		{ BiomeType.Ice, BiomeType.Tundra, BiomeType.Woodland, BiomeType.Woodland, BiomeType.Savanna, BiomeType.Savanna }, // DRY
+		{ BiomeType.Ice, BiomeType.Tundra, BiomeType.BorealForest, BiomeType.Woodland, BiomeType.Savanna, BiomeType.Savanna }, // WET
+		{ BiomeType.Ice, BiomeType.Tundra, BiomeType.BorealForest, BiomeType.SeasonalForest, BiomeType.TropicalRainforest, BiomeType.TropicalRainforest }, // WETTER
+		{ BiomeType.Ice, BiomeType.Tundra, BiomeType.BorealForest, BiomeType.TemperateRainforest, BiomeType.TropicalRainforest, BiomeType.TropicalRainforest } // WETTEST
 	};
 
 	private WorldMap _map = null!;
@@ -87,20 +87,6 @@ public sealed class WorldGenerator
 
 	private readonly List<RiverGroup> _riverGroups = [];
 	private List<River>?[] _tileRivers = [];
-
-	private enum WrappedBiome
-	{
-		Desert,
-		Savanna,
-		TropicalRainforest,
-		Grassland,
-		Woodland,
-		SeasonalForest,
-		TemperateRainforest,
-		BorealForest,
-		Tundra,
-		Ice
-	}
 
 	private enum Direction
 	{
@@ -990,25 +976,11 @@ public sealed class WorldGenerator
 					continue;
 				}
 
-				tile.Biome = ToBiomeType(GetWrappedBiome(tile));
+				tile.Biome = BiomeTable[(int)tile.MoistureType, (int)tile.HeatType];
 				tile.IsIce = false;
 			}
 		}
 	}
-
-	private static WrappedBiome GetWrappedBiome(Tile tile) =>
-		BiomeTable[(int)tile.MoistureType, (int)tile.HeatType];
-
-	private static BiomeType ToBiomeType(WrappedBiome biome) => biome switch
-	{
-		WrappedBiome.Ice => BiomeType.Ice,
-		WrappedBiome.Tundra => BiomeType.Tundra,
-		WrappedBiome.Desert => BiomeType.Desert,
-		WrappedBiome.Grassland or WrappedBiome.Savanna => BiomeType.Grassland,
-		WrappedBiome.Woodland or WrappedBiome.BorealForest or WrappedBiome.SeasonalForest or
-			WrappedBiome.TemperateRainforest or WrappedBiome.TropicalRainforest => BiomeType.Forest,
-		_ => BiomeType.Grassland
-	};
 
 	/// <summary>
 	/// Creates the single Ocean water body at the wrapped waterline and assigns it to all

@@ -19,7 +19,7 @@ public class MapTileClassifierTests
 		map[0, 0].Biome = BiomeType.Ocean;
 		map[1, 0].Biome = BiomeType.Ocean;
 		map[0, 1].Biome = BiomeType.Ocean;
-		map[1, 1].Biome = BiomeType.Forest;
+		map[1, 1].Biome = BiomeType.Woodland;
 		map[0, 1].IsIce = true;
 
 		new MapTileClassifier().Classify(map);
@@ -38,10 +38,10 @@ public class MapTileClassifierTests
 		map[1, 0].Height = 0.6f;
 		map[0, 1].Height = 0.8f;
 		map[1, 1].Height = 0.9f;
-		map[0, 0].Biome = BiomeType.Forest;
+		map[0, 0].Biome = BiomeType.Woodland;
 		map[1, 0].Biome = BiomeType.Tundra;
 		map[0, 1].Biome = BiomeType.Desert;
-		map[1, 1].Biome = BiomeType.Snow;
+		map[1, 1].Biome = BiomeType.Ice;
 
 		new MapTileClassifier().Classify(map);
 
@@ -57,7 +57,7 @@ public class MapTileClassifierTests
 		var map = CreateMap();
 		BiomeType[] biomes =
 		[
-			BiomeType.Desert, BiomeType.Tundra, BiomeType.Forest, BiomeType.Grassland,
+			BiomeType.Desert, BiomeType.Tundra, BiomeType.Woodland, BiomeType.Grassland,
 			BiomeType.Ice, BiomeType.Ocean, BiomeType.Ocean, BiomeType.Ocean
 		];
 		for (var i = 0; i < biomes.Length; i++)
@@ -87,7 +87,7 @@ public class MapTileClassifierTests
 		for (var x = 0; x < 2; x++)
 		{
 			map[x, y].Height = 0.5f;
-			map[x, y].Biome = BiomeType.Forest;
+			map[x, y].Biome = BiomeType.Woodland;
 		}
 
 		var lake0 = WorldTestHelpers.CreateLake(map, 0.6f, (0, 0));
@@ -115,7 +115,7 @@ public class MapTileClassifierTests
 	{
 		var map = CreateMap();
 		map[0, 0].Height = 0.5f;
-		map[0, 0].Biome = BiomeType.Forest;
+		map[0, 0].Biome = BiomeType.Woodland;
 		map[0, 0].IsRiver = true;
 
 		new MapTileClassifier().Classify(map);
@@ -132,8 +132,8 @@ public class MapTileClassifierTests
 		map[0, 1].Height = 0.5f;
 		map[1, 1].Height = 0.3f;
 		map[0, 0].Biome = BiomeType.Ocean;
-		map[1, 0].Biome = BiomeType.Forest;
-		map[0, 1].Biome = BiomeType.Forest;
+		map[1, 0].Biome = BiomeType.Woodland;
+		map[0, 1].Biome = BiomeType.Woodland;
 		map[1, 1].Biome = BiomeType.Ocean;
 		map[1, 0].IsIce = true;
 		WorldTestHelpers.CreateLake(map, 0.6f, (0, 1));
@@ -160,7 +160,7 @@ public class MapTileClassifierTests
 		map[0, 0].Biome = BiomeType.Ocean;
 		map[1, 0].Biome = BiomeType.Ocean;
 		map[2, 0].Biome = BiomeType.Ocean;
-		map[0, 1].Biome = BiomeType.Forest;
+		map[0, 1].Biome = BiomeType.Woodland;
 		map[1, 1].Biome = BiomeType.Ocean;
 		map[2, 1].Biome = BiomeType.Ocean;
 

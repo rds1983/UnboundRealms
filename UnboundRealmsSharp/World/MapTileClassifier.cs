@@ -45,7 +45,7 @@ public sealed class MapTileClassifier
 				{
 					var altitude = Math.Clamp((tile.Height - waterLevel) / landRange, 0f, 1f);
 
-					if (tile.Biome is BiomeType.Snow or BiomeType.Ice)
+					if (tile.Biome == BiomeType.Ice)
 						mapTile = MapTileType.Snow;
 					else if (altitude >= MountainAltitude)
 						mapTile = MapTileType.Mountain;
@@ -54,11 +54,13 @@ public sealed class MapTileClassifier
 					else
 						mapTile = tile.Biome switch
 						{
-							BiomeType.Forest => MapTileType.Forest,
+							BiomeType.Woodland or BiomeType.SeasonalForest or
+								BiomeType.TemperateRainforest or BiomeType.TropicalRainforest or
+								BiomeType.BorealForest => MapTileType.Forest,
 							BiomeType.Desert => MapTileType.Desert,
 							BiomeType.Tundra => MapTileType.Tundra,
-							BiomeType.Grassland => MapTileType.Grassland,
-							BiomeType.Snow or BiomeType.Ice => MapTileType.Snow,
+							BiomeType.Grassland or BiomeType.Savanna => MapTileType.Grassland,
+							BiomeType.Ice => MapTileType.Snow,
 							_ => MapTileType.Grassland
 						};
 				}

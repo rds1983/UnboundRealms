@@ -119,11 +119,13 @@ public sealed class WorldNaming
 	private static bool IsFrozenTile(Tile tile) =>
 		tile.IsIce ||
 		tile.MapTile is MapTileType.Ice or MapTileType.Snow ||
-		tile.Biome is BiomeType.Snow or BiomeType.Ice;
+		tile.Biome == BiomeType.Ice;
 
 	private static bool IsAridTile(Tile tile) =>
 		tile.Biome == BiomeType.Desert || tile.MapTile == MapTileType.Desert;
 
 	private static bool IsWoodlandTile(Tile tile) =>
-		tile.Biome == BiomeType.Forest || tile.MapTile == MapTileType.Forest;
+		tile.Biome is BiomeType.Woodland or BiomeType.SeasonalForest or
+			BiomeType.TemperateRainforest or BiomeType.TropicalRainforest or BiomeType.BorealForest ||
+		tile.MapTile == MapTileType.Forest;
 }

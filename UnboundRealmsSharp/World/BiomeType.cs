@@ -3,10 +3,14 @@ namespace UnboundRealmsSharp.World;
 public enum BiomeType
 {
 	Ocean,
-	Ice,
-	Snow,
-	Tundra,
-	Forest,
 	Desert,
-	Grassland
+	Savanna,
+	TropicalRainforest,
+	Grassland,
+	Woodland,
+	SeasonalForest,
+	TemperateRainforest,
+	BorealForest,
+	Tundra,
+	Ice
 }

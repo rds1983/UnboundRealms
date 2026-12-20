@@ -51,7 +51,7 @@ public class WorldStorageTests : IDisposable
 		var json = File.ReadAllText(expectedPath);
 		using var document = JsonDocument.Parse(json);
 		var root = document.RootElement;
-		Assert.Equal(1, root.GetProperty("version").GetInt32());
+		Assert.Equal(2, root.GetProperty("version").GetInt32());
 		Assert.Equal("Skyrim", root.GetProperty("name").GetString());
 		Assert.Equal(map.RiverThreshold, root.GetProperty("riverThreshold").GetSingle());
 		var savedParameters = root.GetProperty("parameters");

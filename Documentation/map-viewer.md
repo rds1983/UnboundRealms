@@ -36,10 +36,11 @@ creates a `WorldMap` and runs each pass on it:
    - **DeepWater** when height < `WaterLevel * 0.5`;
    - otherwise **Water**.
 4. **Land**:
-   - **Snow** when `Tile.Biome` is `Snow` or `Ice`;
+   - **Snow** when `Tile.Biome` is `Ice`;
    - **Mountain** when normalized altitude above water >= 0.62;
    - **Hill** when normalized altitude >= 0.32;
-   - otherwise by biome: **Forest**, **Desert**, **Tundra**, **Grassland** fallback.
+   - otherwise by biome: forest/woodland variants → **Forest**, **Desert**, **Tundra**,
+     **Grassland** (Savanna → **Grassland**), fallback **Grassland**.
 
 ## Palette
 

@@ -73,7 +73,7 @@ existing world.
 
 The JSON contains:
 
-- `version` (1), `name`, `riverThreshold`
+- `version` (2), `name`, `riverThreshold`
 - `parameters` — `seed`, `size`, `elevation`, `waterLevel`
 - `waterBodies` — id, kind (`Lake`/`Pond`/`Ocean`), surface level, sample count, bounds, name
 - `regions` — id, size, name

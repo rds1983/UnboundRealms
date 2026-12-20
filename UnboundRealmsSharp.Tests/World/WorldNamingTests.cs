@@ -77,7 +77,7 @@ public class WorldNamingTests
 		foreach (var tile in map.Tiles)
 		{
 			tile.Region = region;
-			tile.Biome = BiomeType.Snow;
+			tile.Biome = BiomeType.Ice;
 			tile.MapTile = MapTileType.Snow;
 		}
 
@@ -113,7 +113,7 @@ public class WorldNamingTests
 		foreach (var tile in map.Tiles)
 		{
 			tile.Region = region;
-			tile.Biome = BiomeType.Forest;
+			tile.Biome = BiomeType.Woodland;
 			tile.MapTile = MapTileType.Forest;
 		}
 
@@ -134,12 +134,12 @@ public class WorldNamingTests
 			tile.Region = region;
 			if (y < 9)
 			{
-				tile.Biome = BiomeType.Snow;
+				tile.Biome = BiomeType.Ice;
 				tile.MapTile = MapTileType.Snow;
 			}
 			else
 			{
-				tile.Biome = BiomeType.Forest;
+				tile.Biome = BiomeType.Woodland;
 				tile.MapTile = MapTileType.Forest;
 			}
 		}
@@ -275,7 +275,7 @@ public class WorldNamingTests
 			regionTotals[region.Id]++;
 			if (tile.IsIce ||
 				tile.MapTile is MapTileType.Ice or MapTileType.Snow ||
-				tile.Biome is BiomeType.Snow or BiomeType.Ice)
+				tile.Biome == BiomeType.Ice)
 			{
 				regionFrozen[region.Id]++;
 			}
