@@ -3,7 +3,7 @@ using TinkerWorX.AccidentalNoiseLibrary;
 namespace UnboundRealmsSharp.World;
 
 /// <summary>
-/// World generator ported from WorldGeneratorFinal's Wrapped variant
+/// Wrapped world generator ported from WorldGeneratorFinal
 /// (https://github.com/jongallant/WorldGeneratorFinal, MIT; see Licenses/libraries.md).
 /// It samples 4D toroidal noise to generate height, heat, and moisture maps, loads the terrain
 /// tiles, grows and digs rivers, adjusts moisture around rivers, and assigns climate biomes.
@@ -17,7 +17,7 @@ public sealed class WorldGenerator
 
 	private const int TotalSteps = StageCount + 2;
 
-	// Height map parameters from WorldGeneratorFinal's Generator.cs.
+	// Generator values.
 	private const int TerrainOctaves = 6;
 	private const double TerrainFrequency = 1.25;
 	private const float Sand = 0.5f;
@@ -28,7 +28,7 @@ public sealed class WorldGenerator
 	// Original Wrapped thresholds use DeepWater = 0.2 and ShallowWater = 0.4 (ratio 0.5).
 	private const float DeepWaterRatio = 0.5f;
 
-	// Heat map parameters.
+	// Heat Map.
 	private const int HeatOctaves = 4;
 	private const double HeatFrequency = 3.0;
 	private const float ColdestValue = 0.05f;
@@ -37,7 +37,7 @@ public sealed class WorldGenerator
 	private const float WarmValue = 0.6f;
 	private const float WarmerValue = 0.8f;
 
-	// Moisture map parameters.
+	// Moisture Map.
 	private const int MoistureOctaves = 4;
 	private const double MoistureFrequency = 3.0;
 	private const float DryerValue = 0.27f;
@@ -46,7 +46,7 @@ public sealed class WorldGenerator
 	private const float WetterValue = 0.8f;
 	private const float WettestValue = 0.9f;
 
-	// River parameters.
+	// Rivers.
 	private const int RiverCount = 40;
 	private const float MinRiverHeight = 0.6f;
 	private const int MaxRiverAttempts = 1000;
@@ -66,55 +66,26 @@ public sealed class WorldGenerator
 	};
 
 	private WorldMap _map = null!;
+	private Tile[,] Tiles = null!;
 	private WorldRandom _random = null!;
 
-	private ImplicitFractal _heightMap = null!;
-	private ImplicitCombiner _heatMap = null!;
-	private ImplicitFractal _moistureMap = null!;
+	private int Width => _map.Width;
+	private int Height => _map.Height;
+	private int Seed => _map.Parameters.Seed;
 
-	private float[] _heightData = [];
-	private float[] _heatData = [];
-	private float[] _moistureData = [];
-	private float _heightMin;
-	private float _heightMax;
-	private float _heatMin;
-	private float _heatMax;
-	private float _moistureMin;
-	private float _moistureMax;
+	private ImplicitFractal HeightMap = null!;
+	private ImplicitCombiner HeatMap = null!;
+	private ImplicitFractal MoistureMap = null!;
 
-	private float _deepWater;
-	private float _shallowWater;
+	private MapData HeightData = null!;
+	private MapData HeatData = null!;
+	private MapData MoistureData = null!;
 
-	private readonly List<RiverGroup> _riverGroups = [];
-	private List<River>?[] _tileRivers = [];
+	private float DeepWater;
+	private float ShallowWater;
 
-	private enum Direction
-	{
-		Left,
-		Right,
-		Top,
-		Bottom
-	}
-
-	private sealed class River
-	{
-		public int Length;
-		public readonly List<Tile> Tiles = [];
-		public readonly int ID;
-		public int Intersections;
-		public float TurnCount;
-		public Direction CurrentDirection;
-
-		public River(int id)
-		{
-			ID = id;
-		}
-	}
-
-	private sealed class RiverGroup
-	{
-		public readonly List<River> Rivers = [];
-	}
+	private readonly List<River> Rivers = [];
+	private readonly List<RiverGroup> RiverGroups = [];
 
 	/// <summary>
 	/// Generates a complete deterministic world from <paramref name="parameters"/> using the
@@ -164,17 +135,29 @@ public sealed class WorldGenerator
 		_map.Parameters.Validate();
 		_random = new WorldRandom(_map.Parameters.Seed);
 
+		Tiles = new Tile[Width, Height];
+		for (var x = 0; x < Width; x++)
+			for (var y = 0; y < Height; y++)
+				Tiles[x, y] = _map[x, y];
+
 		reportStage?.Invoke("Climate maps");
-		GenerateClimateMaps();
+		Initialize();
+		GetData();
 
 		reportStage?.Invoke("Tiles");
 		LoadTiles();
+		UpdateNeighbors();
 
 		reportStage?.Invoke("Rivers");
-		GenerateRiversAndMoisture();
+		GenerateRivers();
+		BuildRiverGroups();
+		DigRiverGroups();
+		AdjustMoistureMap();
+		SyncWrappedMoistureEdges();
+		UpdateRiverTiles();
 
 		reportStage?.Invoke("Biomes");
-		GenerateBiomes();
+		GenerateBiomeMap();
 
 		reportStage?.Invoke("Water bodies");
 		GenerateWaterBody();
@@ -183,309 +166,325 @@ public sealed class WorldGenerator
 		new MapTileClassifier().Classify(_map);
 	}
 
-	/// <summary>
-	/// Samples the wrapped height, heat, and moisture maps. The 4D noise coordinates trace a torus
-	/// (X/Z from the cosine pair, Y/W from the sine pair), so the terrain wraps seamlessly on both axes.
-	/// </summary>
-	private void GenerateClimateMaps()
+	private void Initialize()
 	{
-		var seed = _map.Parameters.Seed;
-		var width = _map.Width;
-		var height = _map.Height;
-		var count = width * height;
-
-		_heightMap = new ImplicitFractal(FractalType.Multi, BasisType.Simplex, InterpolationType.Quintic)
+		// HeightMap
+		HeightMap = new ImplicitFractal(FractalType.Multi, BasisType.Simplex, InterpolationType.Quintic)
 		{
 			Octaves = TerrainOctaves,
 			Frequency = TerrainFrequency,
-			Seed = seed
+			Seed = Seed
 		};
 
+		// Heat Map
 		var gradient = new ImplicitGradient(1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1);
 		var heatFractal = new ImplicitFractal(FractalType.Multi, BasisType.Simplex, InterpolationType.Quintic)
 		{
 			Octaves = HeatOctaves,
 			Frequency = HeatFrequency,
-			Seed = seed
+			Seed = Seed
 		};
 
-		_heatMap = new ImplicitCombiner(CombinerType.Multiply);
-		_heatMap.AddSource(gradient);
-		_heatMap.AddSource(heatFractal);
+		HeatMap = new ImplicitCombiner(CombinerType.Multiply);
+		HeatMap.AddSource(gradient);
+		HeatMap.AddSource(heatFractal);
 
-		_moistureMap = new ImplicitFractal(FractalType.Multi, BasisType.Simplex, InterpolationType.Quintic)
+		// Moisture Map
+		MoistureMap = new ImplicitFractal(FractalType.Multi, BasisType.Simplex, InterpolationType.Quintic)
 		{
 			Octaves = MoistureOctaves,
 			Frequency = MoistureFrequency,
-			Seed = seed
+			Seed = Seed
 		};
+	}
 
-		_heightData = new float[count];
-		_heatData = new float[count];
-		_moistureData = new float[count];
-		_heightMin = float.PositiveInfinity;
-		_heightMax = float.NegativeInfinity;
-		_heatMin = float.PositiveInfinity;
-		_heatMax = float.NegativeInfinity;
-		_moistureMin = float.PositiveInfinity;
-		_moistureMax = float.NegativeInfinity;
+	private void GetData()
+	{
+		HeightData = new MapData(Width, Height);
+		HeatData = new MapData(Width, Height);
+		MoistureData = new MapData(Width, Height);
 
-		const float x1 = 0f;
-		const float x2 = 2f;
-		const float y1 = 0f;
-		const float y2 = 2f;
-		const float dx = x2 - x1;
-		const float dy = y2 - y1;
-		var twoPi = MathF.PI * 2f;
-
-		// Use Width - 1 / Height - 1 so the first and last samples close the torus exactly.
-		for (var y = 0; y < height; y++)
+		// loop through each x,y point - get height value
+		for (var x = 0; x < Width; x++)
 		{
-			var t = y / (float)(height - 1);
-			var ny = y1 + MathF.Cos(t * twoPi) * dy / twoPi;
-			var nw = y1 + MathF.Sin(t * twoPi) * dy / twoPi;
-
-			for (var x = 0; x < width; x++)
+			for (var y = 0; y < Height; y++)
 			{
-				var s = x / (float)(width - 1);
-				var nx = x1 + MathF.Cos(s * twoPi) * dx / twoPi;
-				var nz = x1 + MathF.Sin(s * twoPi) * dx / twoPi;
+				// WRAP ON BOTH AXIS
+				// Noise range
+				float x1 = 0, x2 = 2;
+				float y1 = 0, y2 = 2;
+				var dx = x2 - x1;
+				var dy = y2 - y1;
 
-				var heightValue = (float)_heightMap.Get(nx, ny, nz, nw);
-				var heatValue = (float)_heatMap.Get(nx, ny, nz, nw);
-				var moistureValue = (float)_moistureMap.Get(nx, ny, nz, nw);
+				// Sample noise at smaller intervals.
+				// Width - 1 / Height - 1 closes the torus on the shared border sample.
+				var s = x / (float)(Width - 1);
+				var t = y / (float)(Height - 1);
 
-				var index = y * width + x;
-				_heightData[index] = heightValue;
-				_heatData[index] = heatValue;
-				_moistureData[index] = moistureValue;
+				// Calculate our 4D coordinates
+				var nx = x1 + MathF.Cos(s * 2 * MathF.PI) * dx / (2 * MathF.PI);
+				var ny = y1 + MathF.Cos(t * 2 * MathF.PI) * dy / (2 * MathF.PI);
+				var nz = x1 + MathF.Sin(s * 2 * MathF.PI) * dx / (2 * MathF.PI);
+				var nw = y1 + MathF.Sin(t * 2 * MathF.PI) * dy / (2 * MathF.PI);
 
-				if (heightValue < _heightMin) _heightMin = heightValue;
-				if (heightValue > _heightMax) _heightMax = heightValue;
-				if (heatValue < _heatMin) _heatMin = heatValue;
-				if (heatValue > _heatMax) _heatMax = heatValue;
-				if (moistureValue < _moistureMin) _moistureMin = moistureValue;
-				if (moistureValue > _moistureMax) _moistureMax = moistureValue;
+				var heightValue = (float)HeightMap.Get(nx, ny, nz, nw);
+				var heatValue = (float)HeatMap.Get(nx, ny, nz, nw);
+				var moistureValue = (float)MoistureMap.Get(nx, ny, nz, nw);
+
+				// keep track of the max and min values found
+				if (heightValue > HeightData.Max) HeightData.Max = heightValue;
+				if (heightValue < HeightData.Min) HeightData.Min = heightValue;
+
+				if (heatValue > HeatData.Max) HeatData.Max = heatValue;
+				if (heatValue < HeatData.Min) HeatData.Min = heatValue;
+
+				if (moistureValue > MoistureData.Max) MoistureData.Max = moistureValue;
+				if (moistureValue < MoistureData.Min) MoistureData.Min = moistureValue;
+
+				HeightData.Data[x, y] = heightValue;
+				HeatData.Data[x, y] = heatValue;
+				MoistureData.Data[x, y] = moistureValue;
 			}
 		}
 	}
 
-	/// <summary>
-	/// Converts the raw climate maps into normalized tile heights, height/moisture/heat types, and
-	/// initial biome climate values, applying the height-based moisture and heat adjustments from
-	/// WorldGeneratorFinal's LoadTiles pass.
-	/// </summary>
 	private void LoadTiles()
 	{
-		var parameters = _map.Parameters;
-		_shallowWater = parameters.WaterLevel;
-		_deepWater = _shallowWater * DeepWaterRatio;
+		ShallowWater = _map.Parameters.WaterLevel;
+		DeepWater = ShallowWater * DeepWaterRatio;
 
 		_map.ResetWaterBodies();
-		var width = _map.Width;
-		var height = _map.Height;
 
-		for (var y = 0; y < height; y++)
+		for (var x = 0; x < Width; x++)
 		{
-			for (var x = 0; x < width; x++)
+			for (var y = 0; y < Height; y++)
 			{
-				var index = y * width + x;
-				var tile = _map[x, y];
+				Tile t = Tiles[x, y];
 
-				tile.HeightType = HeightType.Unknown;
-				tile.HeatType = HeatType.Coldest;
-				tile.MoistureType = MoistureType.Dryest;
-				tile.IsRiver = false;
-				tile.RiverSize = 0;
-				tile.RiverFlow = 0f;
-				tile.RiverDirection = -1;
-				tile.IsWaterfall = false;
-				tile.WaterfallDropMeters = 0f;
-				tile.IsIce = false;
-				tile.WaterBody = null;
-				tile.Region = null;
-				tile.Slope = 0f;
+				t.HeightType = HeightType.Unknown;
+				t.HeatType = HeatType.Coldest;
+				t.MoistureType = MoistureType.Dryest;
+				t.Biome = default;
+				t.HeatValue = 0f;
+				t.IsRiver = false;
+				t.RiverSize = 0;
+				t.RiverFlow = 0f;
+				t.RiverDirection = -1;
+				t.IsWaterfall = false;
+				t.WaterfallDropMeters = 0f;
+				t.IsIce = false;
+				t.WaterBody = null;
+				t.Region = null;
+				t.Slope = 0f;
+				t.Rivers.Clear();
 
-				var heightValue = Normalize(_heightData[index], _heightMin, _heightMax);
-				tile.Height = heightValue;
+				// set heightmap value
+				var heightValue = HeightData.Data[x, y];
+				heightValue = (heightValue - HeightData.Min) / (HeightData.Max - HeightData.Min);
+				t.Height = heightValue;
 
-				HeightType heightType;
-				if (heightValue < _deepWater)
-					heightType = HeightType.DeepWater;
-				else if (heightValue < _shallowWater)
-					heightType = HeightType.ShallowWater;
+				if (heightValue < DeepWater)
+				{
+					t.HeightType = HeightType.DeepWater;
+					t.Collidable = false;
+				}
+				else if (heightValue < ShallowWater)
+				{
+					t.HeightType = HeightType.ShallowWater;
+					t.Collidable = false;
+				}
 				else if (heightValue < Sand)
-					heightType = HeightType.Sand;
+				{
+					t.HeightType = HeightType.Sand;
+					t.Collidable = true;
+				}
 				else if (heightValue < Grass)
-					heightType = HeightType.Grass;
+				{
+					t.HeightType = HeightType.Grass;
+					t.Collidable = true;
+				}
 				else if (heightValue < Forest)
-					heightType = HeightType.Forest;
+				{
+					t.HeightType = HeightType.Forest;
+					t.Collidable = true;
+				}
 				else if (heightValue < Rock)
-					heightType = HeightType.Rock;
+				{
+					t.HeightType = HeightType.Rock;
+					t.Collidable = true;
+				}
 				else
-					heightType = HeightType.Snow;
-				tile.HeightType = heightType;
+				{
+					t.HeightType = HeightType.Snow;
+					t.Collidable = true;
+				}
 
-				if (heightType == HeightType.DeepWater)
-					_moistureData[index] += 8f * heightValue;
-				else if (heightType == HeightType.ShallowWater)
-					_moistureData[index] += 3f * heightValue;
-				else if (heightType == HeightType.Sand)
-					_moistureData[index] += 0.2f * heightValue;
+				// adjust moisture based on height
+				if (t.HeightType == HeightType.DeepWater)
+					MoistureData.Data[t.X, t.Y] += 8f * t.Height;
+				else if (t.HeightType == HeightType.ShallowWater)
+					MoistureData.Data[t.X, t.Y] += 3f * t.Height;
+				else if (t.HeightType == HeightType.Sand)
+					MoistureData.Data[t.X, t.Y] += 0.2f * t.Height;
 
-				var moistureValue = Normalize(_moistureData[index], _moistureMin, _moistureMax);
-				tile.MoistureValue = moistureValue;
-				tile.MoistureType = ClassifyMoisture(moistureValue);
+				// Moisture Map Analyze
+				var moistureValue = MoistureData.Data[x, y];
+				moistureValue = (moistureValue - MoistureData.Min) / (MoistureData.Max - MoistureData.Min);
+				t.MoistureValue = moistureValue;
 
-				if (heightType == HeightType.Forest)
-					_heatData[index] -= 0.1f * heightValue;
-				else if (heightType == HeightType.Rock)
-					_heatData[index] -= 0.25f * heightValue;
-				else if (heightType == HeightType.Snow)
-					_heatData[index] -= 0.4f * heightValue;
+				// set moisture type
+				if (moistureValue < DryerValue) t.MoistureType = MoistureType.Dryest;
+				else if (moistureValue < DryValue) t.MoistureType = MoistureType.Dryer;
+				else if (moistureValue < WetValue) t.MoistureType = MoistureType.Dry;
+				else if (moistureValue < WetterValue) t.MoistureType = MoistureType.Wet;
+				else if (moistureValue < WettestValue) t.MoistureType = MoistureType.Wetter;
+				else t.MoistureType = MoistureType.Wettest;
+
+				// Adjust Heat Map based on Height - Higher == colder
+				if (t.HeightType == HeightType.Forest)
+					HeatData.Data[t.X, t.Y] -= 0.1f * t.Height;
+				else if (t.HeightType == HeightType.Rock)
+					HeatData.Data[t.X, t.Y] -= 0.25f * t.Height;
+				else if (t.HeightType == HeightType.Snow)
+					HeatData.Data[t.X, t.Y] -= 0.4f * t.Height;
 				else
-					_heatData[index] += 0.01f * heightValue;
+					HeatData.Data[t.X, t.Y] += 0.01f * t.Height;
 
-				var heatValue = Normalize(_heatData[index], _heatMin, _heatMax);
-				tile.HeatType = ClassifyHeat(heatValue);
+				// Set heat value
+				var heatValue = HeatData.Data[x, y];
+				heatValue = (heatValue - HeatData.Min) / (HeatData.Max - HeatData.Min);
+				t.HeatValue = heatValue;
+
+				// set heat type
+				if (heatValue < ColdestValue) t.HeatType = HeatType.Coldest;
+				else if (heatValue < ColderValue) t.HeatType = HeatType.Colder;
+				else if (heatValue < ColdValue) t.HeatType = HeatType.Cold;
+				else if (heatValue < WarmValue) t.HeatType = HeatType.Warm;
+				else if (heatValue < WarmerValue) t.HeatType = HeatType.Warmer;
+				else t.HeatType = HeatType.Warmest;
 			}
 		}
 	}
 
-	private static float Normalize(float value, float min, float max)
+	private void UpdateNeighbors()
 	{
-		var range = max - min;
-		return range > 0f ? Math.Clamp((value - min) / range, 0f, 1f) : 0.5f;
-	}
-
-	private static MoistureType ClassifyMoisture(float value)
-	{
-		if (value < DryerValue) return MoistureType.Dryest;
-		if (value < DryValue) return MoistureType.Dryer;
-		if (value < WetValue) return MoistureType.Dry;
-		if (value < WetterValue) return MoistureType.Wet;
-		if (value < WettestValue) return MoistureType.Wetter;
-		return MoistureType.Wettest;
-	}
-
-	private static HeatType ClassifyHeat(float value)
-	{
-		if (value < ColdestValue) return HeatType.Coldest;
-		if (value < ColderValue) return HeatType.Colder;
-		if (value < ColdValue) return HeatType.Cold;
-		if (value < WarmValue) return HeatType.Warm;
-		if (value < WarmerValue) return HeatType.Warmer;
-		return HeatType.Warmest;
-	}
-
-	/// <summary>
-	/// Runs the WorldGeneratorFinal river pipeline: traces rivers downhill to water, merges
-	/// intersecting rivers into groups, digs the longest river of each group first, then adjusts
-	/// tile moisture around every river tile.
-	/// </summary>
-	private void GenerateRiversAndMoisture()
-	{
-		_riverGroups.Clear();
-		_tileRivers = new List<River>?[_map.Tiles.Count];
-
-		GenerateRivers();
-		BuildRiverGroups();
-		DigRiverGroups();
-		AdjustMoistureMap();
-
-		foreach (var tile in _map.Tiles)
+		for (var x = 0; x < Width; x++)
 		{
-			if (tile.HeightType == HeightType.River)
+			for (var y = 0; y < Height; y++)
 			{
-				tile.IsRiver = true;
-				tile.RiverFlow = Math.Max(1, tile.RiverSize);
-			}
-			else
-			{
-				tile.IsRiver = false;
-				tile.RiverFlow = 0f;
+				Tile t = Tiles[x, y];
+
+				t.Top = GetTop(t);
+				t.Bottom = GetBottom(t);
+				t.Left = GetLeft(t);
+				t.Right = GetRight(t);
 			}
 		}
+	}
+
+	public float GetHeightValue(Tile? tile)
+	{
+		if (tile == null)
+			return int.MaxValue;
+
+		return tile.Height;
 	}
 
 	private void GenerateRivers()
 	{
 		var attempts = 0;
 		var riverCount = RiverCount;
+		Rivers.Clear();
+		RiverGroups.Clear();
 
+		// Generate some rivers
 		while (riverCount > 0 && attempts < MaxRiverAttempts)
 		{
+			// Get a random tile
+			var x = _random.NextInt(0, Width);
+			var y = _random.NextInt(0, Height);
+			Tile tile = Tiles[x, y];
+
+			// validate the tile
+			if (!tile.Collidable) continue;
+			if (tile.Rivers.Count > 0) continue;
+
+			if (tile.Height > MinRiverHeight)
+			{
+				// Tile is good to start river from
+				var river = new River(riverCount);
+
+				// Figure out the direction this river will try to flow
+				river.CurrentDirection = tile.GetLowestNeighbor(this);
+
+				// Recursively find a path to water
+				FindPathToWater(tile, river.CurrentDirection, ref river);
+
+				// Validate the generated river
+				if (river.TurnCount < MinRiverTurns || river.Tiles.Count < MinRiverLength || river.Intersections > MaxRiverIntersections)
+				{
+					// Validation failed - remove this river
+					for (var i = 0; i < river.Tiles.Count; i++)
+					{
+						Tile t = river.Tiles[i];
+						t.Rivers.Remove(river);
+					}
+				}
+				else if (river.Tiles.Count >= MinRiverLength)
+				{
+					// Validation passed - Add river to list
+					Rivers.Add(river);
+					tile.Rivers.Add(river);
+					riverCount--;
+				}
+			}
 			attempts++;
-
-			var x = _random.NextInt(0, _map.Width);
-			var y = _random.NextInt(0, _map.Height);
-			var tile = _map[x, y];
-
-			if (!IsCollidable(tile))
-				continue;
-			if (GetTileRiverCount(tile) > 0)
-				continue;
-
-			if (tile.Height <= MinRiverHeight)
-				continue;
-
-			var river = new River(riverCount);
-			river.CurrentDirection = GetLowestNeighbor(tile);
-			FindPathToWater(tile, river.CurrentDirection, river);
-
-			if (river.TurnCount < MinRiverTurns || river.Tiles.Count < MinRiverLength || river.Intersections > MaxRiverIntersections)
-			{
-				for (var i = 0; i < river.Tiles.Count; i++)
-					RemoveRiverFromTile(river.Tiles[i], river);
-			}
-			else
-			{
-				riverCount--;
-			}
 		}
 	}
 
-	private void FindPathToWater(Tile tile, Direction direction, River river)
+	private void FindPathToWater(Tile tile, Direction direction, ref River river)
 	{
-		if (TileHasRiver(tile, river))
+		if (tile.Rivers.Contains(river))
 			return;
 
-		if (GetTileRiverCount(tile) > 0)
+		// check if there is already a river on this tile
+		if (tile.Rivers.Count > 0)
 			river.Intersections++;
 
-		river.Tiles.Add(tile);
-		AddRiverToTile(tile, river);
+		river.AddTile(tile);
 
-		var left = GetLeft(tile);
-		var right = GetRight(tile);
-		var top = GetTop(tile);
-		var bottom = GetBottom(tile);
+		// get neighbors
+		Tile? left = GetLeft(tile);
+		Tile? right = GetRight(tile);
+		Tile? top = GetTop(tile);
+		Tile? bottom = GetBottom(tile);
 
 		var leftValue = (float)int.MaxValue;
 		var rightValue = (float)int.MaxValue;
 		var topValue = (float)int.MaxValue;
 		var bottomValue = (float)int.MaxValue;
 
-		if (left != null && GetRiverNeighborCount(left, river) < 2 && !river.Tiles.Contains(left))
+		// query height values of neighbors
+		if (left != null && left.GetRiverNeighborCount(river) < 2 && !river.Tiles.Contains(left))
 			leftValue = left.Height;
-		if (right != null && GetRiverNeighborCount(right, river) < 2 && !river.Tiles.Contains(right))
+		if (right != null && right.GetRiverNeighborCount(river) < 2 && !river.Tiles.Contains(right))
 			rightValue = right.Height;
-		if (top != null && GetRiverNeighborCount(top, river) < 2 && !river.Tiles.Contains(top))
+		if (top != null && top.GetRiverNeighborCount(river) < 2 && !river.Tiles.Contains(top))
 			topValue = top.Height;
-		if (bottom != null && GetRiverNeighborCount(bottom, river) < 2 && !river.Tiles.Contains(bottom))
+		if (bottom != null && bottom.GetRiverNeighborCount(river) < 2 && !river.Tiles.Contains(bottom))
 			bottomValue = bottom.Height;
 
-		// Flow into non-river water neighbors.
-		if (bottom != null && GetTileRiverCount(bottom) == 0 && !IsCollidable(bottom))
-			bottomValue = 0f;
-		if (top != null && GetTileRiverCount(top) == 0 && !IsCollidable(top))
-			topValue = 0f;
-		if (left != null && GetTileRiverCount(left) == 0 && !IsCollidable(left))
-			leftValue = 0f;
-		if (right != null && GetTileRiverCount(right) == 0 && !IsCollidable(right))
-			rightValue = 0f;
+		// if neighbor is existing river that is not this one, flow into it
+		if (bottom != null && bottom.Rivers.Count == 0 && !bottom.Collidable)
+			bottomValue = 0;
+		if (top != null && top.Rivers.Count == 0 && !top.Collidable)
+			topValue = 0;
+		if (left != null && left.Rivers.Count == 0 && !left.Collidable)
+			leftValue = 0;
+		if (right != null && right.Rivers.Count == 0 && !right.Collidable)
+			rightValue = 0;
 
-		// Override flow direction if a tile is significantly lower.
+		// override flow direction if a tile is significantly lower
 		if (direction == Direction.Left)
 			if (MathF.Abs(rightValue - leftValue) < 0.1f)
 				rightValue = int.MaxValue;
@@ -499,124 +498,114 @@ public sealed class WorldGenerator
 			if (MathF.Abs(topValue - bottomValue) < 0.1f)
 				topValue = int.MaxValue;
 
+		// find minimum
 		var min = MathF.Min(MathF.Min(MathF.Min(leftValue, rightValue), topValue), bottomValue);
+
+		// if no minimum found - exit
 		if (min == int.MaxValue)
 			return;
 
+		// Move to next neighbor
 		if (min == leftValue)
 		{
-			if (left != null && IsCollidable(left))
+			if (left != null && left.Collidable)
 			{
 				if (river.CurrentDirection != Direction.Left)
 				{
 					river.TurnCount++;
 					river.CurrentDirection = Direction.Left;
 				}
-				FindPathToWater(left, direction, river);
+				FindPathToWater(left, direction, ref river);
 			}
 		}
 		else if (min == rightValue)
 		{
-			if (right != null && IsCollidable(right))
+			if (right != null && right.Collidable)
 			{
 				if (river.CurrentDirection != Direction.Right)
 				{
 					river.TurnCount++;
 					river.CurrentDirection = Direction.Right;
 				}
-				FindPathToWater(right, direction, river);
+				FindPathToWater(right, direction, ref river);
 			}
 		}
 		else if (min == bottomValue)
 		{
-			if (bottom != null && IsCollidable(bottom))
+			if (bottom != null && bottom.Collidable)
 			{
 				if (river.CurrentDirection != Direction.Bottom)
 				{
 					river.TurnCount++;
 					river.CurrentDirection = Direction.Bottom;
 				}
-				FindPathToWater(bottom, direction, river);
+				FindPathToWater(bottom, direction, ref river);
 			}
 		}
 		else if (min == topValue)
 		{
-			if (top != null && IsCollidable(top))
+			if (top != null && top.Collidable)
 			{
 				if (river.CurrentDirection != Direction.Top)
 				{
 					river.TurnCount++;
 					river.CurrentDirection = Direction.Top;
 				}
-				FindPathToWater(top, direction, river);
+				FindPathToWater(top, direction, ref river);
 			}
 		}
 	}
 
-	private Direction GetLowestNeighbor(Tile tile)
-	{
-		var left = GetHeightValue(GetLeft(tile));
-		var right = GetHeightValue(GetRight(tile));
-		var bottom = GetHeightValue(GetBottom(tile));
-		var top = GetHeightValue(GetTop(tile));
-
-		if (left < right && left < top && left < bottom)
-			return Direction.Left;
-		if (right < left && right < top && right < bottom)
-			return Direction.Right;
-		if (top < left && top < right && top < bottom)
-			return Direction.Top;
-		if (bottom < top && bottom < right && bottom < left)
-			return Direction.Bottom;
-		return Direction.Bottom;
-	}
-
-	private static float GetHeightValue(Tile? tile) => tile?.Height ?? int.MaxValue;
-
 	private void BuildRiverGroups()
 	{
-		for (var y = 0; y < _map.Height; y++)
+		// loop each tile, checking if it belongs to multiple rivers
+		for (var x = 0; x < Width; x++)
 		{
-			for (var x = 0; x < _map.Width; x++)
+			for (var y = 0; y < Height; y++)
 			{
-				var tile = _map[x, y];
-				if (GetTileRiverCount(tile) <= 1)
-					continue;
+				Tile t = Tiles[x, y];
 
-				var tileRiverList = _tileRivers[tile.Y * _map.Width + tile.X]!;
-				RiverGroup? group = null;
-
-				for (var n = 0; n < tileRiverList.Count && group is null; n++)
+				if (t.Rivers.Count > 1)
 				{
-					var tileRiver = tileRiverList[n];
-					for (var i = 0; i < _riverGroups.Count && group is null; i++)
+					// multiple rivers == intersection
+					RiverGroup? group = null;
+
+					// Does a rivergroup already exist for this group?
+					for (var n = 0; n < t.Rivers.Count; n++)
 					{
-						var rivers = _riverGroups[i].Rivers;
-						for (var j = 0; j < rivers.Count; j++)
+						River tileriver = t.Rivers[n];
+						for (var i = 0; i < RiverGroups.Count; i++)
 						{
-							if (rivers[j].ID == tileRiver.ID)
+							for (var j = 0; j < RiverGroups[i].Rivers.Count; j++)
 							{
-								group = _riverGroups[i];
-								break;
+								River river = RiverGroups[i].Rivers[j];
+								if (river.ID == tileriver.ID)
+								{
+									group = RiverGroups[i];
+								}
+								if (group != null) break;
 							}
+							if (group != null) break;
+						}
+						if (group != null) break;
+					}
+
+					// existing group found -- add to it
+					if (group != null)
+					{
+						for (var n = 0; n < t.Rivers.Count; n++)
+						{
+							if (!group.Rivers.Contains(t.Rivers[n]))
+								group.Rivers.Add(t.Rivers[n]);
 						}
 					}
-				}
-
-				if (group is not null)
-				{
-					for (var n = 0; n < tileRiverList.Count; n++)
+					else   // No existing group found - create a new one
 					{
-						if (!group.Rivers.Contains(tileRiverList[n]))
-							group.Rivers.Add(tileRiverList[n]);
+						group = new RiverGroup();
+						for (var n = 0; n < t.Rivers.Count; n++)
+							group.Rivers.Add(t.Rivers[n]);
+						RiverGroups.Add(group);
 					}
-				}
-				else
-				{
-					group = new RiverGroup();
-					for (var n = 0; n < tileRiverList.Count; n++)
-						group.Rivers.Add(tileRiverList[n]);
-					_riverGroups.Add(group);
 				}
 			}
 		}
@@ -624,55 +613,63 @@ public sealed class WorldGenerator
 
 	private void DigRiverGroups()
 	{
-		for (var i = 0; i < _riverGroups.Count; i++)
+		for (var i = 0; i < RiverGroups.Count; i++)
 		{
-			var group = _riverGroups[i];
+			RiverGroup group = RiverGroups[i];
 			River? longest = null;
 
+			// Find longest river in this group
 			for (var j = 0; j < group.Rivers.Count; j++)
 			{
-				var river = group.Rivers[j];
-				if (longest is null || longest.Tiles.Count < river.Tiles.Count)
+				River river = group.Rivers[j];
+				if (longest == null)
+					longest = river;
+				else if (longest.Tiles.Count < river.Tiles.Count)
 					longest = river;
 			}
 
-			if (longest is null)
-				continue;
-
-			DigRiver(longest);
-			for (var j = 0; j < group.Rivers.Count; j++)
+			if (longest != null)
 			{
-				var river = group.Rivers[j];
-				if (!ReferenceEquals(river, longest))
-					DigRiver(river, longest);
+				// Dig out longest path first
+				DigRiver(longest);
+
+				for (var j = 0; j < group.Rivers.Count; j++)
+				{
+					River river = group.Rivers[j];
+					if (river != longest)
+						DigRiver(river, longest);
+				}
 			}
 		}
 	}
 
+	// Dig river based on a parent river vein
 	private void DigRiver(River river, River parent)
 	{
-		var intersectionId = 0;
+		var intersectionID = 0;
 		var intersectionSize = 0;
 
+		// determine point of intersection
 		for (var i = 0; i < river.Tiles.Count; i++)
 		{
-			var t1 = river.Tiles[i];
+			Tile t1 = river.Tiles[i];
 			for (var j = 0; j < parent.Tiles.Count; j++)
 			{
-				var t2 = parent.Tiles[j];
-				if (ReferenceEquals(t1, t2))
+				Tile t2 = parent.Tiles[j];
+				if (t1 == t2)
 				{
-					intersectionId = i;
+					intersectionID = i;
 					intersectionSize = t2.RiverSize;
 				}
 			}
 		}
 
 		var counter = 0;
-		var intersectionCount = river.Tiles.Count - intersectionId;
+		var intersectionCount = river.Tiles.Count - intersectionID;
 		var size = _random.NextInt(intersectionSize, 5);
 		river.Length = river.Tiles.Count;
 
+		// randomize size change
 		var two = river.Length / 2;
 		var three = two / 2;
 		var four = three / 2;
@@ -683,6 +680,7 @@ public sealed class WorldGenerator
 		var fourmin = four / 3;
 		var fivemin = five / 3;
 
+		// randomize length of each size
 		var count1 = _random.NextInt(fivemin, five);
 		if (size < 4)
 			count1 = 0;
@@ -701,6 +699,7 @@ public sealed class WorldGenerator
 		}
 		var count4 = count3 + _random.NextInt(twomin, two);
 
+		// Make sure we are not digging past the river path
 		if (count4 > river.Length)
 		{
 			var extra = count4 - river.Length;
@@ -713,6 +712,7 @@ public sealed class WorldGenerator
 			}
 		}
 
+		// adjust size of river at intersection point
 		if (intersectionSize == 1)
 		{
 			count4 = intersectionCount;
@@ -743,29 +743,36 @@ public sealed class WorldGenerator
 			count4 = 0;
 		}
 
+		// dig out the river
 		for (var i = river.Tiles.Count - 1; i >= 0; i--)
 		{
-			var tile = river.Tiles[i];
+			Tile t = river.Tiles[i];
+
 			if (counter < count1)
-				DigRiverTile(tile, river, 4);
+				t.DigRiver(river, 4);
 			else if (counter < count2)
-				DigRiverTile(tile, river, 3);
+				t.DigRiver(river, 3);
 			else if (counter < count3)
-				DigRiverTile(tile, river, 2);
+				t.DigRiver(river, 2);
 			else if (counter < count4)
-				DigRiverTile(tile, river, 1);
+				t.DigRiver(river, 1);
 			else
-				DigRiverTile(tile, river, 0);
+				t.DigRiver(river, 0);
+
 			counter++;
 		}
 	}
 
+	// Dig river
 	private void DigRiver(River river)
 	{
 		var counter = 0;
+
+		// How wide are we digging this river?
 		var size = _random.NextInt(1, 5);
 		river.Length = river.Tiles.Count;
 
+		// randomize size change
 		var two = river.Length / 2;
 		var three = two / 2;
 		var four = three / 2;
@@ -776,6 +783,7 @@ public sealed class WorldGenerator
 		var fourmin = four / 3;
 		var fivemin = five / 3;
 
+		// randomize length of each size
 		var count1 = _random.NextInt(fivemin, five);
 		if (size < 4)
 			count1 = 0;
@@ -794,6 +802,7 @@ public sealed class WorldGenerator
 		}
 		var count4 = count3 + _random.NextInt(twomin, two);
 
+		// Make sure we are not digging past the river path
 		if (count4 > river.Length)
 		{
 			var extra = count4 - river.Length;
@@ -806,178 +815,155 @@ public sealed class WorldGenerator
 			}
 		}
 
+		// Dig it out
 		for (var i = river.Tiles.Count - 1; i >= 0; i--)
 		{
-			var tile = river.Tiles[i];
+			Tile t = river.Tiles[i];
+
 			if (counter < count1)
-				DigRiverTile(tile, river, 4);
+				t.DigRiver(river, 4);
 			else if (counter < count2)
-				DigRiverTile(tile, river, 3);
+				t.DigRiver(river, 3);
 			else if (counter < count3)
-				DigRiverTile(tile, river, 2);
+				t.DigRiver(river, 2);
 			else if (counter < count4)
-				DigRiverTile(tile, river, 1);
+				t.DigRiver(river, 1);
 			else
-				DigRiverTile(tile, river, 0);
+				t.DigRiver(river, 0);
+
 			counter++;
 		}
 	}
 
-	/// <summary>
-	/// Widens a river tile by size class 0..4, painting the river into the tile and its surrounding
-	/// wrapped neighbors exactly like WorldGeneratorFinal's Tile.DigRiver. Tile terrain heights are
-	/// kept so the retained terrain renderer still has the original relief under rivers.
-	/// </summary>
-	private void DigRiverTile(Tile tile, River river, int size)
-	{
-		SetRiverTile(tile, river);
-		tile.RiverSize = size;
-
-		if (size == 1)
-		{
-			SetRiverTile(TileOffset(tile, 0, 1), river);
-			SetRiverTile(TileOffset(tile, 1, 1), river);
-			SetRiverTile(TileOffset(tile, 1, 0), river);
-		}
-
-		if (size == 2)
-		{
-			SetRiverTile(TileOffset(tile, 0, 1), river);
-			SetRiverTile(TileOffset(tile, 1, 1), river);
-			SetRiverTile(TileOffset(tile, 1, 0), river);
-			SetRiverTile(TileOffset(tile, 0, -1), river);
-			SetRiverTile(TileOffset(tile, -1, -1), river);
-			SetRiverTile(TileOffset(tile, 1, -1), river);
-			SetRiverTile(TileOffset(tile, -1, 0), river);
-			SetRiverTile(TileOffset(tile, -1, 1), river);
-		}
-
-		if (size == 3)
-		{
-			SetRiverTile(TileOffset(tile, 0, 1), river);
-			SetRiverTile(TileOffset(tile, 1, 1), river);
-			SetRiverTile(TileOffset(tile, 0, 2), river);
-			SetRiverTile(TileOffset(tile, 1, 2), river);
-			SetRiverTile(TileOffset(tile, 1, 0), river);
-			SetRiverTile(TileOffset(tile, 2, 0), river);
-			SetRiverTile(TileOffset(tile, 2, 1), river);
-			SetRiverTile(TileOffset(tile, 0, -1), river);
-			SetRiverTile(TileOffset(tile, -1, -1), river);
-			SetRiverTile(TileOffset(tile, 1, -1), river);
-			SetRiverTile(TileOffset(tile, -1, 0), river);
-			SetRiverTile(TileOffset(tile, -1, 1), river);
-		}
-
-		if (size == 4)
-		{
-			SetRiverTile(TileOffset(tile, 0, 1), river);
-			SetRiverTile(TileOffset(tile, 1, 1), river);
-			SetRiverTile(TileOffset(tile, 0, 2), river);
-			SetRiverTile(TileOffset(tile, 1, 2), river);
-			SetRiverTile(TileOffset(tile, 1, 0), river);
-			SetRiverTile(TileOffset(tile, 2, 0), river);
-			SetRiverTile(TileOffset(tile, 2, 1), river);
-
-			SetRiverTile(TileOffset(tile, 0, -1), river);
-			SetRiverTile(TileOffset(tile, 1, -1), river);
-			SetRiverTile(TileOffset(tile, 2, -1), river);
-			SetRiverTile(TileOffset(tile, 0, -2), river);
-			SetRiverTile(TileOffset(tile, 1, -2), river);
-
-			SetRiverTile(TileOffset(tile, -1, 0), river);
-			SetRiverTile(TileOffset(tile, -1, 1), river);
-			SetRiverTile(TileOffset(tile, -1, 2), river);
-			SetRiverTile(TileOffset(tile, -2, 0), river);
-			SetRiverTile(TileOffset(tile, -2, 1), river);
-			SetRiverTile(TileOffset(tile, -2, -1), river);
-			SetRiverTile(TileOffset(tile, -1, -1), river);
-			SetRiverTile(TileOffset(tile, -1, -2), river);
-		}
-	}
-
-	private void SetRiverTile(Tile tile, River river)
-	{
-		AddRiverToTile(tile, river);
-		tile.HeightType = HeightType.River;
-	}
-
 	private void AdjustMoistureMap()
 	{
-		for (var y = 0; y < _map.Height; y++)
+		for (var x = 0; x < Width; x++)
 		{
-			for (var x = 0; x < _map.Width; x++)
+			for (var y = 0; y < Height; y++)
 			{
-				var tile = _map[x, y];
-				if (tile.HeightType == HeightType.River)
-					AddMoisture(tile, 60);
+				Tile t = Tiles[x, y];
+				if (t.HeightType == HeightType.River)
+					AddMoisture(t, 60);
 			}
 		}
 	}
 
-	private void AddMoisture(Tile tile, int radius)
+	private void AddMoisture(Tile t, int radius)
 	{
-		var width = _map.Width;
-		var height = _map.Height;
-		var centerX = tile.X;
-		var centerY = tile.Y;
-		var current = radius;
+		var centerX = t.X;
+		var centerY = t.Y;
+		var curr = radius;
 
-		while (current > 0)
+		while (curr > 0)
 		{
-			var x1 = Mod(centerX - current, width);
-			var x2 = Mod(centerX + current, width);
-			var y = centerY;
+			var x1 = Mod(t.X - curr, Width);
+			var x2 = Mod(t.X + curr, Width);
+			var y = t.Y;
 
-			AddMoisture(_map[x1, y], 0.025f / Distance(centerX, centerY, x1, y));
+			AddMoisture(Tiles[x1, y], 0.025f / Distance(centerX, centerY, x1, y));
 
-			for (var i = 0; i < current; i++)
+			for (var i = 0; i < curr; i++)
 			{
-				var up = Mod(y + i + 1, height);
-				var down = Mod(y - (i + 1), height);
+				var up = Mod(y + i + 1, Height);
+				var down = Mod(y - (i + 1), Height);
 
-				AddMoisture(_map[x1, up], 0.025f / Distance(centerX, centerY, x1, up));
-				AddMoisture(_map[x1, down], 0.025f / Distance(centerX, centerY, x1, down));
-				AddMoisture(_map[x2, up], 0.025f / Distance(centerX, centerY, x2, up));
-				AddMoisture(_map[x2, down], 0.025f / Distance(centerX, centerY, x2, down));
+				AddMoisture(Tiles[x1, up], 0.025f / Distance(centerX, centerY, x1, up));
+				AddMoisture(Tiles[x1, down], 0.025f / Distance(centerX, centerY, x1, down));
+
+				AddMoisture(Tiles[x2, up], 0.025f / Distance(centerX, centerY, x2, up));
+				AddMoisture(Tiles[x2, down], 0.025f / Distance(centerX, centerY, x2, down));
 			}
-
-			current--;
+			curr--;
 		}
 	}
 
-	private static float Distance(int x, int y, int otherX, int otherY)
+	private float Distance(int x, int y, int otherX, int otherY)
 	{
-		var dx = x - otherX;
-		var dy = y - otherY;
+		var dx = Math.Abs(x - otherX);
+		dx = Math.Min(dx, (Width - 1) - dx);
+		var dy = Math.Abs(y - otherY);
+		dy = Math.Min(dy, (Height - 1) - dy);
 		return MathF.Sqrt(dx * dx + dy * dy);
 	}
 
-	private void AddMoisture(Tile tile, float amount)
+	private void AddMoisture(Tile t, float amount)
 	{
-		tile.MoistureValue += amount;
-		if (tile.MoistureValue > 1f)
-			tile.MoistureValue = 1f;
+		MoistureData.Data[t.X, t.Y] += amount;
+		t.MoistureValue += amount;
+		if (t.MoistureValue > 1)
+			t.MoistureValue = 1;
 
-		tile.MoistureType = ClassifyMoisture(tile.MoistureValue);
+		// set moisture type
+		if (t.MoistureValue < DryerValue) t.MoistureType = MoistureType.Dryest;
+		else if (t.MoistureValue < DryValue) t.MoistureType = MoistureType.Dryer;
+		else if (t.MoistureValue < WetValue) t.MoistureType = MoistureType.Dry;
+		else if (t.MoistureValue < WetterValue) t.MoistureType = MoistureType.Wet;
+		else if (t.MoistureValue < WettestValue) t.MoistureType = MoistureType.Wetter;
+		else t.MoistureType = MoistureType.Wettest;
 	}
 
-	/// <summary>Assigns each tile's biome from the moisture/heat biome table.</summary>
-	private void GenerateBiomes()
+	private void SyncWrappedMoistureEdges()
 	{
-		for (var y = 0; y < _map.Height; y++)
+		for (var y = 0; y < Height; y++)
 		{
-			for (var x = 0; x < _map.Width; x++)
+			var edge = Tiles[Width - 1, y];
+			var origin = Tiles[0, y];
+			edge.MoistureValue = origin.MoistureValue;
+			edge.MoistureType = origin.MoistureType;
+		}
+
+		for (var x = 0; x < Width; x++)
+		{
+			var edge = Tiles[x, Height - 1];
+			var origin = Tiles[x, 0];
+			edge.MoistureValue = origin.MoistureValue;
+			edge.MoistureType = origin.MoistureType;
+		}
+	}
+
+	private void UpdateRiverTiles()
+	{
+		for (var x = 0; x < Width; x++)
+		{
+			for (var y = 0; y < Height; y++)
 			{
-				var tile = _map[x, y];
-				if (tile.HeightType is HeightType.DeepWater or HeightType.ShallowWater)
+				Tile tile = Tiles[x, y];
+				if (tile.HeightType == HeightType.River)
 				{
-					tile.Biome = BiomeType.Ocean;
-					tile.IsIce = tile.HeatType is HeatType.Coldest or HeatType.Colder;
+					tile.IsRiver = true;
+					tile.RiverFlow = Math.Max(1, tile.RiverSize);
+				}
+				else
+				{
+					tile.IsRiver = false;
+					tile.RiverFlow = 0f;
+				}
+			}
+		}
+	}
+
+	public BiomeType GetBiomeType(Tile tile) =>
+		BiomeTable[(int)tile.MoistureType, (int)tile.HeatType];
+
+	private void GenerateBiomeMap()
+	{
+		for (var x = 0; x < Width; x++)
+		{
+			for (var y = 0; y < Height; y++)
+			{
+				Tile t = Tiles[x, y];
+				if (!t.Collidable)
+				{
+					if (t.HeightType is HeightType.DeepWater or HeightType.ShallowWater)
+					{
+						t.Biome = BiomeType.Ocean;
+						t.IsIce = t.HeatType is HeatType.Coldest or HeatType.Colder;
+					}
 					continue;
 				}
 
-				tile.Biome = BiomeTable[(int)tile.MoistureType, (int)tile.HeatType];
-				tile.IsIce = false;
+				t.Biome = GetBiomeType(t);
+				t.IsIce = false;
 			}
 		}
 	}
@@ -994,11 +980,11 @@ public sealed class WorldGenerator
 		var maxX = int.MinValue;
 		var maxY = int.MinValue;
 
-		for (var y = 0; y < _map.Height; y++)
+		for (var x = 0; x < Width; x++)
 		{
-			for (var x = 0; x < _map.Width; x++)
+			for (var y = 0; y < Height; y++)
 			{
-				var tile = _map[x, y];
+				Tile tile = Tiles[x, y];
 				if (tile.HeightType is not (HeightType.DeepWater or HeightType.ShallowWater))
 					continue;
 
@@ -1015,90 +1001,35 @@ public sealed class WorldGenerator
 
 		var ocean = _map.AddWaterBody(
 			WaterBodyKind.Ocean,
-			_shallowWater,
+			ShallowWater,
 			count,
 			minX,
 			minY,
 			maxX,
 			maxY);
 
-		for (var y = 0; y < _map.Height; y++)
+		for (var x = 0; x < Width; x++)
 		{
-			for (var x = 0; x < _map.Width; x++)
+			for (var y = 0; y < Height; y++)
 			{
-				var tile = _map[x, y];
+				Tile tile = Tiles[x, y];
 				if (tile.HeightType is HeightType.DeepWater or HeightType.ShallowWater)
 					tile.WaterBody = ocean;
 			}
 		}
 	}
 
-	private bool IsCollidable(Tile tile) =>
-		tile.HeightType is not (HeightType.DeepWater or HeightType.ShallowWater or HeightType.River);
+	private Tile GetTop(Tile t) => Tiles[t.X, Mod(t.Y - 1, Height)];
 
-	private Tile GetLeft(Tile tile) => _map[Mod(tile.X - 1, _map.Width), tile.Y];
+	private Tile GetBottom(Tile t) => Tiles[t.X, Mod(t.Y + 1, Height)];
 
-	private Tile GetRight(Tile tile) => _map[Mod(tile.X + 1, _map.Width), tile.Y];
+	private Tile GetLeft(Tile t) => Tiles[Mod(t.X - 1, Width), t.Y];
 
-	private Tile GetTop(Tile tile) => _map[tile.X, Mod(tile.Y - 1, _map.Height)];
-
-	private Tile GetBottom(Tile tile) => _map[tile.X, Mod(tile.Y + 1, _map.Height)];
-
-	private Tile TileOffset(Tile tile, int dx, int dy) =>
-		_map[Mod(tile.X + dx, _map.Width), Mod(tile.Y + dy, _map.Height)];
+	private Tile GetRight(Tile t) => Tiles[Mod(t.X + 1, Width), t.Y];
 
 	private static int Mod(int value, int modulus)
 	{
 		var result = value % modulus;
 		return result < 0 ? result + modulus : result;
-	}
-
-	private void AddRiverToTile(Tile tile, River river)
-	{
-		var index = tile.Y * _map.Width + tile.X;
-		var list = _tileRivers[index];
-		if (list is null)
-		{
-			list = [];
-			_tileRivers[index] = list;
-		}
-
-		if (!list.Contains(river))
-			list.Add(river);
-	}
-
-	private void RemoveRiverFromTile(Tile tile, River river)
-	{
-		var list = _tileRivers[tile.Y * _map.Width + tile.X];
-		list?.Remove(river);
-	}
-
-	private int GetTileRiverCount(Tile? tile)
-	{
-		if (tile is null)
-			return 0;
-
-		var list = _tileRivers[tile.Y * _map.Width + tile.X];
-		return list?.Count ?? 0;
-	}
-
-	private bool TileHasRiver(Tile tile, River river)
-	{
-		var list = _tileRivers[tile.Y * _map.Width + tile.X];
-		return list is not null && list.Contains(river);
-	}
-
-	private int GetRiverNeighborCount(Tile tile, River river)
-	{
-		var count = 0;
-		if (TileHasRiver(GetLeft(tile), river))
-			count++;
-		if (TileHasRiver(GetRight(tile), river))
-			count++;
-		if (TileHasRiver(GetTop(tile), river))
-			count++;
-		if (TileHasRiver(GetBottom(tile), river))
-			count++;
-		return count;
 	}
 }

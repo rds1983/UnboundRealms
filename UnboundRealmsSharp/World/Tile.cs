@@ -49,8 +49,11 @@ public sealed class Tile
 	/// <summary>Row of this sample in the owning <see cref="WorldMap"/> grid.</summary>
 	public int Y { get; internal set; }
 
-	/// <summary>Normalized surface height in 0..1 (scaled by <see cref="WorldParameters.Elevation"/> in world space).</summary>
+	/// <summary>Normalized 0..1 surface height.</summary>
 	public float Height { get; set; }
+
+	/// <summary>Temperature value from the wrapped heat map; generation-only.</summary>
+	public float HeatValue { get; set; }
 
 	/// <summary>Terrain height band from the wrapped generator; not persisted in saved worlds.</summary>
 	public HeightType HeightType { get; set; }
@@ -68,6 +71,18 @@ public sealed class Tile
 	public float Slope { get; set; }
 
 	public BiomeType Biome { get; set; }
+
+	/// <summary>False for water and river tiles; generation-only.</summary>
+	public bool Collidable { get; set; }
+
+	/// <summary>Wrapped neighbor references assigned by the wrapped generator; generation-only.</summary>
+	public Tile? Top { get; set; }
+	public Tile? Bottom { get; set; }
+	public Tile? Left { get; set; }
+	public Tile? Right { get; set; }
+
+	/// <summary>Rivers passing through this tile; generation-only.</summary>
+	internal List<River> Rivers { get; } = [];
 
 	/// <summary>Accumulated D8 river flow in tile units.</summary>
 	public float RiverFlow { get; set; }
@@ -90,6 +105,186 @@ public sealed class Tile
 	public bool IsIce { get; set; }
 	public Region? Region { get; set; }
 	public MapTileType MapTile { get; set; }
+
+	internal void SetRiverPath(River river)
+	{
+		if (!Collidable)
+			return;
+
+		if (!Rivers.Contains(river))
+			Rivers.Add(river);
+	}
+
+	private void SetRiverTile(River river)
+	{
+		SetRiverPath(river);
+		HeightType = HeightType.River;
+		Collidable = false;
+	}
+
+	internal void DigRiver(River river, int size)
+	{
+		SetRiverTile(river);
+		RiverSize = size;
+
+		if (size == 1)
+		{
+			if (Bottom != null)
+			{
+				Bottom.SetRiverTile(river);
+				if (Bottom.Right != null) Bottom.Right.SetRiverTile(river);
+			}
+			if (Right != null) Right.SetRiverTile(river);
+		}
+
+		if (size == 2)
+		{
+			if (Bottom != null)
+			{
+				Bottom.SetRiverTile(river);
+				if (Bottom.Right != null) Bottom.Right.SetRiverTile(river);
+			}
+			if (Right != null)
+				Right.SetRiverTile(river);
+			if (Top != null)
+			{
+				Top.SetRiverTile(river);
+				if (Top.Left != null) Top.Left.SetRiverTile(river);
+				if (Top.Right != null) Top.Right.SetRiverTile(river);
+			}
+			if (Left != null)
+			{
+				Left.SetRiverTile(river);
+				if (Left.Bottom != null) Left.Bottom.SetRiverTile(river);
+			}
+		}
+
+		if (size == 3)
+		{
+			if (Bottom != null)
+			{
+				Bottom.SetRiverTile(river);
+				if (Bottom.Right != null) Bottom.Right.SetRiverTile(river);
+				if (Bottom.Bottom != null)
+				{
+					Bottom.Bottom.SetRiverTile(river);
+					if (Bottom.Bottom.Right != null) Bottom.Bottom.Right.SetRiverTile(river);
+				}
+			}
+			if (Right != null)
+			{
+				Right.SetRiverTile(river);
+				if (Right.Right != null)
+				{
+					Right.Right.SetRiverTile(river);
+					if (Right.Right.Bottom != null) Right.Right.Bottom.SetRiverTile(river);
+				}
+			}
+			if (Top != null)
+			{
+				Top.SetRiverTile(river);
+				if (Top.Left != null) Top.Left.SetRiverTile(river);
+				if (Top.Right != null) Top.Right.SetRiverTile(river);
+			}
+			if (Left != null)
+			{
+				Left.SetRiverTile(river);
+				if (Left.Bottom != null) Left.Bottom.SetRiverTile(river);
+			}
+		}
+
+		if (size == 4)
+		{
+			if (Bottom != null)
+			{
+				Bottom.SetRiverTile(river);
+				if (Bottom.Right != null) Bottom.Right.SetRiverTile(river);
+				if (Bottom.Bottom != null)
+				{
+					Bottom.Bottom.SetRiverTile(river);
+					if (Bottom.Bottom.Right != null) Bottom.Bottom.Right.SetRiverTile(river);
+				}
+			}
+			if (Right != null)
+			{
+				Right.SetRiverTile(river);
+				if (Right.Right != null)
+				{
+					Right.Right.SetRiverTile(river);
+					if (Right.Right.Bottom != null) Right.Right.Bottom.SetRiverTile(river);
+				}
+			}
+			if (Top != null)
+			{
+				Top.SetRiverTile(river);
+				if (Top.Right != null)
+				{
+					Top.Right.SetRiverTile(river);
+					if (Top.Right.Right != null) Top.Right.Right.SetRiverTile(river);
+				}
+				if (Top.Top != null)
+				{
+					Top.Top.SetRiverTile(river);
+					if (Top.Top.Right != null) Top.Top.Right.SetRiverTile(river);
+				}
+			}
+			if (Left != null)
+			{
+				Left.SetRiverTile(river);
+				if (Left.Bottom != null)
+				{
+					Left.Bottom.SetRiverTile(river);
+					if (Left.Bottom.Bottom != null) Left.Bottom.Bottom.SetRiverTile(river);
+				}
+
+				if (Left.Left != null)
+				{
+					Left.Left.SetRiverTile(river);
+					if (Left.Left.Bottom != null) Left.Left.Bottom.SetRiverTile(river);
+					if (Left.Left.Top != null) Left.Left.Top.SetRiverTile(river);
+				}
+
+				if (Left.Top != null)
+				{
+					Left.Top.SetRiverTile(river);
+					if (Left.Top.Top != null) Left.Top.Top.SetRiverTile(river);
+				}
+			}
+		}
+	}
+
+	internal int GetRiverNeighborCount(River river)
+	{
+		var count = 0;
+		if (Left != null && Left.Rivers.Count > 0 && Left.Rivers.Contains(river))
+			count++;
+		if (Right != null && Right.Rivers.Count > 0 && Right.Rivers.Contains(river))
+			count++;
+		if (Top != null && Top.Rivers.Count > 0 && Top.Rivers.Contains(river))
+			count++;
+		if (Bottom != null && Bottom.Rivers.Count > 0 && Bottom.Rivers.Contains(river))
+			count++;
+		return count;
+	}
+
+	internal Direction GetLowestNeighbor(WorldGenerator generator)
+	{
+		var left = generator.GetHeightValue(Left);
+		var right = generator.GetHeightValue(Right);
+		var bottom = generator.GetHeightValue(Bottom);
+		var top = generator.GetHeightValue(Top);
+
+		if (left < right && left < top && left < bottom)
+			return Direction.Left;
+		else if (right < left && right < top && right < bottom)
+			return Direction.Right;
+		else if (top < left && top < right && top < bottom)
+			return Direction.Top;
+		else if (bottom < top && bottom < right && bottom < left)
+			return Direction.Bottom;
+		else
+			return Direction.Bottom;
+	}
 
 	public bool IsLake => WaterBody is { Kind: WaterBodyKind.Lake };
 	public bool IsPond => WaterBody is { Kind: WaterBodyKind.Pond };
