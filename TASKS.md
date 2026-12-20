@@ -21,6 +21,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Biome classification: forest, snowy, tundra, desert, ocean, ice
 - [x] River network generation flowing from highlands to sea
 - [x] Lake basins and water-level carving
+- [x] World scale and lake sizing: 4 km default world, seeded `LakeBasinShaper` for Ilinalta-scale basins, lake/pond physical-area classification (ponds unnamed), terrain splat memory tuned
 - [x] Waterfall detection (steep drops along rivers)
 - [x] Ice/sea-ice mask at cold latitudes
 - [x] High-fantasy (Skyrim-like) name generator for regions, lakes, and rivers

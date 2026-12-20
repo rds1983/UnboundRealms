@@ -3,5 +3,6 @@ namespace UnboundRealmsSharp.World;
 public enum WaterBodyKind
 {
 	Ocean,
-	Lake
+	Lake,
+	Pond
 }

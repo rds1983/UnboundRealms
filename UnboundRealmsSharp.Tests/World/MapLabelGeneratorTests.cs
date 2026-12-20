@@ -115,7 +115,7 @@ public class MapLabelGeneratorTests
 	[Fact]
 	public void GeneratedWorld_ProducesOrderedLabelsForAllCategories()
 	{
-		var map = new WorldGenerator().Generate(new WorldParameters { Seed = 1234, Size = 16 });
+		var map = new WorldGenerator().Generate(new WorldParameters { Seed = 1234, Size = 32 });
 		var labels = new MapLabelGenerator().Generate(map);
 
 		Assert.NotEmpty(labels);

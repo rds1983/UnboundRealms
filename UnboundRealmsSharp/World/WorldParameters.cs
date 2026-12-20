@@ -38,7 +38,7 @@ public sealed class WorldParameters
 	public const float ChunkSizeMeters = 64f;
 
 	public int Seed { get; set; } = 1;
-	public int Size { get; set; } = 16;
+	public int Size { get; set; } = 64;
 	public float Elevation { get; set; } = 120f;
 	public float WaterLevel { get; set; } = 0.35f;
 	public BiomeWeights BiomeWeights { get; set; } = new();

@@ -17,4 +17,6 @@ public sealed class Tile
 	public MapTileType MapTile { get; set; }
 
 	public bool IsLake => WaterBody is { Kind: WaterBodyKind.Lake };
+	public bool IsPond => WaterBody is { Kind: WaterBodyKind.Pond };
+	public bool IsInlandWater => WaterBody is { Kind: WaterBodyKind.Lake or WaterBodyKind.Pond };
 }

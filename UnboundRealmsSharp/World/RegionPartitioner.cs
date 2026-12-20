@@ -88,7 +88,7 @@ public sealed class RegionPartitioner
 		}
 	}
 
-	private static bool IsLand(Tile tile, float waterLevel) => tile.IsLake || tile.Height > waterLevel;
+	private static bool IsLand(Tile tile, float waterLevel) => tile.IsInlandWater || tile.Height > waterLevel;
 
 	private static List<int> SelectSeeds(List<int> landIndices, int width, int count, int seed)
 	{

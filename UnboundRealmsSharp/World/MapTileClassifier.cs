@@ -22,7 +22,7 @@ public sealed class MapTileClassifier
 				var tile = map[x, y];
 				MapTileType mapTile;
 
-				if (tile.IsLake)
+				if (tile.IsInlandWater)
 				{
 					mapTile = tile.IsIce ? MapTileType.Ice : MapTileType.Lake;
 				}

@@ -17,10 +17,11 @@ public sealed class TerrainPatch : IDisposable
 	// Nursia's LevelOfDetailNode default: thresholds 0.5^(i+1) of screen-space size.
 	private const float LodLevelSize = 0.5f;
 
-	// Per-patch splat texture density and resolution bounds (~0.5 m per texel for a full patch).
-	public const float SplatTexelsPerMeter = 2f;
+	// Per-patch splat texture density and resolution bounds (~1 m per texel for a full patch,
+	// capped at 128 so a 4 km world's 1024 patches stay within a reasonable GPU memory budget).
+	public const float SplatTexelsPerMeter = 1f;
 	public const int MinSplatResolution = 32;
-	public const int MaxSplatResolution = 256;
+	public const int MaxSplatResolution = 128;
 
 	private DrModelMeshPart[]? _lods;
 	private Texture2D? _splatTexture;

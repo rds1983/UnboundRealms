@@ -9,26 +9,27 @@ color-coded 2D map using a custom Myra widget.
 creates a `WorldMap` and runs each pass on it:
 
 1. `HeightmapGenerator.Generate(map)` — fills normalized `Tile.Height`.
-2. `BiomeClassifier.Classify(map)` — sets `Tile.Biome`.
-3. `RiverNetworkGenerator.Generate(map)` — sets `Tile.RiverFlow`, `Tile.IsRiver`,
+2. `LakeBasinShaper.Generate(map)` — carves seeded large lake basins into the heightmap.
+3. `BiomeClassifier.Classify(map)` — sets `Tile.Biome`.
+4. `RiverNetworkGenerator.Generate(map)` — sets `Tile.RiverFlow`, `Tile.IsRiver`,
    `Tile.RiverDirection`, `Tile.Slope`.
-4. `LakeGenerator.Generate(map)` — creates a `WaterBody` per lake at its spill level, assigns
-   `Tile.WaterBody`, and carves `Tile.Height`.
-5. `WaterBodyGenerator.Generate(map)` — creates the ocean `WaterBody` at `WaterLevel` and
+5. `LakeGenerator.Generate(map)` — finds depressions, classifies them as `Pond`/`Lake` by
+   physical area (`4000 m²` / `20000 m²`), assigns `Tile.WaterBody`, and carves `Tile.Height`.
+6. `WaterBodyGenerator.Generate(map)` — creates the ocean `WaterBody` at `WaterLevel` and
    assigns it to ocean-level tiles.
-6. `WaterfallGenerator.Generate(map)` — sets `Tile.IsWaterfall`, `Tile.WaterfallDropMeters`.
-7. `IceMaskGenerator.Generate(map)` — sets `Tile.IsIce`.
-8. `MapTileClassifier.Classify(map)` — sets `Tile.MapTile`.
-9. `RegionPartitioner.Generate(map)` — creates `Region` objects (sizes on the map) and sets
-   `Tile.Region` for contiguous land regions.
-10. `WorldNaming.Assign(map)` — sets `Region.Name` and `Region.Theme`, labels river systems
-    (`Tile.RiverId` + `RiverNames`), and names lakes (`WaterBody.Name`).
+7. `WaterfallGenerator.Generate(map)` — sets `Tile.IsWaterfall`, `Tile.WaterfallDropMeters`.
+8. `IceMaskGenerator.Generate(map)` — sets `Tile.IsIce`.
+9. `MapTileClassifier.Classify(map)` — sets `Tile.MapTile`.
+10. `RegionPartitioner.Generate(map)` — creates `Region` objects (sizes on the map) and sets
+    `Tile.Region` for contiguous land regions.
+11. `WorldNaming.Assign(map)` — sets `Region.Name` and `Region.Theme`, labels river systems
+    (`Tile.RiverId` + `RiverNames`), and names lakes (`WaterBody.Name`; ponds stay unnamed).
 
 ## Map Tile Classification
 
 `MapTileClassifier` maps each tile to `Tile.MapTile` (`MapTileType`), checked in this order:
 
-1. **Lake** — `Tile.IsLake`; **Ice** instead when `Tile.IsIce`.
+1. **Inland water** — `Tile.IsInlandWater` (lake or pond); **Ice** instead when `Tile.IsIce`.
 2. **River** — `Tile.IsRiver`; **Waterfall** when `Tile.IsWaterfall`.
 3. **Water** — `Tile.Height <= WaterLevel`:
    - **Ice** when `Tile.IsIce`;
@@ -65,7 +66,8 @@ creates a `WorldMap` and runs each pass on it:
 `MapLabelGenerator.Generate(WorldMap)` produces `WorldMapLabel` entries for names on the map:
 
 - **Regions** — every named region (minimum 1 tile).
-- **Lakes** — lakes with at least `MapLabelGenerator.MinLakeSize` (24) tiles.
+- **Lakes** — named `WaterBodyKind.Lake` bodies with at least `MapLabelGenerator.MinLakeSize`
+  (24) tiles; ponds and the ocean are not labeled.
 - **Rivers** — river systems with at least `MapLabelGenerator.MinRiverSize` (16) tiles.
 
 Each label is anchored at the tile of its feature closest to the feature's tile centroid. Labels
@@ -96,7 +98,7 @@ are ordered by kind (regions, lakes, rivers) and by descending tile count within
   tile dimensions) and color swatches with `WorldMap.Count(...)` tile counts.
 - `UnboundRealmsGame` hosts the widgets in a Myra `Desktop` with a `Panel` root.
 
-Run with defaults (seed 1234, 16x16 chunks, 1900x1200 window):
+Run with defaults (seed 1234, 64x64 chunks — 4 km world, 1900x1200 window):
 
 ```bash
 dotnet run --project UnboundRealmsSharp

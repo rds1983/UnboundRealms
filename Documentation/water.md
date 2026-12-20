@@ -7,19 +7,21 @@ and one sun direction/color with the sky and terrain.
 
 ## Water Bodies
 
-Each water body is a `WaterBody` (`World/WaterBody.cs`) with a `Kind` (`Lake` or `Ocean`),
-`SurfaceLevel` (normalized 0..1), `SampleCount`, inclusive sample bounds (`MinX/MinY/MaxX/MaxY`),
-and an optional `Name` for lakes. `Tile.WaterBody` references the owning body directly for both
-lakes and ocean cells (`Tile.IsLake` is true only for lake bodies); land and river tiles have
-`null`.
+Each water body is a `WaterBody` (`World/WaterBody.cs`) with a
+`Kind` (`Lake`, `Pond`, or `Ocean`), `SurfaceLevel` (normalized 0..1), `SampleCount`, inclusive
+sample bounds (`MinX/MinY/MaxX/MaxY`), and an optional `Name` for lakes. `Tile.WaterBody`
+references the owning body directly for inland water and ocean cells (`Tile.IsLake`/`IsPond`/
+`IsInlandWater`); land and river tiles have `null`.
 
-- **Lakes** — `LakeGenerator` creates one `WaterBody` per detected basin at the basin's spill
-  surface and assigns it to each lake tile.
+- **Lakes and ponds** — `LakeBasinShaper` first carves seeded large basins into the heightmap
+  (see [world-generation.md](world-generation.md)); `LakeGenerator` then creates one
+  `WaterBody` per detected depression, classified as `Lake` (`≥ 20000 m²`) or `Pond`
+  (`≥ 4000 m²`) by physical area, at the basin's spill surface, and assigns it to each tile.
 - **Ocean** — `WaterBodyGenerator` creates a single `Ocean` body at the global
-  `WorldParameters.WaterLevel` when any non-lake tile has `Height <= WaterLevel`, and assigns it
-  to those ocean-level tiles.
-- Lake bodies are created first, followed by the ocean body. Bodies are exposed through
-  `WorldMap.WaterBodies`, `WaterBodyCount`, and `GetWaterBody(id)`.
+  `WorldParameters.WaterLevel` when any non-inland-water tile has `Height <= WaterLevel`, and
+  assigns it to those ocean-level tiles.
+- Lake/pond bodies are created first, followed by the ocean body. Bodies are exposed through
+  `WorldMap.WaterBodies`, `WaterBodyCount`, `LakeCount`, `PondCount`, and `GetWaterBody(id)`.
 
 Rivers do not have water surfaces yet; they are handled by the future waterfall/flow work.
 
@@ -51,8 +53,12 @@ and their meshes do not overlap, even when lakes sit at different surface levels
   swells), tint `0.85/0.93/0.97`, deep color `0.06/0.25/0.33`, murkiness `1`/`8`, specular `128`.
 - **Lake preset** — `Lake` normal map, `WaveStrength = 0.55`, `NormalTiling = 0.16` (calmer,
   smaller ripples), clearer tint `0.86/0.95/0.92`, deep color `0.05/0.22/0.24`, same murkiness
-  and specular defaults, plus subtle deterministic variation per lake (stable hash of the world
-  seed and body id jittering tint/color, wave strength, normal tiling, and murkiness).
+  and specular defaults.
+- **Pond preset** — `Lake` normal map, `WaveStrength = 0.35`, `NormalTiling = 0.20`, shallow
+  `MurkinessStart = 0.5`, clearer greenish tint `0.88/0.94/0.90` and deep color `0.07/0.20/0.19`.
+- Lake and pond presets get subtle deterministic variation per body (stable hash of the world
+  seed and body id jittering tint/color, wave strength, normal tiling, and murkiness); the ocean
+  preset stays fixed, and each body owns a separate settings instance.
 
 ## Scene Depth Buffer
 

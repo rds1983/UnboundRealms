@@ -11,7 +11,7 @@ namespace UnboundRealmsSharp;
 
 public class UnboundRealmsGame : Game
 {
-	private const int DefaultWorldSize = 16;
+	private const int DefaultWorldSize = 64;
 	private const int DefaultSeed = 1234;
 
 	private readonly GraphicsDeviceManager _graphics;

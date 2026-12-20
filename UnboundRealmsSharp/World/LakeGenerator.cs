@@ -2,21 +2,29 @@ namespace UnboundRealmsSharp.World;
 
 public sealed class LakeGenerator
 {
-	public const int DefaultMinLakeCells = 16;
+	public const float DefaultMinPondArea = 4000f;
+	public const float DefaultMinLakeArea = 20000f;
 	public const float DefaultMinLakeDepth = 0.01f;
 	private const float DepressionEpsilon = 1e-5f;
 
-	public int MinLakeCells { get; }
+	public float MinPondArea { get; }
+	public float MinLakeArea { get; }
 	public float MinLakeDepth { get; }
 
-	public LakeGenerator(int minLakeCells = DefaultMinLakeCells, float minLakeDepth = DefaultMinLakeDepth)
+	public LakeGenerator(
+		float minPondArea = DefaultMinPondArea,
+		float minLakeArea = DefaultMinLakeArea,
+		float minLakeDepth = DefaultMinLakeDepth)
 	{
-		if (minLakeCells < 1)
-			throw new ArgumentOutOfRangeException(nameof(minLakeCells), minLakeCells, "Minimum lake cells must be at least 1.");
+		if (!float.IsFinite(minPondArea) || minPondArea <= 0f)
+			throw new ArgumentOutOfRangeException(nameof(minPondArea), minPondArea, "Minimum pond area must be a finite, positive number.");
+		if (!float.IsFinite(minLakeArea) || minLakeArea < minPondArea)
+			throw new ArgumentOutOfRangeException(nameof(minLakeArea), minLakeArea, "Minimum lake area must be finite and at least the minimum pond area.");
 		if (!float.IsFinite(minLakeDepth) || minLakeDepth < 0f)
 			throw new ArgumentOutOfRangeException(nameof(minLakeDepth), minLakeDepth, "Minimum lake depth must be a finite, non-negative number.");
 
-		MinLakeCells = minLakeCells;
+		MinPondArea = minPondArea;
+		MinLakeArea = minLakeArea;
 		MinLakeDepth = minLakeDepth;
 	}
 
@@ -30,6 +38,7 @@ public sealed class LakeGenerator
 		var height = map.Height;
 		var count = width * height;
 		var waterLevel = parameters.WaterLevel;
+		var cellArea = map.SpacingMeters * map.SpacingMeters;
 
 		foreach (var tile in map.Tiles)
 			tile.WaterBody = null;
@@ -135,15 +144,17 @@ public sealed class LakeGenerator
 				}
 			}
 
-			if (component.Count < MinLakeCells)
+			var area = component.Count * cellArea;
+			if (area < MinPondArea)
 				continue;
 
 			var lakeSurface = 0f;
 			foreach (var index in component)
 				lakeSurface = MathF.Max(lakeSurface, filled[index]);
 
-			var lake = map.AddWaterBody(
-				WaterBodyKind.Lake,
+			var kind = area >= MinLakeArea ? WaterBodyKind.Lake : WaterBodyKind.Pond;
+			var body = map.AddWaterBody(
+				kind,
 				lakeSurface,
 				component.Count,
 				minX,
@@ -151,13 +162,13 @@ public sealed class LakeGenerator
 				maxX,
 				maxY);
 			foreach (var index in component)
-				map.Tiles[index].WaterBody = lake;
+				map.Tiles[index].WaterBody = body;
 		}
 
 		foreach (var tile in map.Tiles)
 		{
-			if (tile.WaterBody is { Kind: WaterBodyKind.Lake } lake)
-				tile.Height = MathF.Min(tile.Height, lake.SurfaceLevel - MinLakeDepth);
+			if (tile.WaterBody is { Kind: WaterBodyKind.Lake or WaterBodyKind.Pond } water)
+				tile.Height = MathF.Min(tile.Height, water.SurfaceLevel - MinLakeDepth);
 		}
 	}
 }

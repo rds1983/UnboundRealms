@@ -13,8 +13,10 @@ public sealed class WaterBodySettings
 {
 	private const float OceanNormalTiling = 0.09f;
 	private const float LakeNormalTiling = 0.16f;
+	private const float PondNormalTiling = 0.20f;
 	private const float OceanWaveStrength = 1.0f;
 	private const float LakeWaveStrength = 0.55f;
+	private const float PondWaveStrength = 0.35f;
 	private const float DefaultSpecularPower = 128f;
 	private const float DefaultMurkinessStart = 1f;
 	private const float DefaultMurkinessFactor = 8f;
@@ -50,20 +52,21 @@ public sealed class WaterBodySettings
 			};
 		}
 
+		var isPond = body.Kind == WaterBodyKind.Pond;
 		var settings = new WaterBodySettings
 		{
 			NormalMap = WaterNormalMap.Lake,
-			WaterTint = new Vector3(0.86f, 0.95f, 0.92f),
-			WaterColor = new Vector3(0.05f, 0.22f, 0.24f),
-			MurkinessStart = DefaultMurkinessStart,
+			WaterTint = isPond ? new Vector3(0.88f, 0.94f, 0.90f) : new Vector3(0.86f, 0.95f, 0.92f),
+			WaterColor = isPond ? new Vector3(0.07f, 0.20f, 0.19f) : new Vector3(0.05f, 0.22f, 0.24f),
+			MurkinessStart = isPond ? 0.5f : DefaultMurkinessStart,
 			MurkinessFactor = DefaultMurkinessFactor,
-			WaveStrength = LakeWaveStrength,
+			WaveStrength = isPond ? PondWaveStrength : LakeWaveStrength,
 			SpecularPower = DefaultSpecularPower,
-			NormalTiling = LakeNormalTiling
+			NormalTiling = isPond ? PondNormalTiling : LakeNormalTiling
 		};
 
-		// Subtle deterministic variation so each lake has its own character while staying
-		// reproducible for the same world seed and lake id.
+		// Subtle deterministic variation so each inland water body has its own character while
+		// staying reproducible for the same world seed and body id.
 		var seed = map.Parameters.Seed;
 		var bodyId = body.Id;
 		settings.WaterTint = JitterColor(settings.WaterTint, seed, bodyId, 0, 0.03f);

@@ -10,6 +10,7 @@ public sealed class WorldGenerator
 
 		var map = new WorldMap(parameters);
 		new HeightmapGenerator().Generate(map);
+		new LakeBasinShaper().Generate(map);
 		new BiomeClassifier().Classify(map);
 		new RiverNetworkGenerator().Generate(map);
 		new LakeGenerator().Generate(map);

@@ -40,12 +40,12 @@ public sealed class IceMaskGenerator
 			for (var x = 0; x < width; x++)
 			{
 				var tile = map[x, y];
-				var isLake = tile.IsLake;
-				if (!isLake && tile.Height > waterLevel)
+				var isInlandWater = tile.IsInlandWater;
+				if (!isInlandWater && tile.Height > waterLevel)
 					continue;
 
 				var worldX = x * spacing;
-				var altitude = isLake
+				var altitude = isInlandWater
 					? Math.Clamp((tile.WaterBody!.SurfaceLevel - waterLevel) / landRange, 0f, 1f)
 					: 0f;
 				var temperatureNoiseValue = (temperatureNoise.GetNormalized2D(worldX, worldY) - 0.5f) * 0.35f;

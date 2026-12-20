@@ -8,7 +8,7 @@ for generating a world.
 | Parameter | Type | Default | Validation |
 |---|---|---|---|
 | `Seed` | `int` | `1` | Any seed; deterministic generator seed |
-| `Size` | `int` | `16` | `1..256` chunks per side |
+| `Size` | `int` | `64` | `1..256` chunks per side (~4 km default world) |
 | `Elevation` | `float` | `120` | Positive finite meters of vertical relief |
 | `WaterLevel` | `float` | `0.35` | `0..1`, normalized height threshold for water |
 | `BiomeWeights` | `BiomeWeights` | all `1` | Finite, non-negative per biome, sum > 0 |
@@ -55,7 +55,7 @@ passes it to every generator.
 | `IsRiver` | flow above threshold on land |
 | `RiverDirection` | sbyte index into the 8 directions, `-1` if none |
 | `RiverId` | river system id, `-1` if not a river |
-| `WaterBody` | owning `WaterBody` reference (`null` for land/river); `IsLake => WaterBody is lake body` |
+| `WaterBody` | owning `WaterBody` reference (`null` for land/river); `IsLake`/`IsPond`/`IsInlandWater` |
 | `IsWaterfall` / `WaterfallDropMeters` | steep river drop and its height in meters |
 | `IsIce` | frozen sea/lake cell |
 | `Region` | the tile's `Region` reference (`null` for water) |
@@ -65,11 +65,11 @@ passes it to every generator.
 `Name`, `Theme` (`RegionTheme`: `Mixed`, `Frozen`, `Woodland`, `Arid`), and `HasName`.
 `Tile.Region` exposes them directly (e.g., `tile.Region?.Theme`).
 
-`WaterBody` (`UnboundRealmsSharp/World/WaterBody.cs`) represents one lake or the ocean:
-`Id`, `Kind` (`WaterBodyKind.Lake` / `WaterBodyKind.Ocean`), `SurfaceLevel` (normalized 0..1),
-`SampleCount`, inclusive sample bounds `MinX/MinY/MaxX/MaxY`, and `Name`/`HasName` for lakes.
-Tiles point to their body through `Tile.WaterBody`; `WaterBody.Contains(tile)` checks reference
-equality.
+`WaterBody` (`UnboundRealmsSharp/World/WaterBody.cs`) represents one lake, pond, or ocean:
+`Id`, `Kind` (`WaterBodyKind.Lake` / `WaterBodyKind.Pond` / `WaterBodyKind.Ocean`),
+`SurfaceLevel` (normalized 0..1), `SampleCount`, inclusive sample bounds `MinX/MinY/MaxX/MaxY`,
+and `Name`/`HasName` for lakes. Tiles point to their body through `Tile.WaterBody`;
+`WaterBody.Contains(tile)` checks reference equality.
 
 ## Noise and Randomness
 
@@ -145,25 +145,45 @@ per-tile river data:
 
 Water tiles and sinks have no `RiverDirection` and zero `Slope`.
 
-## Lakes
+## Lake Basins
+
+`LakeBasinShaper.Generate(WorldMap)` runs after the heightmap and before biome/river/lake
+classification to guarantee Ilinalta-scale lakes on large worlds:
+
+- Basin count scales with world edge length (`round(WorldSizeMeters / 1200)`, clamped `1..4` —
+  four basins at ~1.2 km intervals; 3 in the default 4 km world).
+- Each basin is a seeded ellipse: radius `4%..10%` of the world edge (164–410 m in the default
+  world), random aspect `0.55..1` and rotation, with shoreline wobble from two sine harmonics.
+- A 48-point rim sample must sit at least `0.08` above `WaterLevel`; the basin surface is set
+  `0.01` below the rim minimum and the interior is carved to a bowl `surface - depth * (1 - r²)`
+  with depth `0.025..0.06` normalized, clamped to keep the floor `0.02` above water level.
+- Basins are placed with deterministic rejection sampling so they do not overlap or sit near
+  map edges/ocean-level terrain.
+
+The existing priority-flood `LakeGenerator` then computes each basin's actual spill surface and
+classifies/carves it along with natural depressions.
+
+## Lakes and Ponds
 
 `LakeGenerator.Generate(WorldMap)` finds basins with a priority-flood and carves them:
 
 1. Boundary and water tiles seed a min-heap flood; each unvisited neighbor gets
    `fill = max(neighborHeight, poppedFill)`. Tiles whose fill exceeds their height are
    depressions.
-2. 8-connected depression cells form basins; basins smaller than `MinLakeCells` (default 16)
-   are ignored.
-3. Each lake gets a `WaterBody` (`WaterBodyKind.Lake`) with surface equal to its highest fill
-   (spill) level, count, and sample bounds; it is added to `WorldMap.WaterBodies` and assigned
-   to every component tile through `Tile.WaterBody`.
-4. Lake tiles are carved: `Tile.Height = min(Height, lake.SurfaceLevel - MinLakeDepth)`
-   (default depth 0.01 normalized). Non-lake tiles are unchanged.
+2. 8-connected depression cells form basins. Basin area uses the map's physical sample cell area:
+   basins below `MinPondArea` (default `4000 m²`, ~64 m equivalent diameter) are ignored; basins
+   at or above `MinLakeArea` (default `20000 m²`, ~141 m diameter) become
+   `WaterBodyKind.Lake`, and those in between become `WaterBodyKind.Pond`.
+3. Each accepted body gets a `WaterBody` with surface equal to its highest fill (spill) level,
+   count, and sample bounds; it is added to `WorldMap.WaterBodies` and assigned to every
+   component tile through `Tile.WaterBody`.
+4. Lake and pond tiles are carved: `Tile.Height = min(Height, body.SurfaceLevel - MinLakeDepth)`
+   (default depth 0.01 normalized). Non-inland-water tiles are unchanged.
 
-`WaterBodyGenerator.Generate(WorldMap)` then creates the ocean body: every non-lake tile with
-`Height <= WaterLevel` is counted and bounds-accumulated; if any exist, one `WaterBody`
+`WaterBodyGenerator.Generate(WorldMap)` then creates the ocean body: every non-lake/non-pond tile
+with `Height <= WaterLevel` is counted and bounds-accumulated; if any exist, one `WaterBody`
 (`WaterBodyKind.Ocean`, surface `WaterLevel`) is added and assigned to those tiles through
-`Tile.WaterBody`. Running it again replaces the ocean body without affecting lakes.
+`Tile.WaterBody`. Running it again replaces the ocean body without affecting inland bodies.
 
 ## Waterfalls
 
@@ -187,8 +207,8 @@ and lake tiles (land tiles are skipped):
 
 ## Regions
 
-`RegionPartitioner.Generate(WorldMap)` splits all land tiles (`Tile.IsLake || Height > WaterLevel`)
-into contiguous regions and sets `Tile.RegionId` (`-1` for water tiles):
+`RegionPartitioner.Generate(WorldMap)` splits all land tiles (`Tile.IsInlandWater || Height > WaterLevel`)
+into contiguous regions and sets `Tile.Region` (`null` for open water tiles):
 
 - **Desired count** — constructor `RegionPartitioner(int? desiredRegionCount = null)`;
   when null, `Math.Clamp(Size / 2, 1, RegionPartitioner.MaxAutoRegions)` (default max 16).

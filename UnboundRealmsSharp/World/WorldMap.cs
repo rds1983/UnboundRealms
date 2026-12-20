@@ -44,6 +44,17 @@ public sealed class WorldMap
 			return count;
 		}
 	}
+	public int PondCount
+	{
+		get
+		{
+			var count = 0;
+			for (var i = 0; i < _waterBodies.Count; i++)
+				if (_waterBodies[i].Kind == WaterBodyKind.Pond)
+					count++;
+			return count;
+		}
+	}
 	public int RegionCount => _regions.Count;
 	public int RiverCount => _riverNames.Count;
 

@@ -12,10 +12,10 @@ public class WorldParametersTests
 		parameters.Validate();
 
 		Assert.Equal(1, parameters.Seed);
-		Assert.Equal(16, parameters.Size);
+		Assert.Equal(64, parameters.Size);
 		Assert.Equal(120f, parameters.Elevation);
 		Assert.Equal(0.35f, parameters.WaterLevel);
-		Assert.Equal(16 * WorldParameters.ChunkSizeMeters, parameters.WorldSizeMeters);
+		Assert.Equal(64 * WorldParameters.ChunkSizeMeters, parameters.WorldSizeMeters);
 		Assert.Equal(6f, parameters.BiomeWeights.Total);
 	}
 

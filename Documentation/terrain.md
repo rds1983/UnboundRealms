@@ -157,11 +157,12 @@ Effect parameters: `cViewProjection`, `cSunDirection`, `cSunColor`, `cAmbientCol
 
 `TerrainSplatMapBuilder` (`Rendering/Landscape/TerrainSplatMapBuilder.cs`) generates RGBA splat
 weights (`R` = grass, `G` = rock, `B` = snow, `A` = sand) from terrain data rather than
-`Tile.MapTile` colors. Each `TerrainPatch` owns its own high-resolution splat texture
-(`SplatTexture`) created alongside its LOD meshes: 2 texels per metre, clamped to 32–256 texels,
-so a full 128 m patch uses a 256×256 texture (~0.5 m per texel). `SplatParams` maps world XZ into
-the patch's local texture UV, and `Scene` binds the patch's splat through
-`TerrainEffect.SetSplat` before drawing it. Patch texels sample continuous world positions with
+`Tile.MapTile` colors. Each `TerrainPatch` owns its own splat texture (`SplatTexture`) created
+alongside its LOD meshes: 1 texel per metre, clamped to 32–128 texels (so a 128 m full patch
+gets 128×128, keeping the 4 km default world's 1024 patches within a reasonable GPU memory
+budget), with `SplatParams` storing the transform mapping world XZ into the patch's local
+texture UV; and `Scene` binds the patch's splat through `TerrainEffect.SetSplat` before drawing
+it. Patch texels sample continuous world positions with
 edge texels exactly on the patch borders, so adjacent patches match along shared edges.
 
 Weights are driven by `MapTileType` painting:

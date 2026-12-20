@@ -256,7 +256,7 @@ public class WorldNamingTests
 	[Fact]
 	public void GeneratedWorld_AssignsRegionLakeAndRiverNames()
 	{
-		var map = new WorldGenerator().Generate(new WorldParameters { Seed = 1234, Size = 8 });
+		var map = new WorldGenerator().Generate(new WorldParameters { Seed = 1234, Size = 32 });
 
 		Assert.Equal(map.RegionCount, map.Regions.Count);
 		Assert.Equal(map.RegionCount, map.Regions.Count(r => r.HasName));

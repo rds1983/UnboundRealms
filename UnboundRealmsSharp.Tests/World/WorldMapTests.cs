@@ -50,6 +50,8 @@ public class WorldMapTests
 		Assert.Null(tile.WaterBody);
 		Assert.Null(tile.Region);
 		Assert.False(tile.IsLake);
+		Assert.False(tile.IsPond);
+		Assert.False(tile.IsInlandWater);
 		Assert.False(tile.IsRiver);
 		Assert.False(tile.IsWaterfall);
 		Assert.False(tile.IsIce);

@@ -105,7 +105,7 @@ public class WaterBodyGeneratorTests
 
 		foreach (var tile in map.Tiles)
 		{
-			if (tile.Height <= map.Parameters.WaterLevel || tile.IsLake)
+			if (tile.IsInlandWater || tile.Height <= map.Parameters.WaterLevel)
 				Assert.NotNull(tile.WaterBody);
 			else
 				Assert.Null(tile.WaterBody);
