@@ -3,13 +3,14 @@ namespace UnboundRealmsSharp.World;
 public sealed partial class WorldGenerator
 {
 	/// <summary>
-	/// Creates the single Ocean water body at the wrapped waterline, then creates one River body
-	/// per connected river system and assigns it to the system's tiles.
+	/// Creates the Ocean water body for unfrozen water tiles, one River body per connected river
+	/// system, and one Ice body per connected frozen water patch, assigning each to its tiles.
 	/// </summary>
 	private void GenerateWaterBody()
 	{
 		GenerateOceanWaterBody();
 		GenerateRiverWaterBodies();
+		GenerateIceWaterBodies();
 	}
 
 	private void GenerateOceanWaterBody()
@@ -25,7 +26,8 @@ public sealed partial class WorldGenerator
 			for (var y = 0; y < Height; y++)
 			{
 				Tile tile = Tiles[x, y];
-				if (Info(tile).HeightType is not (HeightType.DeepWater or HeightType.ShallowWater))
+				TileInfo info = Info(tile);
+				if (!IsWaterTile(info) || IsFrozenWaterTile(info))
 					continue;
 
 				count++;
@@ -53,13 +55,49 @@ public sealed partial class WorldGenerator
 			for (var y = 0; y < Height; y++)
 			{
 				Tile tile = Tiles[x, y];
-				if (Info(tile).HeightType is HeightType.DeepWater or HeightType.ShallowWater)
+				TileInfo info = Info(tile);
+				if (IsWaterTile(info) && !IsFrozenWaterTile(info))
 					tile.WaterBody = ocean;
 			}
 		}
 	}
 
+	private void GenerateIceWaterBodies()
+	{
+		GenerateComponentWaterBodies(
+			WaterBodyKind.Ice,
+			IsFrozenWaterTile,
+			_ => ShallowWater);
+	}
+
 	private void GenerateRiverWaterBodies()
+	{
+		GenerateComponentWaterBodies(
+			WaterBodyKind.River,
+			info => info.HeightType == HeightType.River,
+			component =>
+			{
+				var heightSum = 0f;
+				for (var i = 0; i < component.Count; i++)
+				{
+					var index = component[i];
+					heightSum += Tiles[index % Width, index / Width].Height;
+				}
+
+				return Math.Clamp(heightSum / component.Count, 0f, 1f);
+			});
+	}
+
+	private static bool IsWaterTile(TileInfo info) =>
+		info.HeightType is HeightType.DeepWater or HeightType.ShallowWater;
+
+	private static bool IsFrozenWaterTile(TileInfo info) =>
+		IsWaterTile(info) && (info.HeatType is HeatType.Coldest or HeatType.Colder);
+
+	private void GenerateComponentWaterBodies(
+		WaterBodyKind kind,
+		Func<TileInfo, bool> containsTile,
+		Func<List<int>, float> getSurfaceLevel)
 	{
 		var tileCount = Width * Height;
 		var visited = new bool[tileCount];
@@ -70,7 +108,7 @@ public sealed partial class WorldGenerator
 		{
 			var startX = start % Width;
 			var startY = start / Width;
-			if (visited[start] || Info(Tiles[startX, startY]).HeightType != HeightType.River)
+			if (visited[start] || !containsTile(Info(Tiles[startX, startY])))
 				continue;
 
 			component.Clear();
@@ -81,7 +119,6 @@ public sealed partial class WorldGenerator
 			var minY = startY;
 			var maxX = startX;
 			var maxY = startY;
-			var heightSum = 0f;
 
 			while (queue.Count > 0)
 			{
@@ -90,7 +127,6 @@ public sealed partial class WorldGenerator
 				var x = index % Width;
 				var y = index / Width;
 
-				heightSum += Tiles[x, y].Height;
 				if (x < minX) minX = x;
 				if (y < minY) minY = y;
 				if (x > maxX) maxX = x;
@@ -105,7 +141,7 @@ public sealed partial class WorldGenerator
 						continue;
 
 					var neighborIndex = ny * Width + nx;
-					if (visited[neighborIndex] || Info(Tiles[nx, ny]).HeightType != HeightType.River)
+					if (visited[neighborIndex] || !containsTile(Info(Tiles[nx, ny])))
 						continue;
 
 					visited[neighborIndex] = true;
@@ -113,10 +149,9 @@ public sealed partial class WorldGenerator
 				}
 			}
 
-			var surfaceLevel = Math.Clamp(heightSum / component.Count, 0f, 1f);
-			var river = _map.AddWaterBody(
-				WaterBodyKind.River,
-				surfaceLevel,
+			var body = _map.AddWaterBody(
+				kind,
+				getSurfaceLevel(component),
 				component.Count,
 				minX,
 				minY,
@@ -126,7 +161,7 @@ public sealed partial class WorldGenerator
 			for (var i = 0; i < component.Count; i++)
 			{
 				var index = component[i];
-				Tiles[index % Width, index / Width].WaterBody = river;
+				Tiles[index % Width, index / Width].WaterBody = body;
 			}
 		}
 	}

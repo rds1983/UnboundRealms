@@ -30,15 +30,11 @@ public sealed partial class WorldGenerator
 				if (!info.Collidable)
 				{
 					if (info.HeightType is HeightType.DeepWater or HeightType.ShallowWater)
-					{
 						t.Biome = BiomeType.Ocean;
-						t.IsIce = info.HeatType is HeatType.Coldest or HeatType.Colder;
-					}
 					continue;
 				}
 
 				t.Biome = GetBiomeType(t);
-				t.IsIce = false;
 			}
 		}
 	}

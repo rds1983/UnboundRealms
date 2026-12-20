@@ -25,19 +25,25 @@ public sealed class MapTileClassifier
 				var waterBodyKind = tile.WaterBodyKind;
 				MapTileType mapTile;
 
-				if (waterBodyKind is WaterBodyKind.Lake or WaterBodyKind.Pond)
+				if (waterBodyKind == WaterBodyKind.Ice)
 				{
-					mapTile = tile.IsIce ? MapTileType.Ice : MapTileType.Lake;
+					mapTile = MapTileType.Ice;
+				}
+				else if (waterBodyKind is WaterBodyKind.Lake or WaterBodyKind.Pond)
+				{
+					mapTile = MapTileType.Lake;
+				}
+				else if (waterBodyKind == WaterBodyKind.Waterfall)
+				{
+					mapTile = MapTileType.Waterfall;
 				}
 				else if (waterBodyKind == WaterBodyKind.River)
 				{
-					mapTile = tile.IsWaterfall ? MapTileType.Waterfall : MapTileType.River;
+					mapTile = MapTileType.River;
 				}
 				else if (tile.Height <= waterLevel)
 				{
-					if (tile.IsIce)
-						mapTile = MapTileType.Ice;
-					else if (tile.Height < deepWaterDepth)
+					if (tile.Height < deepWaterDepth)
 						mapTile = MapTileType.DeepWater;
 					else
 						mapTile = MapTileType.Water;

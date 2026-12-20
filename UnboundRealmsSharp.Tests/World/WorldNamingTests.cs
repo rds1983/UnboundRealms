@@ -278,7 +278,7 @@ public class WorldNamingTests
 				continue;
 
 			regionTotals[region.Id]++;
-			if (tile.IsIce ||
+			if (tile.WaterBodyKind == WaterBodyKind.Ice ||
 				tile.MapTile is MapTileType.Ice or MapTileType.Snow ||
 				tile.Biome == BiomeType.Ice)
 			{

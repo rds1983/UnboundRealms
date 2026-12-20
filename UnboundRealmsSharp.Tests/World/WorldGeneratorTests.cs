@@ -25,15 +25,11 @@ public class WorldGeneratorTests
 			var ta = a.Tiles[i];
 			var tb = b.Tiles[i];
 			Assert.Equal(ta.Height, tb.Height);
-			Assert.Equal(ta.Slope, tb.Slope);
 			Assert.Equal(ta.Biome, tb.Biome);
 			Assert.Equal(ta.RiverFlow, tb.RiverFlow);
 			Assert.Equal(ta.WaterBodyKind, tb.WaterBodyKind);
 			Assert.Equal(ta.WaterBody?.Id, tb.WaterBody?.Id);
 			Assert.Equal(ta.WaterBody?.Kind, tb.WaterBody?.Kind);
-			Assert.Equal(ta.IsWaterfall, tb.IsWaterfall);
-			Assert.Equal(ta.WaterfallDropMeters, tb.WaterfallDropMeters);
-			Assert.Equal(ta.IsIce, tb.IsIce);
 			Assert.Equal(ta.MapTile, tb.MapTile);
 			Assert.Equal(ta.Region?.Id, tb.Region?.Id);
 			Assert.Equal(ta.Region?.Name, tb.Region?.Name);
@@ -51,6 +47,7 @@ public class WorldGeneratorTests
 			Assert.Equal(ba.MinY, bb.MinY);
 			Assert.Equal(ba.MaxX, bb.MaxX);
 			Assert.Equal(ba.MaxY, bb.MaxY);
+			Assert.Equal(ba.WaterfallDropMeters, bb.WaterfallDropMeters);
 			Assert.Equal(ba.Name, bb.Name);
 		}
 

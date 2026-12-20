@@ -20,7 +20,7 @@ public class MapTileClassifierTests
 		map[1, 0].Biome = BiomeType.Ocean;
 		map[0, 1].Biome = BiomeType.Ocean;
 		map[1, 1].Biome = BiomeType.Woodland;
-		map[0, 1].IsIce = true;
+		WorldTestHelpers.CreateIce(map, map.Parameters.WaterLevel, (0, 1));
 
 		new MapTileClassifier().Classify(map);
 
@@ -80,7 +80,7 @@ public class MapTileClassifierTests
 	}
 
 	[Fact]
-	public void LakeRiverWaterfall_PrecedenceAndFrozenLake()
+	public void WaterBodyKinds_MapToTileTypes()
 	{
 		var map = CreateMap();
 		for (var y = 0; y < 2; y++)
@@ -90,22 +90,17 @@ public class MapTileClassifierTests
 			map[x, y].Biome = BiomeType.Woodland;
 		}
 
-		var lake0 = WorldTestHelpers.CreateLake(map, 0.6f, (0, 0));
-		Assert.NotNull(lake0);
-		map[0, 0].IsWaterfall = true;
-
+		WorldTestHelpers.CreateLake(map, 0.6f, (0, 0));
 		WorldTestHelpers.CreateRiver(map, 0.5f, (1, 0));
-		map[1, 0].IsWaterfall = true;
-
-		WorldTestHelpers.CreateLake(map, 0.6f, (0, 1));
-		map[0, 1].IsIce = true;
+		WorldTestHelpers.CreateWaterfall(map, 0.5f, 12.5f, (0, 1));
+		WorldTestHelpers.CreateIce(map, 0.35f, (1, 1));
 
 		new MapTileClassifier().Classify(map);
 
 		Assert.Equal(MapTileType.Lake, map[0, 0].MapTile);
-		Assert.Equal(MapTileType.Waterfall, map[1, 0].MapTile);
-		Assert.Equal(MapTileType.Ice, map[0, 1].MapTile);
-		Assert.Equal(MapTileType.Forest, map[1, 1].MapTile);
+		Assert.Equal(MapTileType.River, map[1, 0].MapTile);
+		Assert.Equal(MapTileType.Waterfall, map[0, 1].MapTile);
+		Assert.Equal(MapTileType.Ice, map[1, 1].MapTile);
 	}
 
 	[Fact]
@@ -122,27 +117,19 @@ public class MapTileClassifierTests
 	}
 
 	[Fact]
-	public void IceMask_OverridesWaterAndLakeFreezing()
+	public void IceBody_MapsToIceRegardlessOfDepth()
 	{
 		var map = CreateMap();
 		map[0, 0].Height = 0.3f;
 		map[1, 0].Height = 0.5f;
-		map[0, 1].Height = 0.5f;
-		map[1, 1].Height = 0.3f;
 		map[0, 0].Biome = BiomeType.Ocean;
 		map[1, 0].Biome = BiomeType.Woodland;
-		map[0, 1].Biome = BiomeType.Woodland;
-		map[1, 1].Biome = BiomeType.Ocean;
-		map[1, 0].IsIce = true;
-		WorldTestHelpers.CreateLake(map, 0.6f, (0, 1));
-		map[0, 1].IsIce = true;
+		WorldTestHelpers.CreateIce(map, map.Parameters.WaterLevel, (0, 0), (1, 0));
 
 		new MapTileClassifier().Classify(map);
 
-		Assert.Equal(MapTileType.Water, map[0, 0].MapTile);
-		Assert.Equal(MapTileType.Forest, map[1, 0].MapTile);
-		Assert.Equal(MapTileType.Ice, map[0, 1].MapTile);
-		Assert.Equal(MapTileType.Water, map[1, 1].MapTile);
+		Assert.Equal(MapTileType.Ice, map[0, 0].MapTile);
+		Assert.Equal(MapTileType.Ice, map[1, 0].MapTile);
 	}
 
 	[Fact]

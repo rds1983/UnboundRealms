@@ -104,7 +104,7 @@ public sealed class Scene : IDisposable
 		for (var i = 0; i < bodies.Count; i++)
 		{
 			var body = bodies[i];
-			if (body.Kind == WaterBodyKind.River)
+			if (body.Kind is WaterBodyKind.River or WaterBodyKind.Waterfall or WaterBodyKind.Ice)
 				continue;
 
 			surfaces.Add(new WaterSurface(

@@ -183,7 +183,8 @@ public sealed class WorldMap
 		int minX,
 		int minY,
 		int maxX,
-		int maxY)
+		int maxY,
+		float waterfallDropMeters = 0f)
 	{
 		var body = new WaterBody(
 			_waterBodies.Count,
@@ -193,7 +194,8 @@ public sealed class WorldMap
 			minX,
 			minY,
 			maxX,
-			maxY);
+			maxY,
+			waterfallDropMeters);
 		_waterBodies.Add(body);
 		return body;
 	}

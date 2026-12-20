@@ -17,9 +17,7 @@ public sealed class WorldStorage
 	public const string FileExtension = ".json";
 	public const int MaxNameLength = 100;
 
-	private const int CurrentVersion = 3;
-	private const byte FlagIsWaterfall = 2;
-	private const byte FlagIsIce = 4;
+	private const int CurrentVersion = 4;
 
 	private static readonly JsonSerializerOptions JsonOptions = new()
 	{
@@ -256,6 +254,7 @@ public sealed class WorldStorage
 				MinY = body.MinY,
 				MaxX = body.MaxX,
 				MaxY = body.MaxY,
+				WaterfallDropMeters = body.WaterfallDropMeters,
 				Name = body.Name
 			});
 		}
@@ -285,17 +284,11 @@ public sealed class WorldStorage
 			{
 				var tile = map.Tiles[i];
 				writer.Write(tile.Height);
-				writer.Write(tile.Slope);
 				writer.Write(tile.RiverFlow);
-				writer.Write(tile.WaterfallDropMeters);
 				writer.Write(tile.WaterBody?.Id ?? -1);
 				writer.Write(tile.Region?.Id ?? -1);
 				writer.Write((byte)tile.Biome);
 				writer.Write((byte)tile.MapTile);
-				var flags = (byte)(
-					(tile.IsWaterfall ? FlagIsWaterfall : 0) |
-					(tile.IsIce ? FlagIsIce : 0));
-				writer.Write(flags);
 			}
 		}
 
@@ -320,7 +313,8 @@ public sealed class WorldStorage
 				saved.MinX,
 				saved.MinY,
 				saved.MaxX,
-				saved.MaxY);
+				saved.MaxY,
+				saved.WaterfallDropMeters);
 			body.Name = saved.Name ?? string.Empty;
 		}
 	}
@@ -356,14 +350,11 @@ public sealed class WorldStorage
 		{
 			var tile = map.Tiles[i];
 			tile.Height = reader.ReadSingle();
-			tile.Slope = reader.ReadSingle();
 			tile.RiverFlow = reader.ReadSingle();
-			tile.WaterfallDropMeters = reader.ReadSingle();
 			var waterBodyId = reader.ReadInt32();
 			var regionId = reader.ReadInt32();
 			var biomeValue = reader.ReadByte();
 			var mapTileValue = reader.ReadByte();
-			var flags = reader.ReadByte();
 
 			var biome = (BiomeType)biomeValue;
 			if (!Enum.IsDefined(biome))
@@ -371,13 +362,9 @@ public sealed class WorldStorage
 			var mapTile = (MapTileType)mapTileValue;
 			if (!Enum.IsDefined(mapTile))
 				throw new InvalidDataException($"World \"{worldName}\" has an invalid map tile value {mapTileValue} at tile {i}.");
-			if ((flags & ~(FlagIsWaterfall | FlagIsIce)) != 0)
-				throw new InvalidDataException($"World \"{worldName}\" has invalid tile flags at tile {i}.");
 
 			tile.Biome = biome;
 			tile.MapTile = mapTile;
-			tile.IsWaterfall = (flags & FlagIsWaterfall) != 0;
-			tile.IsIce = (flags & FlagIsIce) != 0;
 			tile.WaterBody = waterBodyId >= 0 ? map.GetWaterBody(waterBodyId) : null;
 			tile.Region = regionId >= 0 ? map.GetRegion(regionId) : null;
 		}
@@ -428,6 +415,7 @@ public sealed class WorldStorage
 		public int MinY { get; set; }
 		public int MaxX { get; set; }
 		public int MaxY { get; set; }
+		public float WaterfallDropMeters { get; set; }
 		public string Name { get; set; } = string.Empty;
 	}
 

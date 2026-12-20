@@ -39,6 +39,10 @@ public class WorldGeneratorMapTests
 			{
 				Assert.Equal(WaterBodyKind.River, tile.WaterBody!.Kind);
 			}
+			else if (tile.WaterBodyKind == WaterBodyKind.Ice)
+			{
+				Assert.Equal(BiomeType.Ocean, tile.Biome);
+			}
 			else
 			{
 				Assert.Null(tile.WaterBody);
@@ -144,8 +148,12 @@ public class WorldGeneratorMapTests
 		var dry = Generate(waterLevel: 0.2f);
 		var wet = Generate(waterLevel: 0.5f);
 
-		var dryWater = dry.WaterBodies.Where(body => body.Kind == WaterBodyKind.Ocean).Sum(body => body.SampleCount);
-		var wetWater = wet.WaterBodies.Where(body => body.Kind == WaterBodyKind.Ocean).Sum(body => body.SampleCount);
+		var dryWater = dry.WaterBodies
+			.Where(body => body.Kind is WaterBodyKind.Ocean or WaterBodyKind.Ice)
+			.Sum(body => body.SampleCount);
+		var wetWater = wet.WaterBodies
+			.Where(body => body.Kind is WaterBodyKind.Ocean or WaterBodyKind.Ice)
+			.Sum(body => body.SampleCount);
 
 		Assert.True(wetWater > dryWater);
 	}

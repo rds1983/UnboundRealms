@@ -34,12 +34,8 @@ public sealed partial class WorldGenerator
 				info.HeatValue = 0f;
 				info.RiverSize = 0;
 				t.RiverFlow = 0f;
-				t.IsWaterfall = false;
-				t.WaterfallDropMeters = 0f;
-				t.IsIce = false;
 				t.WaterBody = null;
 				t.Region = null;
-				t.Slope = 0f;
 				info.Rivers.Clear();
 
 				// set heightmap value

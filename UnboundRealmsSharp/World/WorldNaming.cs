@@ -79,7 +79,7 @@ public sealed class WorldNaming
 	}
 
 	private static bool IsFrozenTile(Tile tile) =>
-		tile.IsIce ||
+		tile.WaterBodyKind == WaterBodyKind.Ice ||
 		tile.MapTile is MapTileType.Ice or MapTileType.Snow ||
 		tile.Biome == BiomeType.Ice;
 
