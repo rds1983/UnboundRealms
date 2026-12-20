@@ -24,15 +24,7 @@ public sealed class Tile
 	/// <summary>Accumulated D8 river flow in tile units.</summary>
 	public float RiverFlow { get; set; }
 
-	public bool IsRiver { get; set; }
-
-	/// <summary>Index into <see cref="WorldMap.Directions"/> or -1 when there is no downhill neighbor.</summary>
-	public sbyte RiverDirection { get; set; } = -1;
-
-	/// <summary>River system id, or -1 when the tile is not part of a river.</summary>
-	public int RiverId { get; set; } = -1;
-
-	/// <summary>Owning lake/pond/ocean body, or null for dry terrain and rivers.</summary>
+	/// <summary>Owning ocean, lake, pond, or river body, or null for dry terrain.</summary>
 	public WaterBody? WaterBody { get; set; }
 	public bool IsWaterfall { get; set; }
 	public float WaterfallDropMeters { get; set; }
@@ -45,5 +37,6 @@ public sealed class Tile
 
 	public bool IsLake => WaterBody is { Kind: WaterBodyKind.Lake };
 	public bool IsPond => WaterBody is { Kind: WaterBodyKind.Pond };
+	public bool IsRiver => WaterBody is { Kind: WaterBodyKind.River };
 	public bool IsInlandWater => WaterBody is { Kind: WaterBodyKind.Lake or WaterBodyKind.Pond };
 }

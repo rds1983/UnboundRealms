@@ -61,8 +61,10 @@ public class MapLabelGeneratorTests
 		bigLakeBody.Name = "Lake Big";
 		var smallLakeBody = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 4, 8, 8, 9, 9);
 		smallLakeBody.Name = "Lake Small";
-		map.SetRiverName(0, "Big River");
-		map.SetRiverName(1, "Small River");
+		var bigRiverBody = map.AddWaterBody(WaterBodyKind.River, 0.5f, 16, 0, 5, 7, 6);
+		bigRiverBody.Name = "Big River";
+		var smallRiverBody = map.AddWaterBody(WaterBodyKind.River, 0.5f, 5, 0, 7, 4, 7);
+		smallRiverBody.Name = "Small River";
 
 		for (var y = 0; y <= 2; y++)
 		for (var x = 0; x <= 7; x++)
@@ -74,12 +76,12 @@ public class MapLabelGeneratorTests
 
 		for (var x = 0; x <= 7; x++)
 		{
-			map[x, 5].RiverId = 0;
-			map[x, 6].RiverId = 0;
+			map[x, 5].WaterBody = bigRiverBody;
+			map[x, 6].WaterBody = bigRiverBody;
 		}
 
 		for (var x = 0; x <= 4; x++)
-			map[x, 7].RiverId = 1;
+			map[x, 7].WaterBody = smallRiverBody;
 
 		var labels = new MapLabelGenerator().Generate(map);
 
@@ -92,7 +94,7 @@ public class MapLabelGeneratorTests
 		var bigRiver = Assert.Single(labels, l => l.Text == "Big River");
 		Assert.Equal(WorldMapLabelKind.River, bigRiver.Kind);
 		Assert.Equal(16, bigRiver.TileCount);
-		Assert.Equal(0, map[bigRiver.TileX, bigRiver.TileY].RiverId);
+		Assert.Same(bigRiverBody, map[bigRiver.TileX, bigRiver.TileY].WaterBody);
 		Assert.DoesNotContain(labels, l => l.Text == "Small River");
 
 		Assert.True(labels.ToList().IndexOf(bigLake) < labels.ToList().IndexOf(bigRiver));
@@ -158,7 +160,7 @@ public class MapLabelGeneratorTests
 					Assert.True(label.TileCount >= MapLabelGenerator.MinLakeSize);
 					break;
 				case WorldMapLabelKind.River:
-					Assert.Equal(label.Text, map.GetRiverName(tile.RiverId));
+					Assert.Equal(label.Text, map.GetRiverNameAt(label.TileX, label.TileY));
 					Assert.True(label.TileCount >= MapLabelGenerator.MinRiverSize);
 					break;
 			}

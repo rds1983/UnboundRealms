@@ -17,8 +17,7 @@ public sealed class WorldStorage
 	public const string FileExtension = ".json";
 	public const int MaxNameLength = 100;
 
-	private const int CurrentVersion = 2;
-	private const byte FlagIsRiver = 1;
+	private const int CurrentVersion = 3;
 	private const byte FlagIsWaterfall = 2;
 	private const byte FlagIsIce = 4;
 
@@ -206,9 +205,6 @@ public sealed class WorldStorage
 			progress?.Invoke("Restoring regions...");
 			RestoreRegions(map, definition.Regions, trimmed);
 
-			progress?.Invoke("Restoring names...");
-			RestoreRiverNames(map, definition.RiverNames, trimmed);
-
 			progress?.Invoke("Restoring terrain...");
 			RestoreTiles(map, definition.TileData, trimmed);
 		}
@@ -275,14 +271,6 @@ public sealed class WorldStorage
 			});
 		}
 
-		var riverIds = new List<int>(map.RiverNames.Keys);
-		riverIds.Sort();
-		for (var i = 0; i < riverIds.Count; i++)
-		{
-			var riverId = riverIds[i];
-			definition.RiverNames.Add(new SavedRiverName { Id = riverId, Name = map.RiverNames[riverId] });
-		}
-
 		return definition;
 	}
 
@@ -300,14 +288,11 @@ public sealed class WorldStorage
 				writer.Write(tile.Slope);
 				writer.Write(tile.RiverFlow);
 				writer.Write(tile.WaterfallDropMeters);
-				writer.Write(tile.RiverId);
 				writer.Write(tile.WaterBody?.Id ?? -1);
 				writer.Write(tile.Region?.Id ?? -1);
 				writer.Write((byte)tile.Biome);
 				writer.Write((byte)tile.MapTile);
-				writer.Write(tile.RiverDirection);
 				var flags = (byte)(
-					(tile.IsRiver ? FlagIsRiver : 0) |
 					(tile.IsWaterfall ? FlagIsWaterfall : 0) |
 					(tile.IsIce ? FlagIsIce : 0));
 				writer.Write(flags);
@@ -356,18 +341,6 @@ public sealed class WorldStorage
 		}
 	}
 
-	private static void RestoreRiverNames(WorldMap map, List<SavedRiverName>? savedNames, string worldName)
-	{
-		if (savedNames is null)
-			throw new InvalidDataException($"World \"{worldName}\" is missing river name data.");
-
-		for (var i = 0; i < savedNames.Count; i++)
-		{
-			var saved = savedNames[i] ?? throw new InvalidDataException($"World \"{worldName}\" contains a null river name.");
-			map.SetRiverName(saved.Id, saved.Name ?? string.Empty);
-		}
-	}
-
 	/// <summary>Unpacks tile records and reconnects tile references to water bodies and regions.</summary>
 	private static void RestoreTiles(WorldMap map, byte[]? tileData, string worldName)
 	{
@@ -386,12 +359,10 @@ public sealed class WorldStorage
 			tile.Slope = reader.ReadSingle();
 			tile.RiverFlow = reader.ReadSingle();
 			tile.WaterfallDropMeters = reader.ReadSingle();
-			tile.RiverId = reader.ReadInt32();
 			var waterBodyId = reader.ReadInt32();
 			var regionId = reader.ReadInt32();
 			var biomeValue = reader.ReadByte();
 			var mapTileValue = reader.ReadByte();
-			var riverDirection = reader.ReadSByte();
 			var flags = reader.ReadByte();
 
 			var biome = (BiomeType)biomeValue;
@@ -400,15 +371,11 @@ public sealed class WorldStorage
 			var mapTile = (MapTileType)mapTileValue;
 			if (!Enum.IsDefined(mapTile))
 				throw new InvalidDataException($"World \"{worldName}\" has an invalid map tile value {mapTileValue} at tile {i}.");
-			if (riverDirection < -1 || riverDirection >= WorldMap.Directions.Length)
-				throw new InvalidDataException($"World \"{worldName}\" has an invalid river direction {riverDirection} at tile {i}.");
-			if ((flags & ~(FlagIsRiver | FlagIsWaterfall | FlagIsIce)) != 0)
+			if ((flags & ~(FlagIsWaterfall | FlagIsIce)) != 0)
 				throw new InvalidDataException($"World \"{worldName}\" has invalid tile flags at tile {i}.");
 
 			tile.Biome = biome;
 			tile.MapTile = mapTile;
-			tile.RiverDirection = riverDirection;
-			tile.IsRiver = (flags & FlagIsRiver) != 0;
 			tile.IsWaterfall = (flags & FlagIsWaterfall) != 0;
 			tile.IsIce = (flags & FlagIsIce) != 0;
 			tile.WaterBody = waterBodyId >= 0 ? map.GetWaterBody(waterBodyId) : null;
@@ -424,7 +391,6 @@ public sealed class WorldStorage
 		public float RiverThreshold { get; set; }
 		public List<SavedWaterBody> WaterBodies { get; set; } = [];
 		public List<SavedRegion> Regions { get; set; } = [];
-		public List<SavedRiverName> RiverNames { get; set; } = [];
 		public byte[]? TileData { get; set; }
 	}
 
@@ -469,12 +435,6 @@ public sealed class WorldStorage
 	{
 		public int Id { get; set; }
 		public int Size { get; set; }
-		public string Name { get; set; } = string.Empty;
-	}
-
-	private sealed class SavedRiverName
-	{
-		public int Id { get; set; }
 		public string Name { get; set; } = string.Empty;
 	}
 }

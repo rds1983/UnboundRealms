@@ -100,15 +100,19 @@ public sealed class Scene : IDisposable
 
 		var map = terrain.Map;
 		var bodies = map.WaterBodies;
-		_waterSurfaces = new WaterSurface[bodies.Count];
+		var surfaces = new List<WaterSurface>(bodies.Count);
 		for (var i = 0; i < bodies.Count; i++)
 		{
 			var body = bodies[i];
-			_waterSurfaces[i] = new WaterSurface(
+			if (body.Kind == WaterBodyKind.River)
+				continue;
+
+			surfaces.Add(new WaterSurface(
 				map,
 				body,
-				WaterBodySettings.CreateDefault(map, body));
+				WaterBodySettings.CreateDefault(map, body)));
 		}
+		_waterSurfaces = surfaces.ToArray();
 
 		_sceneDepth = new SceneDepthBuffer();
 		_depthViewEffect = new DepthViewEffect();

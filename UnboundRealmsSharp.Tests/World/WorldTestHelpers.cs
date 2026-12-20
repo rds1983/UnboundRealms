@@ -31,8 +31,22 @@ internal static class WorldTestHelpers
 
 	public static WaterBody CreateLake(WorldMap map, float surfaceLevel, params (int X, int Y)[] cells)
 	{
+		return CreateWaterBody(map, WaterBodyKind.Lake, surfaceLevel, cells);
+	}
+
+	public static WaterBody CreateRiver(WorldMap map, float surfaceLevel, params (int X, int Y)[] cells)
+	{
+		return CreateWaterBody(map, WaterBodyKind.River, surfaceLevel, cells);
+	}
+
+	private static WaterBody CreateWaterBody(
+		WorldMap map,
+		WaterBodyKind kind,
+		float surfaceLevel,
+		(int X, int Y)[] cells)
+	{
 		if (cells.Length == 0)
-			throw new ArgumentException("At least one lake cell is required.", nameof(cells));
+			throw new ArgumentException("At least one water body cell is required.", nameof(cells));
 
 		var minX = int.MaxValue;
 		var minY = int.MaxValue;
@@ -48,7 +62,7 @@ internal static class WorldTestHelpers
 			if (y > maxY) maxY = y;
 		}
 
-		var body = map.AddWaterBody(WaterBodyKind.Lake, surfaceLevel, cells.Length, minX, minY, maxX, maxY);
+		var body = map.AddWaterBody(kind, surfaceLevel, cells.Length, minX, minY, maxX, maxY);
 		foreach (var (x, y) in cells)
 			map[x, y].WaterBody = body;
 		return body;

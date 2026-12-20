@@ -6,9 +6,7 @@ public class RegionPartitionerTests
 {
 	private static WorldMap BuildWorldMap(WorldParameters parameters)
 	{
-		var map = new WorldMap(parameters);
-		new WorldGenerator().Generate(map);
-		return map;
+		return new WorldGenerator().Generate(parameters);
 	}
 
 	private static bool IsLand(Tile tile, float waterLevel) => tile.IsInlandWater || tile.Height > waterLevel;

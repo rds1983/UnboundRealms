@@ -8,8 +8,6 @@ public sealed class WorldNaming
 			throw new ArgumentNullException(nameof(map));
 
 		map.ResetNames();
-		foreach (var tile in map.Tiles)
-			tile.RiverId = -1;
 
 		var nameGenerator = new NameGenerator(map.Parameters.Seed);
 		var regionThemes = ClassifyRegionThemes(map, map.RegionCount);
@@ -27,48 +25,12 @@ public sealed class WorldNaming
 				body.Name = nameGenerator.NextLakeName();
 		}
 
-		var width = map.Width;
-		var height = map.Height;
-		var count = width * height;
-		var work = new Stack<int>();
-		var riverCount = 0;
-
-		for (var start = 0; start < count; start++)
+		for (var i = 0; i < map.WaterBodies.Count; i++)
 		{
-			var startTile = map.Tiles[start];
-			if (!startTile.IsRiver || startTile.RiverId != -1)
-				continue;
-
-			var riverId = riverCount++;
-			startTile.RiverId = riverId;
-			work.Push(start);
-
-			while (work.Count > 0)
-			{
-				var index = work.Pop();
-				var x = index % width;
-				var y = index / width;
-
-				for (var d = 0; d < WorldMap.Directions.Length; d++)
-				{
-					var (dx, dy) = WorldMap.Directions[d];
-					var nx = x + dx;
-					var ny = y + dy;
-					if (nx < 0 || nx >= width || ny < 0 || ny >= height)
-						continue;
-
-					var neighbor = map[nx, ny];
-					if (!neighbor.IsRiver || neighbor.RiverId != -1)
-						continue;
-
-					neighbor.RiverId = riverId;
-					work.Push(ny * width + nx);
-				}
-			}
+			var body = map.WaterBodies[i];
+			if (body.Kind == WaterBodyKind.River)
+				body.Name = nameGenerator.NextRiverName();
 		}
-
-		for (var riverId = 0; riverId < riverCount; riverId++)
-			map.SetRiverName(riverId, nameGenerator.NextRiverName());
 	}
 
 	private static RegionTheme[] ClassifyRegionThemes(WorldMap map, int regionCount)

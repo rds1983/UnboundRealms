@@ -40,8 +40,6 @@ public class WorldMapTests
 
 		Assert.Equal(0f, tile.Height);
 		Assert.Equal(0f, tile.Slope);
-		Assert.Equal(-1, tile.RiverDirection);
-		Assert.Equal(-1, tile.RiverId);
 		Assert.Null(tile.WaterBody);
 		Assert.Null(tile.Region);
 		Assert.False(tile.IsLake);
@@ -78,19 +76,25 @@ public class WorldMapTests
 
 		Assert.Equal(0, map.WaterBodyCount);
 		Assert.Equal(0, map.LakeCount);
+		Assert.Equal(0, map.RiverCount);
 
 		var lake = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 5, 1, 1, 2, 2);
 		var ocean = map.AddWaterBody(WaterBodyKind.Ocean, 0.35f, 2, 0, 0, 1, 0);
+		var river = map.AddWaterBody(WaterBodyKind.River, 0.5f, 3, 2, 2, 3, 3);
 
 		Assert.Equal(0, lake.Id);
 		Assert.Equal(1, ocean.Id);
-		Assert.Equal(2, map.WaterBodyCount);
+		Assert.Equal(2, river.Id);
+		Assert.Equal(3, map.WaterBodyCount);
 		Assert.Equal(1, map.LakeCount);
+		Assert.Equal(1, map.RiverCount);
 		Assert.Same(lake, map.GetWaterBody(0));
 		Assert.Same(ocean, map.GetWaterBody(1));
+		Assert.Same(river, map.GetWaterBody(2));
 		Assert.Same(lake, map.WaterBodies[0]);
 		Assert.Equal(WaterBodyKind.Lake, lake.Kind);
 		Assert.Equal(WaterBodyKind.Ocean, ocean.Kind);
+		Assert.Equal(WaterBodyKind.River, river.Kind);
 		Assert.Equal(5, lake.SampleCount);
 		Assert.Equal(0.6f, lake.SurfaceLevel);
 		Assert.Equal(0.35f, ocean.SurfaceLevel);
@@ -98,13 +102,14 @@ public class WorldMapTests
 		Assert.Equal(2, lake.MaxX);
 		Assert.Equal(1, lake.MinY);
 		Assert.Equal(2, lake.MaxY);
-		Assert.Throws<ArgumentOutOfRangeException>(() => map.GetWaterBody(2));
+		Assert.Throws<ArgumentOutOfRangeException>(() => map.GetWaterBody(3));
 		Assert.Throws<ArgumentOutOfRangeException>(() => map.AddWaterBody(WaterBodyKind.Lake, 0.5f, 0, 0, 0, 0, 0));
 		Assert.Throws<ArgumentOutOfRangeException>(() => map.AddWaterBody(WaterBodyKind.Lake, float.NaN, 1, 0, 0, 0, 0));
 
 		map.ResetWaterBodies();
 		Assert.Equal(0, map.WaterBodyCount);
 		Assert.Equal(0, map.LakeCount);
+		Assert.Equal(0, map.RiverCount);
 	}
 
 	[Fact]
@@ -166,23 +171,26 @@ public class WorldMapTests
 		Assert.True(lake.HasName);
 		Assert.Equal("Lake Test", lake.Name);
 
-		map.SetRiverName(0, "Test River");
-		Assert.True(map.HasRiverName(0));
-		Assert.Equal("Test River", map.GetRiverName(0));
-		Assert.Throws<ArgumentOutOfRangeException>(() => map.GetRiverName(1));
+		var river = map.AddWaterBody(WaterBodyKind.River, 0.5f, 1, 0, 0, 0, 0);
+		map[0, 0].WaterBody = river;
+		river.Name = "Test River";
 
-		map[0, 0].RiverId = 0;
-		map[1, 0].RiverId = -1;
+		Assert.True(river.HasName);
+		Assert.Equal("Test River", river.Name);
 		Assert.Equal("Test River", map.GetRiverNameAt(0, 0));
 		Assert.Null(map.GetRiverNameAt(1, 0));
+		Assert.True(map[0, 0].IsRiver);
+		Assert.False(map[1, 0].IsRiver);
+		Assert.Equal(1, map.RiverCount);
 
 		Assert.True(map[1, 1].IsLake);
 		Assert.False(map[0, 0].IsLake);
 
 		map.ResetNames();
-		Assert.Equal(0, map.RiverCount);
 		Assert.False(lake.HasName);
-		Assert.Empty(map.RiverNames);
+		Assert.False(river.HasName);
+		Assert.Null(map.GetRiverNameAt(0, 0));
+		Assert.Equal(1, map.RiverCount);
 	}
 
 	[Fact]

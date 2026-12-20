@@ -32,10 +32,8 @@ public sealed partial class WorldGenerator
 				info.MoistureType = MoistureType.Dryest;
 				t.Biome = default;
 				info.HeatValue = 0f;
-				t.IsRiver = false;
 				info.RiverSize = 0;
 				t.RiverFlow = 0f;
-				t.RiverDirection = -1;
 				t.IsWaterfall = false;
 				t.WaterfallDropMeters = 0f;
 				t.IsIce = false;

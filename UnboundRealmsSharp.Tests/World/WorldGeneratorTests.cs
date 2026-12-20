@@ -29,8 +29,6 @@ public class WorldGeneratorTests
 			Assert.Equal(ta.Biome, tb.Biome);
 			Assert.Equal(ta.RiverFlow, tb.RiverFlow);
 			Assert.Equal(ta.IsRiver, tb.IsRiver);
-			Assert.Equal(ta.RiverDirection, tb.RiverDirection);
-			Assert.Equal(ta.RiverId, tb.RiverId);
 			Assert.Equal(ta.WaterBody?.Id, tb.WaterBody?.Id);
 			Assert.Equal(ta.WaterBody?.Kind, tb.WaterBody?.Kind);
 			Assert.Equal(ta.IsWaterfall, tb.IsWaterfall);
@@ -61,9 +59,6 @@ public class WorldGeneratorTests
 			Assert.Equal(a.GetRegion(regionId).Size, b.GetRegion(regionId).Size);
 			Assert.Equal(a.GetRegion(regionId).Name, b.GetRegion(regionId).Name);
 		}
-
-		for (var riverId = 0; riverId < a.RiverCount; riverId++)
-			Assert.Equal(a.GetRiverName(riverId), b.GetRiverName(riverId));
 	}
 
 	[Fact]

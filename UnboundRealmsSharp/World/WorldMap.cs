@@ -1,8 +1,8 @@
 namespace UnboundRealmsSharp.World;
 
 /// <summary>
-/// Complete mutable world state: row-major heightfield tiles, chunk views, water bodies, regions,
-/// and river names. Generators populate it in-place and renderers query it.
+/// Complete mutable world state: row-major heightfield tiles, chunk views, water bodies (including
+/// rivers), and regions. Generators populate it in-place and renderers query it.
 /// </summary>
 public sealed class WorldMap
 {
@@ -20,7 +20,6 @@ public sealed class WorldMap
 	private readonly WorldChunk[] _chunks;
 	private readonly List<WaterBody> _waterBodies = [];
 	private readonly List<Region> _regions = [];
-	private readonly Dictionary<int, string> _riverNames = [];
 
 	public WorldParameters Parameters { get; }
 	public int Width { get; }
@@ -36,7 +35,7 @@ public sealed class WorldMap
 	/// <summary>Chunk views partitioning the map into <see cref="SamplesPerChunk"/>-cell blocks.</summary>
 	public IReadOnlyList<WorldChunk> Chunks => _chunks;
 
-	/// <summary>All generated lake, pond, and ocean bodies in id order.</summary>
+	/// <summary>All generated ocean, lake, pond, and river bodies in id order.</summary>
 	public IReadOnlyList<WaterBody> WaterBodies => _waterBodies;
 
 	/// <summary>Contiguous land regions in id order.</summary>
@@ -44,7 +43,6 @@ public sealed class WorldMap
 
 	public int WaterBodyCount => _waterBodies.Count;
 	public int ChunkCount => _chunks.Length;
-	public IReadOnlyDictionary<int, string> RiverNames => _riverNames;
 	public int LakeCount
 	{
 		get
@@ -67,8 +65,18 @@ public sealed class WorldMap
 			return count;
 		}
 	}
+	public int RiverCount
+	{
+		get
+		{
+			var count = 0;
+			for (var i = 0; i < _waterBodies.Count; i++)
+				if (_waterBodies[i].Kind == WaterBodyKind.River)
+					count++;
+			return count;
+		}
+	}
 	public int RegionCount => _regions.Count;
-	public int RiverCount => _riverNames.Count;
 
 	public Tile this[int x, int y] => _tiles[y * Width + x];
 
@@ -162,20 +170,10 @@ public sealed class WorldMap
 		return _regions[regionId];
 	}
 
-	public bool HasRiverName(int riverId) => _riverNames.ContainsKey(riverId);
-
-	public string GetRiverName(int riverId)
-	{
-		if (!_riverNames.TryGetValue(riverId, out var name))
-			throw new ArgumentOutOfRangeException(nameof(riverId), riverId, "River id is not present.");
-
-		return name;
-	}
-
 	public string? GetRiverNameAt(int x, int y)
 	{
-		var riverId = this[x, y].RiverId;
-		return riverId >= 0 ? GetRiverName(riverId) : null;
+		var body = this[x, y].WaterBody;
+		return body is { Kind: WaterBodyKind.River, HasName: true } ? body.Name : null;
 	}
 
 	internal WaterBody AddWaterBody(
@@ -231,17 +229,6 @@ public sealed class WorldMap
 	{
 		for (var i = 0; i < _waterBodies.Count; i++)
 			_waterBodies[i].Name = string.Empty;
-		_riverNames.Clear();
-	}
-
-	internal void SetRiverName(int riverId, string name)
-	{
-		if (riverId < 0)
-			throw new ArgumentOutOfRangeException(nameof(riverId), riverId, "River id must be non-negative.");
-		if (string.IsNullOrWhiteSpace(name))
-			throw new ArgumentException("River name must be non-empty.", nameof(name));
-
-		_riverNames[riverId] = name;
 	}
 
 	private static WorldParameters ValidateParameters(WorldParameters parameters)

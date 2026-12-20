@@ -562,16 +562,7 @@ public sealed partial class WorldGenerator
 			{
 				Tile tile = Tiles[x, y];
 				TileInfo info = Info(tile);
-				if (info.HeightType == HeightType.River)
-				{
-					tile.IsRiver = true;
-					tile.RiverFlow = Math.Max(1, info.RiverSize);
-				}
-				else
-				{
-					tile.IsRiver = false;
-					tile.RiverFlow = 0f;
-				}
+				tile.RiverFlow = info.HeightType == HeightType.River ? Math.Max(1, info.RiverSize) : 0f;
 			}
 		}
 	}

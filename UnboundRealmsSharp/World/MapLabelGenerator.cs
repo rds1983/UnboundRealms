@@ -13,7 +13,6 @@ public sealed class MapLabelGenerator
 
 		var regionCount = map.RegionCount;
 		var waterBodyCount = map.WaterBodyCount;
-		var riverCount = map.RiverCount;
 
 		var regionCounts = new int[regionCount];
 		var regionSumX = new long[regionCount];
@@ -21,9 +20,9 @@ public sealed class MapLabelGenerator
 		var lakeCounts = new int[waterBodyCount];
 		var lakeSumX = new long[waterBodyCount];
 		var lakeSumY = new long[waterBodyCount];
-		var riverCounts = new int[riverCount];
-		var riverSumX = new long[riverCount];
-		var riverSumY = new long[riverCount];
+		var riverCounts = new int[waterBodyCount];
+		var riverSumX = new long[waterBodyCount];
+		var riverSumY = new long[waterBodyCount];
 
 		for (var y = 0; y < map.Height; y++)
 		{
@@ -46,11 +45,11 @@ public sealed class MapLabelGenerator
 					lakeSumY[lake.Id] += y;
 				}
 
-				if (tile.RiverId >= 0 && tile.RiverId < riverCount && !tile.IsLake)
+				if (tile.WaterBody is { Kind: WaterBodyKind.River } river)
 				{
-					riverCounts[tile.RiverId]++;
-					riverSumX[tile.RiverId] += x;
-					riverSumY[tile.RiverId] += y;
+					riverCounts[river.Id]++;
+					riverSumX[river.Id] += x;
+					riverSumY[river.Id] += y;
 				}
 			}
 		}
@@ -61,9 +60,9 @@ public sealed class MapLabelGenerator
 		var lakeBestX = CreateAnchorArray(waterBodyCount);
 		var lakeBestY = CreateAnchorArray(waterBodyCount);
 		var lakeBestDist = CreateDistanceArray(waterBodyCount);
-		var riverBestX = CreateAnchorArray(riverCount);
-		var riverBestY = CreateAnchorArray(riverCount);
-		var riverBestDist = CreateDistanceArray(riverCount);
+		var riverBestX = CreateAnchorArray(waterBodyCount);
+		var riverBestY = CreateAnchorArray(waterBodyCount);
+		var riverBestDist = CreateDistanceArray(waterBodyCount);
 
 		for (var y = 0; y < map.Height; y++)
 		{
@@ -88,10 +87,10 @@ public sealed class MapLabelGenerator
 						lakeBestDist, lakeBestX, lakeBestY);
 				}
 
-				if (tile.RiverId >= 0 && tile.RiverId < riverCount && !tile.IsLake)
+				if (tile.WaterBody is { Kind: WaterBodyKind.River } river)
 				{
 					UpdateAnchor(
-						tile.RiverId, x, y, MinRiverSize,
+						river.Id, x, y, MinRiverSize,
 						riverCounts, riverSumX, riverSumY,
 						riverBestDist, riverBestX, riverBestY);
 				}
@@ -117,7 +116,11 @@ public sealed class MapLabelGenerator
 			lakeCounts, lakeBestX, lakeBestY, WorldMapLabelKind.Lake);
 		AddLabels(
 			labels,
-			id => map.RiverNames.TryGetValue(id, out var name) ? name : null,
+			id =>
+			{
+				var body = map.GetWaterBody(id);
+				return body.Kind == WaterBodyKind.River && body.HasName ? body.Name : null;
+			},
 			riverCounts, riverBestX, riverBestY, WorldMapLabelKind.River);
 		return labels;
 	}

@@ -1,8 +1,8 @@
 namespace UnboundRealmsSharp.World;
 
 /// <summary>
-/// One water body (lake, pond, or ocean): its surface height, sample footprint bounds, and optional
-/// name. Tiles point back to the body through <see cref="Tile.WaterBody"/>.
+/// One water body (ocean, lake, pond, or river): its surface height, sample footprint bounds, and
+/// optional name. Tiles point back to the body through <see cref="Tile.WaterBody"/>.
 /// </summary>
 public sealed class WaterBody
 {
@@ -23,7 +23,7 @@ public sealed class WaterBody
 	public int MaxX { get; }
 	public int MaxY { get; }
 
-	/// <summary>Generated name for lakes; ponds and the ocean stay unnamed.</summary>
+	/// <summary>Generated name for lakes and rivers; ponds and the ocean stay unnamed.</summary>
 	internal string Name { get; set; } = string.Empty;
 
 	public bool HasName => !string.IsNullOrWhiteSpace(Name);
