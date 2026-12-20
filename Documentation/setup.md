@@ -82,6 +82,6 @@ Run `dotnet efscriptgen --help` for shader generator options.
 `UnboundRealmsSharp.Tests` (xUnit) covers: parameter validation and seeded noise/random
 determinism, wrapped world generation (wrapped height/heat/moisture continuity, tile bands,
 river digging, biomes, water body, map tile classification, stage reporting), contiguous region
-partitioning and themes, lake/river/region naming, map label generation, chunk
+partitioning and naming styles, lake/river/region naming, map label generation, chunk
 layout/lookup/shared borders, full-pipeline world determinism, and JSON world save/load
 round-trips.

@@ -50,12 +50,13 @@ names.
 ## Region Naming
 
 `WorldNaming.Assign` names every `Region` (`0..WorldMap.RegionCount-1`) via
-`NameGenerator.NextRegionName(theme)` and stores the result on the region: `Region.Name`
-(also available as `Tile.Region.Name`) and `Region.Theme` (also `Tile.Region.Theme`).
+`NameGenerator.NextRegionName(style)` and stores the result on the region as `Region.Name`
+(also available as `Tile.Region.Name`).
 
-The theme is chosen from the region's tile composition:
+The naming style is a local `RegionTheme` value — not stored on `Region` or persisted in saves —
+chosen from the region's tile composition:
 
-| Theme | Condition | Name pools |
+| `RegionTheme` | Condition | Name pools |
 |---|---|---|
 | `Frozen` | ≥50% snow/ice tiles | cold prefixes (`Frost`, `Snow`, `Winter`, …) / suffixes (`hold`, `fell`, `helm`, `reach`, `march`, …) |
 | `Arid` | ≥50% desert tiles | dry prefixes (`Sun`, `Dust`, `Amber`, …) / suffixes (`waste`, `dunes`, `mesa`, …) |

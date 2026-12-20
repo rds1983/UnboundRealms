@@ -164,7 +164,6 @@ public class WorldStorageTests : IDisposable
 			Assert.Equal(a.Id, b.Id);
 			Assert.Equal(a.Size, b.Size);
 			Assert.Equal(a.Name, b.Name);
-			Assert.Equal(a.Theme, b.Theme);
 		}
 
 		for (var i = 0; i < expected.RiverCount; i++)

@@ -76,7 +76,7 @@ The JSON contains:
 - `version` (1), `name`, `width`, `height`, `riverThreshold`
 - `parameters` — `seed`, `size`, `elevation`, `waterLevel`, and all six `biomeWeights`
 - `waterBodies` — id, kind (`Lake`/`Pond`/`Ocean`), surface level, sample count, bounds, name
-- `regions` — id, size, name, theme
+- `regions` — id, size, name
 - `riverNames` — id/name pairs
 - `tileData` — all row-major `Tile` records packed into a fixed 32-byte binary record
   (height, slope, river flow, waterfall drop, river id, water body id, region id, biome, map tile,

@@ -142,26 +142,22 @@ public class WorldMapTests
 	}
 
 	[Fact]
-	public void RegionNameAndTheme_AreSetOnRegionAndAccessibleFromTile()
+	public void RegionName_IsSetOnRegionAndAccessibleFromTile()
 	{
 		var map = new WorldMap(new WorldParameters { Size = 1 }, 2, 2);
 		var region = map.AddRegion(1);
 
 		Assert.False(region.HasName);
 		Assert.Equal(string.Empty, region.Name);
-		Assert.Equal(RegionTheme.Mixed, region.Theme);
 
 		region.Name = "Falmarch";
-		region.Theme = RegionTheme.Frozen;
 
 		Assert.True(region.HasName);
 		Assert.Equal("Falmarch", region.Name);
-		Assert.Equal(RegionTheme.Frozen, region.Theme);
 
 		map[1, 1].Region = region;
 		Assert.Same(region, map[1, 1].Region);
 		Assert.Equal("Falmarch", map[1, 1].Region!.Name);
-		Assert.Equal(RegionTheme.Frozen, map[1, 1].Region!.Theme);
 		Assert.Null(map[0, 0].Region);
 	}
 

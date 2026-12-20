@@ -37,7 +37,7 @@ public class WorldNamingTests
 	}
 
 	[Fact]
-	public void RegionNamesAndThemes_AreAssigned()
+	public void RegionNames_AreAssigned()
 	{
 		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 1 }, 3, 3);
 		var region0 = map.AddRegion(1);
@@ -59,13 +59,11 @@ public class WorldNamingTests
 			var region = map.GetRegion(regionId);
 			Assert.Matches(regex, region.Name);
 			Assert.True(region.HasName);
-			Assert.Equal(RegionTheme.Mixed, region.Theme);
 			Assert.True(unique.Add(region.Name));
 		}
 
 		Assert.Same(region0, map[0, 0].Region);
 		Assert.Equal(region0.Name, map[0, 0].Region!.Name);
-		Assert.Equal(RegionTheme.Mixed, map[0, 0].Region!.Theme);
 		Assert.Null(map[0, 1].Region);
 		Assert.Throws<ArgumentOutOfRangeException>(() => map.GetRegion(3));
 	}
@@ -84,8 +82,6 @@ public class WorldNamingTests
 
 		new WorldNaming().Assign(map);
 
-		Assert.Equal(RegionTheme.Frozen, region.Theme);
-		Assert.Equal(RegionTheme.Frozen, map[0, 0].Region!.Theme);
 		Assert.True(FrozenSuffixes.Any(s => region.Name.EndsWith(s, StringComparison.Ordinal)), region.Name);
 		Assert.False(WoodlandSuffixes.Any(s => region.Name.EndsWith(s, StringComparison.Ordinal)), region.Name);
 	}
@@ -104,8 +100,6 @@ public class WorldNamingTests
 
 		new WorldNaming().Assign(map);
 
-		Assert.Equal(RegionTheme.Arid, region.Theme);
-		Assert.Equal(RegionTheme.Arid, map[0, 0].Region!.Theme);
 		Assert.True(AridSuffixes.Any(s => region.Name.EndsWith(s, StringComparison.Ordinal)), region.Name);
 		Assert.False(WoodlandSuffixes.Any(s => region.Name.EndsWith(s, StringComparison.Ordinal)), region.Name);
 	}
@@ -124,7 +118,6 @@ public class WorldNamingTests
 
 		new WorldNaming().Assign(map);
 
-		Assert.Equal(RegionTheme.Woodland, region.Theme);
 		Assert.True(WoodlandSuffixes.Any(s => region.Name.EndsWith(s, StringComparison.Ordinal)), region.Name);
 	}
 
@@ -152,7 +145,6 @@ public class WorldNamingTests
 
 		new WorldNaming().Assign(map);
 
-		Assert.Equal(RegionTheme.Frozen, region.Theme);
 		Assert.True(FrozenSuffixes.Any(s => region.Name.EndsWith(s, StringComparison.Ordinal)), region.Name);
 	}
 
@@ -237,10 +229,7 @@ public class WorldNamingTests
 			Assert.StartsWith("Lake ", a.WaterBodies[i].Name);
 		}
 		for (var regionId = 0; regionId < a.RegionCount; regionId++)
-		{
 			Assert.Equal(a.GetRegion(regionId).Name, b.GetRegion(regionId).Name);
-			Assert.Equal(a.GetRegion(regionId).Theme, b.GetRegion(regionId).Theme);
-		}
 
 		var allSame = true;
 		for (var regionId = 0; regionId < a.RegionCount && allSame; regionId++)
@@ -296,7 +285,6 @@ public class WorldNamingTests
 			if (regionTotals[regionId] > 0 && regionFrozen[regionId] * 2 >= regionTotals[regionId])
 			{
 				var region = map.GetRegion(regionId);
-				Assert.Equal(RegionTheme.Frozen, region.Theme);
 				Assert.False(WoodlandSuffixes.Any(s => region.Name.EndsWith(s, StringComparison.Ordinal)), region.Name);
 			}
 		}
@@ -330,7 +318,6 @@ public class WorldNamingTests
 			{
 				Assert.True(tile.Region.HasName);
 				Assert.Equal(tile.Region, map.GetRegion(tile.Region.Id));
-				Assert.False(string.IsNullOrWhiteSpace(tile.Region.Theme.ToString()));
 			}
 
 			if (tile.IsRiver)

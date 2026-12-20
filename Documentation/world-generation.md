@@ -22,8 +22,8 @@ creates a `WorldMap` and runs the passes, reporting each stage to the progress c
    all DeepWater/ShallowWater tiles.
 6. `MapTileClassifier` — **Map tiles**: sets `Tile.MapTile` for the 2D map viewer/splat mapping.
 7. `RegionPartitioner` — **Regions**: splits land into balanced, contiguous holds.
-8. `WorldNaming` — **Naming**: assigns region themes/names, river names, and lake names (when
-   lakes exist on loaded/synthetic maps).
+8. `WorldNaming` — **Naming**: assigns region names (choosing a naming style from each region's
+   tile composition), river names, and lake names (when lakes exist on loaded/synthetic maps).
 
 `WrappedWorldGenerator.Generate(map, reportStage)` runs passes 1–6 and reports exactly
 `WrappedWorldGenerator.StageCount` (6) stages; `WorldGenerator` adds the retained regions and
@@ -98,8 +98,10 @@ passes it to every generator.
 | `MapTile` | `MapTileType` for the 2D map viewer |
 
 `Region` (`UnboundRealmsSharp/World/Region.cs`) properties: `Id`, `Size` (tile count),
-`Name`, `Theme` (`RegionTheme`: `Mixed`, `Frozen`, `Woodland`, `Arid`), and `HasName`.
-`Tile.Region` exposes them directly (e.g., `tile.Region?.Theme`).
+`Name`, and `HasName`. `Tile.Region` exposes them directly (e.g., `tile.Region?.Name`).
+`RegionTheme` is a naming-only enum (`Mixed`, `Frozen`, `Woodland`, `Arid`); `WorldNaming`
+computes a style locally from each region's tile composition and passes it to `NameGenerator`,
+without storing it on `Region` or in saves.
 
 `WaterBody` (`UnboundRealmsSharp/World/WaterBody.cs`) represents one lake, pond, or ocean:
 `Id`, `Kind` (`WaterBodyKind.Lake` / `WaterBodyKind.Pond` / `WaterBodyKind.Ocean`),
@@ -215,9 +217,9 @@ into contiguous regions and sets `Tile.Region` (`null` for open water tiles):
 
 Results are stored as `Region` objects on the map (`WorldMap.Regions`, `GetRegion(id)`,
 `RegionCount`) and assigned to each land tile via `Tile.Region` (`null` for water). The naming
-pass sets `Region.Name` and `Region.Theme`; `Region.Theme` is chosen from the region's tile
-composition (Frozen for ≥50% snow/ice, Arid for ≥50% desert, Woodland for ≥35% forest, else
-Mixed).
+pass sets `Region.Name`; it derives the naming style locally from the region's tile composition
+(Frozen for ≥50% snow/ice, Arid for ≥50% desert, Woodland for ≥35% forest, else Mixed) and does
+not persist that style.
 
 ## Chunks
 

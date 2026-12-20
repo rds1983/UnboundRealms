@@ -20,7 +20,8 @@ creates a `WorldMap` and runs each pass on it:
 6. `MapTileClassifier.Classify(map)` — sets `Tile.MapTile`.
 7. `RegionPartitioner.Generate(map)` — creates `Region` objects and sets `Tile.Region` for
    contiguous land regions.
-8. `WorldNaming.Assign(map)` — sets `Region.Name` and `Region.Theme`, labels river systems
+8. `WorldNaming.Assign(map)` — sets `Region.Name` (deriving a naming style locally from the
+   region's tile composition), labels river systems
    (`Tile.RiverId` + `RiverNames`), and names lakes when present (`WaterBody.Name`; ponds stay
    unnamed). Wrapped-generated worlds contain ocean and rivers, not lakes.
 

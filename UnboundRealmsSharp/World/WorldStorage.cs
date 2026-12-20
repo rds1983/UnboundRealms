@@ -273,8 +273,7 @@ public sealed class WorldStorage
 			{
 				Id = region.Id,
 				Size = region.Size,
-				Name = region.Name,
-				Theme = region.Theme
+				Name = region.Name
 			});
 		}
 
@@ -356,7 +355,6 @@ public sealed class WorldStorage
 
 			var region = map.AddRegion(saved.Size);
 			region.Name = saved.Name ?? string.Empty;
-			region.Theme = saved.Theme;
 		}
 	}
 
@@ -515,7 +513,6 @@ public sealed class WorldStorage
 		public int Id { get; set; }
 		public int Size { get; set; }
 		public string Name { get; set; } = string.Empty;
-		public RegionTheme Theme { get; set; }
 	}
 
 	private sealed class SavedRiverName

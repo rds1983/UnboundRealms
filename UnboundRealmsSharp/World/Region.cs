@@ -4,7 +4,6 @@ public sealed class Region
 {
 	public int Id { get; }
 	public string Name { get; internal set; } = string.Empty;
-	public RegionTheme Theme { get; internal set; } = RegionTheme.Mixed;
 	public int Size { get; }
 
 	public bool HasName => !string.IsNullOrWhiteSpace(Name);

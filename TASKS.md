@@ -29,7 +29,8 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Region partitioning: split the final map into contiguous regions (Skyrim hold-style)
 - [x] Balanced region sizing: area-based hold count (~9 on 4 km world), Lloyd-relaxed seeds, equal-size growth with connectivity-preserving rebalancing, minor islands attached to nearest region
 - [x] Region naming
-- [x] Biome-themed region naming (Frozen/Woodland/Arid theme pools; Region class exposed via Tile.Region)
+- [x] Biome-themed region naming (Frozen/Woodland/Arid naming styles from tile composition; Region class exposed via Tile.Region)
+- [x] Keep RegionTheme naming-only (computed locally in WorldNaming); remove stored Region.Theme and saved region theme
 - [x] Chunked world data store (world partitioned into tiles)
 - [x] Unit tests for determinism, wrapped generation, biomes, rivers, regions, and names
 

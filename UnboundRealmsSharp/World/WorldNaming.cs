@@ -17,8 +17,7 @@ public sealed class WorldNaming
 		for (var regionId = 0; regionId < map.RegionCount; regionId++)
 		{
 			var region = map.GetRegion(regionId);
-			region.Theme = regionThemes[regionId];
-			region.Name = nameGenerator.NextRegionName(region.Theme);
+			region.Name = nameGenerator.NextRegionName(regionThemes[regionId]);
 		}
 
 		for (var i = 0; i < map.WaterBodies.Count; i++)

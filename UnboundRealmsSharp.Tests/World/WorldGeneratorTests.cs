@@ -39,7 +39,6 @@ public class WorldGeneratorTests
 			Assert.Equal(ta.MapTile, tb.MapTile);
 			Assert.Equal(ta.Region?.Id, tb.Region?.Id);
 			Assert.Equal(ta.Region?.Name, tb.Region?.Name);
-			Assert.Equal(ta.Region?.Theme, tb.Region?.Theme);
 		}
 
 		for (var bodyId = 0; bodyId < a.WaterBodyCount; bodyId++)
@@ -61,7 +60,6 @@ public class WorldGeneratorTests
 		{
 			Assert.Equal(a.GetRegion(regionId).Size, b.GetRegion(regionId).Size);
 			Assert.Equal(a.GetRegion(regionId).Name, b.GetRegion(regionId).Name);
-			Assert.Equal(a.GetRegion(regionId).Theme, b.GetRegion(regionId).Theme);
 		}
 
 		for (var riverId = 0; riverId < a.RiverCount; riverId++)
