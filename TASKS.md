@@ -27,6 +27,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] High-fantasy (Skyrim-like) name generator for regions, lakes, and rivers
 - [x] Lake and river naming
 - [x] Region partitioning: split the final map into contiguous regions (Skyrim hold-style)
+- [x] Balanced region sizing: area-based hold count (~9 on 4 km world), Lloyd-relaxed seeds, equal-size growth with connectivity-preserving rebalancing, minor islands attached to nearest region
 - [x] Region naming
 - [x] Biome-themed region naming (Frozen/Woodland/Arid theme pools; Region class exposed via Tile.Region)
 - [x] Chunked world data store (world partitioned into tiles)

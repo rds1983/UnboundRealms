@@ -211,13 +211,19 @@ and lake tiles (land tiles are skipped):
 into contiguous regions and sets `Tile.Region` (`null` for open water tiles):
 
 - **Desired count** — constructor `RegionPartitioner(int? desiredRegionCount = null)`;
-  when null, `Math.Clamp(Size / 2, 1, RegionPartitioner.MaxAutoRegions)` (default max 16).
-- **Seeds** — farthest-point sampling over land tiles, seeded from `WorldRandom(Seed + 1009)`;
-  the first seed is random, each next seed is the land tile farthest from all existing seeds
-  (ties resolved by row-major order).
-- **Growth** — a multi-source BFS over 8 neighbors assigns each unclaimed land tile to the
-  region of the tile it expands from, guaranteeing each region is connected.
-- **Islands** — land components not reached from any seed form their own regions.
+  when null, derived from total land area with `DefaultTargetRegionArea` (1.5 km² per hold,
+  clamped `1..MaxAutoRegions = 16`) — 9 holds in the default 4 km world.
+- **Land components** — 8-connected land components are found first. Components smaller than
+  25% of an average hold are treated as minor islands and omitted from seed selection.
+- **Seeds** — regions are allocated across major components by area (at least one each), then
+  each component receives deterministic farthest-point seeds from `WorldRandom(Seed + 1009)`
+  followed by two Lloyd relaxation passes (move each seed to the tile nearest its Voronoi
+  centroid) to spread seeds relative to land shape.
+- **Growth** — seeds grow in lockstep round-robin BFS waves with equal per-region cell quotas,
+  then a boundary-transfer pass moves removable border cells between adjacent unequal regions so
+  final sizes stay within ~1 tile of each other while preserving connectivity.
+- **Islands** — every minor island component is attached to the region nearest its centroid,
+  eliminating tiny one-island holds; open-water tiles keep `Tile.Region == null`.
 
 Results are stored as `Region` objects on the map (`WorldMap.Regions`, `GetRegion(id)`,
 `RegionCount`) and assigned to each land tile via `Tile.Region` (`null` for water). The naming

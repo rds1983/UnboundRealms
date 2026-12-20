@@ -87,8 +87,8 @@ are ordered by kind (regions, lakes, rivers) and by descending tile count within
 - `WorldMapTextureBuilder.Build(map)` converts a `WorldMap` into a `Texture2D` (using `UR.GraphicsDevice`)
   (one pixel per tile using `Tile.MapTile`).
 - `WorldMapWidget` is a custom `Myra.Graphics2D.UI.Widget` (overrides `InternalMeasure` and
-  `InternalRender`); it sets Myra `Background`/`Border` properties and draws the map texture
-  centered as a square using nearest-neighbor filtering.
+  `InternalRender`); it sets Myra `Background`/`Border` properties, draws the map texture
+  centered as a square using nearest-neighbor filtering, then draws region/lake/river labels.
 - `WorldMapLayout` computes the centered square map destination and converts clicks inside it to
   tile coordinates. `WorldMapWidget.OnTouchDown` raises `TileClicked(tileX, tileY)`;
   `UnboundRealmsGame` spawns the camera at the tile's 3D surface and switches to the terrain

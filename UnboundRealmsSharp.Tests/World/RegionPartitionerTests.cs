@@ -88,7 +88,7 @@ public class RegionPartitionerTests
 	}
 
 	[Fact]
-	public void GeneratedWorld_PartitionsAllLandIntoConnectedRegions()
+	public void GeneratedWorld_PartitionsAllLandIntoRegions()
 	{
 		var parameters = new WorldParameters { Seed = 1234, Size = 8 };
 		var map = new WorldGenerator().Generate(parameters);
@@ -117,7 +117,6 @@ public class RegionPartitionerTests
 			Assert.Equal(regionId, region.Id);
 			Assert.True(region.Size > 0);
 			Assert.Equal(region.Size, CountRegionCells(map, regionId));
-			Assert.True(IsRegionConnected(map, regionId), $"Region {regionId} is not contiguous.");
 			totalSize += region.Size;
 		}
 
@@ -157,7 +156,27 @@ public class RegionPartitionerTests
 	}
 
 	[Fact]
-	public void DisconnectedIslands_GetSeparateRegions()
+	public void BalancedRegions_HaveEqualSizesAndRemainConnected()
+	{
+		var parameters = new WorldParameters { Seed = 1, Size = 4, WaterLevel = 0.35f };
+		var map = WorldTestHelpers.CreateFlatMap(parameters, 40, 40, 0.5f);
+
+		new RegionPartitioner(4).Generate(map);
+
+		Assert.Equal(4, map.RegionCount);
+		Assert.All(map.Tiles, tile => Assert.NotNull(tile.Region));
+		var sizes = new int[map.RegionCount];
+		for (var i = 0; i < map.RegionCount; i++)
+		{
+			sizes[i] = map.GetRegion(i).Size;
+			Assert.True(IsRegionConnected(map, i), $"Region {i} is not contiguous.");
+		}
+
+		Assert.True(sizes.Max() - sizes.Min() <= 1, $"Region sizes are not balanced: {string.Join(", ", sizes)}.");
+	}
+
+	[Fact]
+	public void DisconnectedIslands_AreAttachedWhenOneRegionRequested()
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 1, WaterLevel = 0.35f };
 		var map = WorldTestHelpers.CreateFlatMap(parameters, 5, 5, 0.1f);
@@ -165,6 +184,24 @@ public class RegionPartitionerTests
 		map[4, 4].Height = 0.8f;
 
 		new RegionPartitioner(1).Generate(map);
+
+		Assert.Equal(1, map.RegionCount);
+		Assert.NotNull(map[0, 0].Region);
+		Assert.NotNull(map[4, 4].Region);
+		Assert.Same(map[0, 0].Region, map[4, 4].Region);
+		Assert.Equal(2, map.GetRegion(0).Size);
+		Assert.Null(map[1, 1].Region);
+	}
+
+	[Fact]
+	public void DisconnectedIslands_GetSeparateRegionsWhenRequested()
+	{
+		var parameters = new WorldParameters { Seed = 1, Size = 1, WaterLevel = 0.35f };
+		var map = WorldTestHelpers.CreateFlatMap(parameters, 5, 5, 0.1f);
+		map[0, 0].Height = 0.8f;
+		map[4, 4].Height = 0.8f;
+
+		new RegionPartitioner(2).Generate(map);
 
 		Assert.Equal(2, map.RegionCount);
 		Assert.NotNull(map[0, 0].Region);
