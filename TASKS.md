@@ -37,7 +37,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Terrain mesh generation per chunk with LOD
 - [x] Terrain shader (efscriptgen) with splat/height-blended materials (grass, rock, snow, sand)
 - [x] Low-level Renderer service (BaseEffect effects, DrModelMeshPart drawing, frame state and statistics)
-- [x] Patch-based terrain with shared-sample LOD and skirts (GPlayEngine-adapted, indexed triangle lists)
+- [x] Patch-based terrain with shared-sample LOD and skirts (GPlayEngine-adapted, Nursia LOD selection, indexed triangle lists)
 - [ ] Sky and sun/atmosphere
 - [ ] Water rendering: lakes, rivers, ocean (animated normals, reflections/fresnel)
 - [ ] Waterfall rendering (flowing UVs, foam)

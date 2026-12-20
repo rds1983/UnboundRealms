@@ -1,7 +1,6 @@
 using DigitalRiseModel;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using UnboundRealmsSharp.Utility;
 using UnboundRealmsSharp.World;
 
 namespace UnboundRealmsSharp.Rendering.Landscape;
@@ -10,13 +9,13 @@ namespace UnboundRealmsSharp.Rendering.Landscape;
 /// One square patch of the terrain. Patches tile the heightfield on shared sample indices,
 /// so neighbouring patches of different LOD always meet at identical X/Z coordinates and
 /// only need skirts to cover the vertical gaps between their different edge tessellations.
-/// Each patch builds its own LOD meshes and owns their GPU mesh parts.
+/// Each patch builds its own LOD meshes and owns their GPU mesh parts. LOD selection is
+/// adapted from Nursia's LevelOfDetailNode.CalculateScreenSpaceSize.
 /// </summary>
 public sealed class TerrainPatch : IDisposable
 {
-	// GPlayEngine's LOD metric: a patch should be coarse enough that its projected screen
-	// area stays around 10% of the viewport (error = targetArea / projectedArea).
-	private const float ScreenAreaFractionThreshold = 0.1f;
+	// Nursia's LevelOfDetailNode default: thresholds 0.5^(i+1) of screen-space size.
+	private const float LodLevelSize = 0.5f;
 
 	private DrModelMeshPart[]? _lods;
 
@@ -260,13 +259,13 @@ public sealed class TerrainPatch : IDisposable
 	private static int CeilDivide(int value, int divisor) =>
 		value / divisor + (value % divisor == 0 ? 0 : 1);
 
-	/// <summary>Selects the LOD level for this patch from a camera's view-projection matrix.</summary>
+	/// <summary>Selects the LOD level for this patch using Nursia's screen-space size metric.</summary>
 	public int SelectLod(Camera camera)
 	{
 		if (camera is null)
 			throw new ArgumentNullException(nameof(camera));
 
-		return SelectLod(Bounds, camera.ViewProjection, DetailLevels);
+		return SelectLod(Bounds, camera.ViewPosition, camera.FieldOfView, DetailLevels);
 	}
 
 	/// <summary>Returns the mesh part for the given LOD level.</summary>
@@ -284,34 +283,36 @@ public sealed class TerrainPatch : IDisposable
 	public DrModelMeshPart SelectMeshPart(Camera camera) => GetMeshPart(SelectLod(camera));
 
 	/// <summary>
-	/// Projects the eight corners of the patch bounds into normalized device coordinates and
-	/// picks an LOD from the projected screen area (adapted from GPlayEngine's TerrainPatch::computeLOD).
+	/// Nursia LevelOfDetailNode.CalculateScreenSpaceSize: approximate radius of the patch's
+	/// bounding box divided by distance to the camera and tan(half FOV), then pick the coarsest
+	/// level whose screen-space threshold still fits.
 	/// </summary>
-	public static int SelectLod(BoundingBox bounds, Matrix viewProjection, int detailLevels)
+	public static int SelectLod(BoundingBox bounds, Vector3 cameraPosition, float fieldOfView, int detailLevels)
 	{
 		if (detailLevels < 1)
 			throw new ArgumentOutOfRangeException(nameof(detailLevels), detailLevels, "Detail levels must be at least 1.");
+		if (!float.IsFinite(fieldOfView) || fieldOfView <= 0f || fieldOfView >= MathHelper.Pi)
+			throw new ArgumentOutOfRangeException(nameof(fieldOfView), fieldOfView, "Field of view must be in the range (0, Pi).");
 		if (detailLevels == 1)
 			return 0;
 
-		// Project the patch AABB into normalized device coordinates. If a corner is behind the
-		// camera the projected area is meaningless, so use full detail.
-		var projected = bounds.Transform(viewProjection);
-		if (!float.IsFinite(projected.Min.X) || !float.IsFinite(projected.Min.Y) ||
-			!float.IsFinite(projected.Max.X) || !float.IsFinite(projected.Max.Y))
+		var size = bounds.Max - bounds.Min;
+		var radius = size.Length() * 0.5f;
+		var center = (bounds.Min + bounds.Max) * 0.5f;
+		var distance = Vector3.Distance(center, cameraPosition);
+		if (distance <= 0f)
 			return 0;
 
-		// NDC spans [-1, 1] on each axis, so dx * dy / 4 is the fraction of the viewport covered.
-		var areaFraction = (projected.Max.X - projected.Min.X) * (projected.Max.Y - projected.Min.Y) * 0.25f;
-		if (float.IsNaN(areaFraction) || areaFraction <= 0f)
-			return detailLevels - 1;
+		var screenSpaceSize = radius / distance / MathF.Tan(fieldOfView * 0.5f);
 
-		// error = targetScreenArea / projectedArea = 0.1 / areaFraction; truncate like GPlayEngine.
-		var error = ScreenAreaFractionThreshold / areaFraction;
-		if (error >= detailLevels - 1)
-			return detailLevels - 1;
+		for (var level = detailLevels - 1; level >= 0; level--)
+		{
+			var maxScreenSpaceSize = MathF.Pow(LodLevelSize, level + 1);
+			if (screenSpaceSize <= maxScreenSpaceSize)
+				return level;
+		}
 
-		return Math.Max(0, (int)error);
+		return 0;
 	}
 
 	/// <summary>Uploads CPU terrain vertex/index data into a drawable GPU mesh part.</summary>

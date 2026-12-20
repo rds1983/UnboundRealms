@@ -18,6 +18,7 @@ All must be compatible with this project's MIT license (`LICENSE` at repo root).
 | Project | File(s) | License | License URL | Notes |
 |---|---|---|---|---|
 | GPlayEngine (https://github.com/fredakilla/GPlayEngine) | `src/graphics/Terrain.h/.cpp`, `TerrainPatch.h/.cpp`, `HeightField.h/.cpp` | Apache-2.0 (original copyright (c) 2015 Sean Taylor / GamePlay3D; modifications copyright (C) 2018 fredakilla) | https://www.apache.org/licenses/LICENSE-2.0 | Terrain patch/LOD/skirt architecture and heightfield sampling adapted into `UnboundRealmsSharp/Rendering/Landscape/Terrain*.cs`; modified to use `WorldMap` heights, indexed triangle lists, our renderer, and our shader. |
+| Nursia (https://github.com/rds1983/Nursia) | `SceneGraph/LevelOfDetailNode.cs` | MIT (Copyright (c) 2024 Nursia3D) | https://github.com/rds1983/Nursia/blob/master/LICENSE | Screen-space-size LOD selection (`CalculateScreenSpaceSize`) adapted into `TerrainPatch.SelectLod`. |
 
 ## Transitive Dependencies
 

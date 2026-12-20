@@ -231,7 +231,7 @@ public class TerrainTests
 		AssertVectorNearlyEqual(new Vector3(0f, 0f, 0f), translated.Min);
 		AssertVectorNearlyEqual(new Vector3(5f, 7f, 9f), translated.Max);
 
-		// A corner behind the camera yields infinite bounds (SelectLod treats that as full detail).
+		// A corner behind the camera yields infinite bounds.
 		var behind = new BoundingBox(new Vector3(-1f, -1f, 5f), new Vector3(1f, 1f, 7f))
 			.Transform(Matrix.CreateLookAt(Vector3.Zero, new Vector3(0f, 0f, -1f), Vector3.Up) *
 				Matrix.CreatePerspectiveFieldOfView(MathHelper.PiOver4, 16f / 9f, 0.1f, 100f));
@@ -240,47 +240,25 @@ public class TerrainTests
 	}
 
 	[Fact]
-	public void SelectLod_UsesProjectedScreenArea()
+	public void SelectLod_UsesScreenSpaceSize()
 	{
-		var view = Matrix.CreateLookAt(new Vector3(0f, 0f, -10f), Vector3.Zero, Vector3.Up);
-		var projection = Matrix.CreateOrthographic(20f, 20f, 0.1f, 100f);
-		var viewProjection = view * projection;
+		var bounds = new BoundingBox(new Vector3(-1f, -1f, -1f), new Vector3(1f, 1f, 1f));
+		const float fov = MathHelper.PiOver2; // tan(fov / 2) = 1; radius = sqrt(3)
 
-		// With an orthographic half-extent of 10, bounds half-size 5 cover 50% of NDC per axis
-		// (area fraction 0.25), 2.5 covers 25% per axis (area fraction 0.0625), 1 covers 10%.
-		Assert.Equal(0, TerrainPatch.SelectLod(
-			new BoundingBox(new Vector3(-5f, -5f, -5f), new Vector3(5f, 5f, 5f)),
-			viewProjection,
-			3));
-		Assert.Equal(1, TerrainPatch.SelectLod(
-			new BoundingBox(new Vector3(-2.5f, -2.5f, -2.5f), new Vector3(2.5f, 2.5f, 2.5f)),
-			viewProjection,
-			3));
-		Assert.Equal(2, TerrainPatch.SelectLod(
-			new BoundingBox(new Vector3(-1f, -1f, -1f), new Vector3(1f, 1f, 1f)),
-			viewProjection,
-			3));
+		// screenSpaceSize = radius / distance; thresholds are 0.125 (LOD 2) and 0.25 (LOD 1).
+		Assert.Equal(0, TerrainPatch.SelectLod(bounds, new Vector3(0f, 0f, 5f), fov, 3));
+		Assert.Equal(1, TerrainPatch.SelectLod(bounds, new Vector3(0f, 0f, 10f), fov, 3));
+		Assert.Equal(2, TerrainPatch.SelectLod(bounds, new Vector3(0f, 0f, 20f), fov, 3));
 	}
 
 	[Fact]
 	public void SelectLod_SingleDetailLevelAlwaysReturnsZero()
 	{
-		var viewProjection = Matrix.CreateLookAt(new Vector3(0f, 0f, -10f), Vector3.Zero, Vector3.Up) *
-			Matrix.CreatePerspectiveFieldOfView(MathHelper.PiOver4, 16f / 9f, 0.1f, 100f);
-		var tinyBounds = new BoundingBox(new Vector3(-0.01f), new Vector3(0.01f));
+		var bounds = new BoundingBox(new Vector3(-0.01f), new Vector3(0.01f));
+		const float fov = MathHelper.PiOver2;
 
-		Assert.Equal(0, TerrainPatch.SelectLod(tinyBounds, viewProjection, 1));
-		Assert.Throws<ArgumentOutOfRangeException>(() => TerrainPatch.SelectLod(tinyBounds, viewProjection, 0));
-	}
-
-	[Fact]
-	public void SelectLod_BehindCameraReturnsFinestLevel()
-	{
-		var view = Matrix.CreateLookAt(Vector3.Zero, new Vector3(0f, 0f, -1f), Vector3.Up);
-		var projection = Matrix.CreatePerspectiveFieldOfView(MathHelper.PiOver4, 16f / 9f, 0.1f, 100f);
-		var bounds = new BoundingBox(new Vector3(-1f, -1f, 5f), new Vector3(1f, 1f, 7f));
-
-		Assert.Equal(0, TerrainPatch.SelectLod(bounds, view * projection, 3));
+		Assert.Equal(0, TerrainPatch.SelectLod(bounds, Vector3.Zero, fov, 1));
+		Assert.Throws<ArgumentOutOfRangeException>(() => TerrainPatch.SelectLod(bounds, Vector3.Zero, fov, 0));
 	}
 
 	[Fact]

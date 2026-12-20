@@ -3,7 +3,9 @@
 `Rendering/Landscape/Terrain.cs`, `TerrainPatch.cs`, and `Rendering/Scene.cs` implement the terrain geometry model. The patch/LOD/skirt design is adapted from GPlayEngine's `Terrain` /
 `TerrainPatch` / `HeightField` implementation (Apache-2.0; see `Licenses/libraries.md`) to our
 `WorldMap`, MonoGame renderer, and shader. The main change from the original is that meshes are
-indexed **triangle lists** instead of degenerate-stitched triangle strips. `TerrainPatch` owns
+indexed **triangle lists** instead of degenerate-stitched triangle strips. LOD selection is
+adapted from Nursia's `LevelOfDetailNode.CalculateScreenSpaceSize` (MIT; see
+`Licenses/libraries.md`) instead of GPlayEngine's projected screen area. `TerrainPatch` owns
 mesh generation, the per-patch LOD array, and LOD selection.
 
 ## World Coordinates
@@ -88,23 +90,22 @@ LOD is stored as a `DrModelMeshPart` in the patch's `Lods` array.
 
 ## LOD Selection
 
-`TerrainPatch.SelectLod(BoundingBox bounds, Matrix viewProjection, int detailLevels)` adapts
-GPlayEngine's screen-area metric:
+`TerrainPatch.SelectLod(BoundingBox bounds, Vector3 cameraPosition, float fieldOfView, int detailLevels)`
+adapts Nursia's `LevelOfDetailNode.CalculateScreenSpaceSize`:
 
-1. Project the eight corners of the patch AABB into normalized device coordinates.
-2. If any corner is behind the camera (`clip.W <= 0`), return `0` (full detail).
-3. Compute the projected area as a fraction of the viewport:
-   `areaFraction = (maxX - minX) * (maxY - minY) / 4`.
-4. `error = 0.1 / areaFraction` (target projected area is 10% of the viewport).
-5. Return `clamp(floor(error), 0, detailLevels - 1)`.
+1. Compute the patch bounds radius `radius = (Max - Min).Length() / 2` and center.
+2. `distance = Vector3.Distance(center, cameraPosition)`; if it is zero, return `0`.
+3. `screenSpaceSize = radius / distance / tan(fieldOfView / 2)`.
+4. Walk levels from coarsest to finest and return the first level whose threshold
+   `LodLevelSize^(level+1)` (with `LodLevelSize = 0.5`, i.e. `0.5, 0.25, 0.125, ...`) is at least
+   `screenSpaceSize`; otherwise return `0`.
 
-`TerrainPatch.SelectLod(Camera camera, int detailLevels)` uses `camera.ViewProjection`.
+`TerrainPatch.SelectLod(Camera camera)` uses `camera.ViewPosition` and `camera.FieldOfView`.
 With one detail level, the result is always `0`.
 
-`Scene` calls the static selector once per patch per frame with the frame's
-`ViewProjection` and draws the pre-generated GPU mesh part for the selected level. When
-`DebugSettings.ShowTerrainLods` is enabled, each patch's effect tint is set from the LOD level
-(green LOD 0, yellow LOD 1, orange LOD 2, magenta LOD 3, cyan LOD 4+).
+`Scene` calls the selector once per patch per frame and draws the pre-generated GPU mesh part for
+the selected level. When `DebugSettings.ShowTerrainLods` is enabled, each patch's effect tint is
+set from the LOD level (green LOD 0, yellow LOD 1, orange LOD 2, magenta LOD 3, cyan LOD 4+).
 
 ## Height Sampling
 

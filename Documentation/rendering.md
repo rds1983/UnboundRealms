@@ -38,12 +38,11 @@ Responsibilities:
 `Renderer` stores no effects itself (the debug `BasicEffect` is created lazily only for
 bounding-sphere drawing).
 
-Per-frame code avoids heap allocations where practical: the `BoundingBox` extension
-`GeometryUtils.Transform(this BoundingBox, Matrix)` in `Utility/GeometryUtils.cs` reuses a static
-`Vector3[8]` corner buffer for LOD projection instead of allocating, `Scene.Draw` iterates
-patches by index, and `Renderer` iterates effect passes by index. Generic utility classes live
-under `UnboundRealmsSharp/Utility/` (`GeometryUtils`, `TextureAssetLoader`,
-`CompiledEffectLoader`).
+Per-frame code avoids heap allocations where practical: `Scene.Draw` iterates patches by index
+and `Renderer` iterates effect passes by index. Generic utility classes live under
+`UnboundRealmsSharp/Utility/` (`GeometryUtils`, `TextureAssetLoader`, `CompiledEffectLoader`);
+`GeometryUtils.Transform(this BoundingBox, Matrix)` reuses a static `Vector3[8]` corner buffer
+for allocation-free bounding-box projection.
 
 `DebugSettings` (`UnboundRealmsSharp/DebugSettings.cs`) holds global debug-drawing switches:
 
@@ -85,8 +84,9 @@ and additional visual objects will be rendered from it as the scene grows:
   `Terrain.GenerateLods`, so every `TerrainPatch` builds its own array of LOD levels, each
   holding a GPU `DrModelMeshPart` (vertex/index buffers and a bounding sphere from the patch's
   base-LOD bounds; skirts excluded).
-- Each frame each patch selects its LOD from the projected screen area (`patch.SelectMeshPart(camera)`)
-  and the scene draws the returned triangle-list part with
+- Each frame each patch selects its LOD from its screen-space size (`patch.SelectMeshPart(camera)`,
+  Nursia's `radius / distance / tan(fov / 2)` metric) and the scene draws the returned
+  triangle-list part with
   `renderer.DrawMeshPart(part, Matrix.Identity, _effect)`. `Dispose` releases all patch LOD
   buffers and the effect.
 
