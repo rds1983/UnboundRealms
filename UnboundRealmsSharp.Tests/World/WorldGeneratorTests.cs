@@ -95,7 +95,7 @@ public class WorldGeneratorTests
 			updates.Add);
 
 		Assert.NotEmpty(updates);
-		Assert.Equal("Heightmap", updates[0].Stage);
+		Assert.Equal("Climate maps", updates[0].Stage);
 		Assert.Equal("Naming", updates[^1].Stage);
 		Assert.Equal(1, updates[0].Step);
 		Assert.Equal(updates[0].TotalSteps, updates[^1].Step);

@@ -115,12 +115,11 @@ public class MapLabelGeneratorTests
 	[Fact]
 	public void GeneratedWorld_ProducesOrderedLabelsForAllCategories()
 	{
-		var map = new WorldGenerator().Generate(new WorldParameters { Seed = 1234, Size = 32 });
+		var map = new WorldGenerator().Generate(new WorldParameters { Seed = 1234, Size = 16 });
 		var labels = new MapLabelGenerator().Generate(map);
 
 		Assert.NotEmpty(labels);
 		Assert.Equal(map.RegionCount, labels.Count(l => l.Kind == WorldMapLabelKind.Region));
-		Assert.Contains(labels, l => l.Kind == WorldMapLabelKind.Lake);
 		Assert.Contains(labels, l => l.Kind == WorldMapLabelKind.River);
 
 		var lastOrder = 0;

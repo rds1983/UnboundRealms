@@ -2,7 +2,8 @@ namespace UnboundRealmsSharp.World;
 
 public sealed class MapTileClassifier
 {
-	public const float DeepWaterDepth = 0.12f;
+	/// <summary>Fraction of the water level below which water is visually deep.</summary>
+	public const float DeepWaterDepthFraction = 0.5f;
 	public const float MountainAltitude = 0.62f;
 	public const float HillAltitude = 0.32f;
 
@@ -13,6 +14,7 @@ public sealed class MapTileClassifier
 
 		var parameters = map.Parameters;
 		var waterLevel = parameters.WaterLevel;
+		var deepWaterDepth = waterLevel * DeepWaterDepthFraction;
 		var landRange = MathF.Max(1f - waterLevel, 0.0001f);
 
 		for (var y = 0; y < map.Height; y++)
@@ -34,7 +36,7 @@ public sealed class MapTileClassifier
 				{
 					if (tile.IsIce)
 						mapTile = MapTileType.Ice;
-					else if (tile.Height < waterLevel - DeepWaterDepth)
+					else if (tile.Height < deepWaterDepth)
 						mapTile = MapTileType.DeepWater;
 					else
 						mapTile = MapTileType.Water;
@@ -43,7 +45,7 @@ public sealed class MapTileClassifier
 				{
 					var altitude = Math.Clamp((tile.Height - waterLevel) / landRange, 0f, 1f);
 
-					if (tile.Biome == BiomeType.Snow)
+					if (tile.Biome is BiomeType.Snow or BiomeType.Ice)
 						mapTile = MapTileType.Snow;
 					else if (altitude >= MountainAltitude)
 						mapTile = MapTileType.Mountain;
@@ -55,7 +57,8 @@ public sealed class MapTileClassifier
 							BiomeType.Forest => MapTileType.Forest,
 							BiomeType.Desert => MapTileType.Desert,
 							BiomeType.Tundra => MapTileType.Tundra,
-							BiomeType.Snow => MapTileType.Snow,
+							BiomeType.Grassland => MapTileType.Grassland,
+							BiomeType.Snow or BiomeType.Ice => MapTileType.Snow,
 							_ => MapTileType.Grassland
 						};
 				}

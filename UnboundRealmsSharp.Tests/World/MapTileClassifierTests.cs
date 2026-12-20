@@ -47,19 +47,21 @@ public class MapTileClassifierTests
 	[Fact]
 	public void LowlandBiomes_MapToTileTypes()
 	{
-		var map = CreateMap(3, 2, 0.4f, 0.4f, 0.4f, 0.4f, 0.4f, 0.4f);
+		var map = CreateMap(4, 2, 0.4f, 0.4f, 0.4f, 0.4f, 0.4f, 0.4f, 0.4f, 0.4f);
 		SetBiomes(map,
-			BiomeType.Desert, BiomeType.Tundra, BiomeType.Forest,
-			BiomeType.Ocean, BiomeType.Ocean, BiomeType.Ocean);
+			BiomeType.Desert, BiomeType.Tundra, BiomeType.Forest, BiomeType.Grassland,
+			BiomeType.Ice, BiomeType.Ocean, BiomeType.Ocean, BiomeType.Ocean);
 
 		new MapTileClassifier().Classify(map);
 
 		Assert.Equal(MapTileType.Desert, map[0, 0].MapTile);
 		Assert.Equal(MapTileType.Tundra, map[1, 0].MapTile);
 		Assert.Equal(MapTileType.Forest, map[2, 0].MapTile);
-		Assert.Equal(MapTileType.Grassland, map[0, 1].MapTile);
+		Assert.Equal(MapTileType.Grassland, map[3, 0].MapTile);
+		Assert.Equal(MapTileType.Snow, map[0, 1].MapTile);
 		Assert.Equal(MapTileType.Grassland, map[1, 1].MapTile);
 		Assert.Equal(MapTileType.Grassland, map[2, 1].MapTile);
+		Assert.Equal(MapTileType.Grassland, map[3, 1].MapTile);
 	}
 
 	[Fact]
@@ -115,6 +117,20 @@ public class MapTileClassifierTests
 		Assert.Equal(MapTileType.Forest, map[1, 0].MapTile);
 		Assert.Equal(MapTileType.Ice, map[0, 1].MapTile);
 		Assert.Equal(MapTileType.Water, map[1, 1].MapTile);
+	}
+
+	[Fact]
+	public void DeepWater_ThresholdIsHalfTheWaterLevel()
+	{
+		var map = CreateMap(3, 2, 0.1f, 0.2f, 0.3f, 0.5f, 0.1f, 0.2f);
+		SetBiomes(map, BiomeType.Ocean, BiomeType.Ocean, BiomeType.Ocean, BiomeType.Forest, BiomeType.Ocean, BiomeType.Ocean);
+
+		new MapTileClassifier().Classify(map);
+
+		Assert.Equal(MapTileType.DeepWater, map[0, 0].MapTile);
+		Assert.Equal(MapTileType.Water, map[1, 0].MapTile);
+		Assert.Equal(MapTileType.Water, map[2, 0].MapTile);
+		Assert.Equal(MapTileType.Forest, map[0, 1].MapTile);
 	}
 
 	[Fact]

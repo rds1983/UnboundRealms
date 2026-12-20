@@ -45,7 +45,8 @@ All layouts are authored in `.xmmp` files and exported with `myra-export <Form>.
 
 Clicking **Create** validates the form and starts `Task.Run` in `NewWorld`. The worker calls
 `WorldGenerator.Generate(parameters, progress)`; each generation pass reports a
-`WorldGenerationProgress(stage, step, totalSteps)` value. The worker queues a
+`WorldGenerationProgress(stage, step, totalSteps)` value (8 stages: climate maps, tiles,
+rivers, biomes, water bodies, map tiles, regions, naming). The worker queues a
 `SetProgress(...)` action for each stage with `UR.Game.QueueUIAction`, so the progress label
 (`Generating stage (step/total, percent%)`) is updated only in `Update` on the main thread. After
 generation the worker reports `Saving world...`, saves the full snapshot, and queues completion.

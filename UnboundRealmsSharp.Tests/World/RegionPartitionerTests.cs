@@ -7,8 +7,7 @@ public class RegionPartitionerTests
 	private static WorldMap BuildWorldMap(WorldParameters parameters)
 	{
 		var map = new WorldMap(parameters);
-		new HeightmapGenerator().Generate(map);
-		new LakeGenerator().Generate(map);
+		new WrappedWorldGenerator().Generate(map);
 		return map;
 	}
 

@@ -36,7 +36,8 @@ name endings, and name suffixes. Add to these pools to broaden the generated voc
 `WorldNaming.Assign(WorldMap)` runs on the shared `WorldMap` and assigns names:
 
 - **Lakes** — every `WaterBody` of kind `Lake` receives a name on `WaterBody.Name` (read
-  `body.Name` / `body.HasName`).
+  `body.Name` / `body.HasName`). Wrapped-generated worlds contain only the Ocean body, so this
+  path applies to saved/synthetic maps with lakes.
 - **Rivers** — labels each 8-connected component of river tiles as one river system
   (`0..WorldMap.RiverCount-1`), storing the id in `Tile.RiverId` and the name in
   `WorldMap.RiverNames`; read with `GetRiverName(id)`, `GetRiverNameAt(x, y)`,

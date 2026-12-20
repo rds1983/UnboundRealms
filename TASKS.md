@@ -16,15 +16,13 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 ## Phase 1 — World Generation Core
 
 - [x] World parameters model: seed, size, elevation, water level, biome weights
-- [x] Deterministic noise library (Perlin/Simplex/OpenSimplex) with seeded RNG
-- [x] Heightmap generation (domain warping, mountain ridges)
-- [x] Biome classification: forest, snowy, tundra, desert, ocean, ice
-- [x] River network generation flowing from highlands to sea
-- [x] River sizing and connectivity: priority-flood drainage through lakes to sea, land-area-scaled flow threshold, visible-length system filtering (8 long sea-connected systems on the 4 km world)
-- [x] Lake basins and water-level carving
-- [x] World scale and lake sizing: 4 km default world, seeded `LakeBasinShaper` for Ilinalta-scale basins, lake/pond physical-area classification (ponds unnamed), terrain splat memory tuned
-- [x] Waterfall detection (steep drops along rivers)
-- [x] Ice/sea-ice mask at cold latitudes
+- [x] Deterministic noise: vendored AccidentalNoiseLibrary (4D simplex/fractals) for wrapped world generation with seeded RNG
+- [x] Replace world generation with WorldGeneratorFinal's Wrapped generator: wrapped 4D height, heat, and moisture maps; height/heat/moisture tile bands
+- [x] Wrapped river pipeline: downhill river tracing, intersection groups, size-class digging, river moisture adjustment
+- [x] Climate biome table (moisture x heat) mapped to game biomes, ocean water body, and sea ice on frozen water
+- [x] Retain region partitioning, naming, and chunk storage on top of the Wrapped generator
+- [ ] Restore inland lakes/ponds on the Wrapped heightmap if desired
+- [ ] Restore waterfall detection on wrapped rivers
 - [x] High-fantasy (Skyrim-like) name generator for regions, lakes, and rivers
 - [x] Lake and river naming
 - [x] Region partitioning: split the final map into contiguous regions (Skyrim hold-style)
@@ -32,7 +30,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Region naming
 - [x] Biome-themed region naming (Frozen/Woodland/Arid theme pools; Region class exposed via Tile.Region)
 - [x] Chunked world data store (world partitioned into tiles)
-- [x] Unit tests for determinism, heightmaps, biome thresholds, rivers, lakes, regions, names
+- [x] Unit tests for determinism, wrapped generation, biomes, rivers, regions, and names
 
 ## Phase 2 — Rendering (Forward)
 

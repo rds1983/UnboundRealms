@@ -32,7 +32,7 @@ public class TerrainPatchTests
 	{
 		var parameters = new WorldParameters { Seed = 1234, Size = 1 };
 		var map = new WorldMap(parameters);
-		new HeightmapGenerator().Generate(map);
+		WorldTestHelpers.FillHeights(map);
 		var terrain = new Terrain(map);
 		var patch = terrain.Patches[0];
 
@@ -74,7 +74,7 @@ public class TerrainPatchTests
 	{
 		var parameters = new WorldParameters { Seed = 1234, Size = 2 };
 		var map = new WorldMap(parameters);
-		new HeightmapGenerator().Generate(map);
+		WorldTestHelpers.FillHeights(map);
 		var terrain = new Terrain(map);
 		var patch = terrain.Patches[0];
 		var mesh = patch.GenerateMeshData(map, level);
@@ -219,7 +219,7 @@ public class TerrainPatchTests
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 2 };
 		var map = new WorldMap(parameters, 40, 20);
-		new HeightmapGenerator().Generate(map);
+		WorldTestHelpers.FillHeights(map);
 		var terrain = new Terrain(map, patchSize: 32, detailLevels: 3);
 		var patch = terrain.Patches[1];
 

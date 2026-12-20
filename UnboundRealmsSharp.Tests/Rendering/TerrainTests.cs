@@ -21,7 +21,7 @@ public class TerrainTests
 	{
 		var parameters = new WorldParameters { Seed = 1234, Size = 4 };
 		var map = new WorldMap(parameters);
-		new HeightmapGenerator().Generate(map);
+		WorldTestHelpers.FillHeights(map);
 		var terrain = new Terrain(map);
 
 		Assert.Equal(4, terrain.Patches.Count);
@@ -66,7 +66,7 @@ public class TerrainTests
 	{
 		var parameters = new WorldParameters { Seed = 1234, Size = 4, Elevation = 100f };
 		var map = new WorldMap(parameters);
-		new HeightmapGenerator().Generate(map);
+		WorldTestHelpers.FillHeights(map);
 		var terrain = new Terrain(map);
 
 		var minY = float.PositiveInfinity;
@@ -155,7 +155,7 @@ public class TerrainTests
 	{
 		var parameters = new WorldParameters { Seed = 1234, Size = 16 };
 		var map = new WorldMap(parameters);
-		new HeightmapGenerator().Generate(map);
+		WorldTestHelpers.FillHeights(map);
 		var terrain = new Terrain(map);
 		var skirtDepth = Terrain.DefaultSkirtScale * parameters.Elevation;
 		var maxError = 0f;
@@ -311,7 +311,7 @@ public class TerrainTests
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 1 };
 		var map = new WorldMap(parameters);
-		new HeightmapGenerator().Generate(map);
+		WorldTestHelpers.FillHeights(map);
 		var terrain = new Terrain(map);
 		var patch = terrain.Patches[0];
 		var camera = new Camera();

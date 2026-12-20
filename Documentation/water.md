@@ -1,7 +1,8 @@
 # Water
 
-`Rendering/Water/` renders one water surface per water body. `World/WaterBodyGenerator.cs` and
-`World/LakeGenerator.cs` provide the body data on the `WorldMap`; `Scene` owns a `WaterSurface`
+`Rendering/Water/` renders one water surface per water body. `World/WrappedWorldGenerator.cs`
+creates the Ocean body on the `WorldMap` (lake/pond bodies remain supported in saved/synthetic
+maps); `Scene` owns a `WaterSurface`
 per body, draws them after the terrain, and shares one `WaterEffect` (with per-body settings)
 and one sun direction/color with the sky and terrain.
 
@@ -13,17 +14,16 @@ sample bounds (`MinX/MinY/MaxX/MaxY`), and an optional `Name` for lakes. `Tile.W
 references the owning body directly for inland water and ocean cells (`Tile.IsLake`/`IsPond`/
 `IsInlandWater`); land and river tiles have `null`.
 
-- **Lakes and ponds** — `LakeBasinShaper` first carves seeded large basins into the heightmap
-  (see [world-generation.md](world-generation.md)); `LakeGenerator` then creates one
-  `WaterBody` per detected depression, classified as `Lake` (`≥ 20000 m²`) or `Pond`
-  (`≥ 4000 m²`) by physical area, at the basin's spill surface, and assigns it to each tile.
-- **Ocean** — `WaterBodyGenerator` creates a single `Ocean` body at the global
-  `WorldParameters.WaterLevel` when any non-inland-water tile has `Height <= WaterLevel`, and
-  assigns it to those ocean-level tiles.
-- Lake/pond bodies are created first, followed by the ocean body. Bodies are exposed through
+- **Ocean** — `WrappedWorldGenerator` creates a single `Ocean` body at
+  `WorldParameters.WaterLevel` after river digging and assigns it to every
+  DeepWater/ShallowWater tile (`Height < WaterLevel`).
+- **Lakes and ponds** — the wrapped generator does not create interior lakes; `WaterBodyKind.Lake`
+  and `Pond` remain for saved/synthetic maps (see [world-generation.md](world-generation.md)).
+- Bodies are exposed through
   `WorldMap.WaterBodies`, `WaterBodyCount`, `LakeCount`, `PondCount`, and `GetWaterBody(id)`.
 
-Rivers do not have water surfaces yet; they are handled by the future waterfall/flow work.
+Rivers do not have water surfaces yet; their tiles are marked `Tile.IsRiver` by the wrapped
+river digger and are handled by the future waterfall/flow work.
 
 ## Surface Geometry
 

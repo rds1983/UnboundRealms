@@ -7,7 +7,7 @@ namespace UnboundRealmsSharp.World;
 public sealed class WorldMap
 {
 	public const int SamplesPerChunk = 16;
-	internal const float DiagonalDistance = 1.41421356f;
+	public const float DefaultRiverThreshold = 96f;
 
 	internal static readonly (int Dx, int Dy)[] Directions =
 	[
@@ -28,7 +28,7 @@ public sealed class WorldMap
 	public int ChunksPerRow { get; }
 	public int ChunksPerColumn { get; }
 	public float SpacingMeters { get; }
-	public float RiverThreshold { get; internal set; } = RiverNetworkGenerator.DefaultRiverThreshold;
+	public float RiverThreshold { get; internal set; } = DefaultRiverThreshold;
 
 	/// <summary>Row-major tile array (Width * Height).</summary>
 	public IReadOnlyList<Tile> Tiles => _tiles;
@@ -93,7 +93,13 @@ public sealed class WorldMap
 
 		_tiles = new Tile[width * height];
 		for (var i = 0; i < _tiles.Length; i++)
-			_tiles[i] = new Tile();
+		{
+			_tiles[i] = new Tile
+			{
+				X = i % width,
+				Y = i / width
+			};
+		}
 
 		ChunksPerRow = ((width - 1) + SamplesPerChunk - 1) / SamplesPerChunk;
 		ChunksPerColumn = ((height - 1) + SamplesPerChunk - 1) / SamplesPerChunk;
@@ -135,32 +141,6 @@ public sealed class WorldMap
 		var chunkX = Math.Min(x / SamplesPerChunk, ChunksPerRow - 1);
 		var chunkY = Math.Min(y / SamplesPerChunk, ChunksPerColumn - 1);
 		return GetChunk(chunkX, chunkY);
-	}
-
-	/// <summary>Returns the downhill neighbor encoded by <see cref="Tile.RiverDirection"/>, if any.</summary>
-	public bool TryGetDownhill(int x, int y, out int neighborX, out int neighborY)
-	{
-		var direction = this[x, y].RiverDirection;
-		if (direction < 0 || direction >= Directions.Length)
-		{
-			neighborX = x;
-			neighborY = y;
-			return false;
-		}
-
-		var (dx, dy) = Directions[direction];
-		neighborX = x + dx;
-		neighborY = y + dy;
-		return InBounds(neighborX, neighborY);
-	}
-
-	public float GetRiverStrength(int x, int y)
-	{
-		var tile = this[x, y];
-		if (!tile.IsRiver)
-			return 0f;
-
-		return Math.Clamp(tile.RiverFlow / (RiverThreshold * 8f), 0f, 1f);
 	}
 
 	public int Count(MapTileType type)

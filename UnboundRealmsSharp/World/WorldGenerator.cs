@@ -2,10 +2,11 @@ namespace UnboundRealmsSharp.World;
 
 public sealed class WorldGenerator
 {
-	private const int TotalSteps = 11;
+	private const int TotalSteps = WrappedWorldGenerator.StageCount + 2;
 
 	/// <summary>
-	/// Generates a complete deterministic world from <paramref name="parameters"/>.
+	/// Generates a complete deterministic world from <paramref name="parameters"/> using the
+	/// wrapped world generator, then partitions land into regions and assigns names.
 	/// </summary>
 	/// <param name="parameters">World shape, climate, and water settings.</param>
 	/// <param name="progress">
@@ -19,27 +20,11 @@ public sealed class WorldGenerator
 		parameters.Validate();
 
 		var map = new WorldMap(parameters);
-		Report(progress, "Heightmap", 1);
-		new HeightmapGenerator().Generate(map);
-		Report(progress, "Lake basins", 2);
-		new LakeBasinShaper().Generate(map);
-		Report(progress, "Biomes", 3);
-		new BiomeClassifier().Classify(map);
-		Report(progress, "Lakes and ponds", 4);
-		new LakeGenerator().Generate(map);
-		Report(progress, "Rivers", 5);
-		new RiverNetworkGenerator().Generate(map);
-		Report(progress, "Ocean water", 6);
-		new WaterBodyGenerator().Generate(map);
-		Report(progress, "Waterfalls", 7);
-		new WaterfallGenerator().Generate(map);
-		Report(progress, "Ice mask", 8);
-		new IceMaskGenerator().Generate(map);
-		Report(progress, "Map tiles", 9);
-		new MapTileClassifier().Classify(map);
-		Report(progress, "Regions", 10);
+		var step = 0;
+		new WrappedWorldGenerator().Generate(map, stage => Report(progress, stage, ++step));
+		Report(progress, "Regions", ++step);
 		new RegionPartitioner().Generate(map);
-		Report(progress, "Naming", 11);
+		Report(progress, "Naming", ++step);
 		new WorldNaming().Assign(map);
 		return map;
 	}

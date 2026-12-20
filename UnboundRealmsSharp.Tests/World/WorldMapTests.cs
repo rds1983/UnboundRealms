@@ -69,7 +69,7 @@ public class WorldMapTests
 	}
 
 	[Fact]
-	public void InBounds_And_TryGetDownhill()
+	public void InBounds_ChecksMapExtent()
 	{
 		var map = new WorldMap(new WorldParameters { Size = 1 }, 2, 2);
 
@@ -77,18 +77,6 @@ public class WorldMapTests
 		Assert.True(map.InBounds(1, 1));
 		Assert.False(map.InBounds(-1, 0));
 		Assert.False(map.InBounds(2, 1));
-
-		Assert.False(map.TryGetDownhill(0, 0, out var nx, out var ny));
-		Assert.Equal(0, nx);
-		Assert.Equal(0, ny);
-
-		map[0, 0].RiverDirection = 7;
-		Assert.True(map.TryGetDownhill(0, 0, out nx, out ny));
-		Assert.Equal(1, nx);
-		Assert.Equal(1, ny);
-
-		map[1, 0].RiverDirection = 1;
-		Assert.False(map.TryGetDownhill(1, 0, out _, out _));
 	}
 
 	[Fact]
@@ -210,17 +198,9 @@ public class WorldMapTests
 	}
 
 	[Fact]
-	public void RiverStrength_And_MapTileCount_Work()
+	public void MapTileCount_Work()
 	{
 		var map = new WorldMap(new WorldParameters { Size = 1 }, 2, 2);
-		map.RiverThreshold = 10f;
-		map[0, 0].IsRiver = true;
-		map[0, 0].RiverFlow = 20f;
-		map[0, 1].IsRiver = false;
-		map[0, 1].RiverFlow = 100f;
-
-		Assert.Equal(0.25f, map.GetRiverStrength(0, 0), 4);
-		Assert.Equal(0f, map.GetRiverStrength(0, 1));
 
 		map[0, 0].MapTile = MapTileType.River;
 		map[1, 0].MapTile = MapTileType.River;

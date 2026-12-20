@@ -108,12 +108,10 @@ public static class TerrainSplatMapBuilder
 			_map = map;
 			_macroNoise = new ProceduralNoise(
 				unchecked(map.Parameters.Seed + 911),
-				NoiseAlgorithm.OpenSimplex2,
 				MacroNoiseFrequency);
 			_macroNoise.EnableFbm(2);
 			_detailNoise = new ProceduralNoise(
 				unchecked(map.Parameters.Seed + 1013),
-				NoiseAlgorithm.OpenSimplex2,
 				DetailNoiseFrequency);
 			_detailNoise.EnableFbm(2);
 		}

@@ -261,7 +261,7 @@ public class WorldNamingTests
 		Assert.Equal(map.RegionCount, map.Regions.Count);
 		Assert.Equal(map.RegionCount, map.Regions.Count(r => r.HasName));
 		Assert.True(map.RegionCount > 0);
-		Assert.True(map.LakeCount > 0);
+		Assert.True(map.WaterBodyCount > 0);
 		Assert.True(map.RiverCount > 0);
 
 		var regionNames = new HashSet<string>();

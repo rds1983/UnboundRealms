@@ -8,22 +8,21 @@ world it displays the world as a color-coded 2D map using a custom Myra widget.
 `WorldGenerator.Generate(WorldParameters)` (`UnboundRealmsSharp/World/WorldGenerator.cs`)
 creates a `WorldMap` and runs each pass on it:
 
-1. `HeightmapGenerator.Generate(map)` — fills normalized `Tile.Height`.
-2. `LakeBasinShaper.Generate(map)` — carves seeded large lake basins into the heightmap.
-3. `BiomeClassifier.Classify(map)` — sets `Tile.Biome`.
-4. `LakeGenerator.Generate(map)` — finds depressions, classifies them as `Pond`/`Lake` by
-   physical area (`4000 m²` / `20000 m²`), assigns `Tile.WaterBody`, and carves `Tile.Height`.
-5. `RiverNetworkGenerator.Generate(map)` — priority-flood drainage routing through lakes to sea,
-   flow accumulation, thresholding, and short-system filtering.
-6. `WaterBodyGenerator.Generate(map)` — creates the ocean `WaterBody` at `WaterLevel` and
-   assigns it to ocean-level tiles.
-7. `WaterfallGenerator.Generate(map)` — sets `Tile.IsWaterfall`, `Tile.WaterfallDropMeters`.
-8. `IceMaskGenerator.Generate(map)` — sets `Tile.IsIce`.
-9. `MapTileClassifier.Classify(map)` — sets `Tile.MapTile`.
-10. `RegionPartitioner.Generate(map)` — creates `Region` objects (sizes on the map) and sets
-    `Tile.Region` for contiguous land regions.
-11. `WorldNaming.Assign(map)` — sets `Region.Name` and `Region.Theme`, labels river systems
-    (`Tile.RiverId` + `RiverNames`), and names lakes (`WaterBody.Name`; ponds stay unnamed).
+1. `WrappedWorldGenerator` **Climate maps** — samples wrapped 4D height, heat, and moisture maps.
+2. `WrappedWorldGenerator` **Tiles** — normalizes the maps and classifies height/moisture/heat
+   types (see [world-generation.md](world-generation.md)).
+3. `WrappedWorldGenerator` **Rivers** — traces, groups, and digs rivers, then adjusts river
+   moisture.
+4. `WrappedWorldGenerator` **Biomes** — assigns climate biomes and sea ice from the
+   moisture/heat biome table.
+5. `WrappedWorldGenerator` **Water bodies** — creates one Ocean body at `WaterLevel` for all
+   water tiles.
+6. `MapTileClassifier.Classify(map)` — sets `Tile.MapTile`.
+7. `RegionPartitioner.Generate(map)` — creates `Region` objects and sets `Tile.Region` for
+   contiguous land regions.
+8. `WorldNaming.Assign(map)` — sets `Region.Name` and `Region.Theme`, labels river systems
+   (`Tile.RiverId` + `RiverNames`), and names lakes when present (`WaterBody.Name`; ponds stay
+   unnamed). Wrapped-generated worlds contain ocean and rivers, not lakes.
 
 ## Map Tile Classification
 
@@ -33,13 +32,13 @@ creates a `WorldMap` and runs each pass on it:
 2. **River** — `Tile.IsRiver`; **Waterfall** when `Tile.IsWaterfall`.
 3. **Water** — `Tile.Height <= WaterLevel`:
    - **Ice** when `Tile.IsIce`;
-   - **DeepWater** when height < `WaterLevel - 0.12`;
+   - **DeepWater** when height < `WaterLevel * 0.5`;
    - otherwise **Water**.
 4. **Land**:
-   - **Snow** when `Tile.Biome == Snow`;
+   - **Snow** when `Tile.Biome` is `Snow` or `Ice`;
    - **Mountain** when normalized altitude above water >= 0.62;
    - **Hill** when normalized altitude >= 0.32;
-   - otherwise by biome: **Forest**, **Desert**, **Tundra**, and **Grassland** fallback.
+   - otherwise by biome: **Forest**, **Desert**, **Tundra**, **Grassland** fallback.
 
 ## Palette
 
@@ -67,7 +66,8 @@ creates a `WorldMap` and runs each pass on it:
 
 - **Regions** — every named region (minimum 1 tile).
 - **Lakes** — named `WaterBodyKind.Lake` bodies with at least `MapLabelGenerator.MinLakeSize`
-  (24) tiles; ponds and the ocean are not labeled.
+  (24) tiles; ponds and the ocean are not labeled (wrapped-generated worlds have no lakes, so
+  this category appears only for loaded/synthetic maps with lakes).
 - **Rivers** — river systems with at least `MapLabelGenerator.MinRiverSize` (16) tiles.
 
 Each label is anchored at the tile of its feature closest to the feature's tile centroid. Labels

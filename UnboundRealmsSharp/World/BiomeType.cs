@@ -7,5 +7,6 @@ public enum BiomeType
 	Snow,
 	Tundra,
 	Forest,
-	Desert
+	Desert,
+	Grassland
 }

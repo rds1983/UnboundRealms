@@ -27,6 +27,8 @@ Agent workflow: [AGENTS.md](./AGENTS.md)
 - `UnboundRealmsSharp/` — game code and `.csproj`
   - `Assets/` — non-shader assets, one folder per asset type (`Textures/`, `Models/`, `Audio/`, `Fonts/`)
   - `Effects/` — shaders
+  - `ThirdParty/` — vendored third-party source
+    - `AccidentalNoiseLibrary/` — 4D noise library for wrapped world generation (MIT)
 - `UnboundRealmsSharp.Tests/` — xUnit unit tests
 - `UnboundRealmsSharp.slnx` — solution
 - `Documentation/` — project documentation
@@ -38,10 +40,12 @@ Agent workflow: [AGENTS.md](./AGENTS.md)
 
 | Project | Files | LOC | Size |
 |---------|-------|-----|------|
-| UnboundRealmsSharp | 73 | 7662 | 259.0 KB |
-| UnboundRealmsSharp.Tests | 30 | 4474 | 166.5 KB |
-| **Total** | **103** | **12136** | **425.5 KB** |
+| AccidentalNoiseLibrary (vendored) | 13 | 4780 | 195.2 KB |
+| UnboundRealmsSharp | 66 | 8851 | 255.3 KB |
+| UnboundRealmsSharp.Tests | 23 | 3936 | 126.1 KB |
+| **Total** | **102** | **17567** | **576.6 KB** |
 
-Updated periodically as the project grows. Metrics cover C# source files only.
+Updated periodically as the project grows. Metrics cover C# source files only;
+`AccidentalNoiseLibrary` is the vendored source under `UnboundRealmsSharp/ThirdParty/`.
 
 Screenshots are captured periodically as the project progresses.

@@ -18,6 +18,7 @@ UnboundRealmsSharp/            Game project
   Assets/Audio/                Audio
   Assets/Fonts/                Fonts (FontStashSharp via Myra/XNAssets)
   Effects/                     Shaders (efscriptgen)
+  ThirdParty/AccidentalNoiseLibrary/  Vendored 4D noise library (MIT)
 UnboundRealmsSharp.Tests/      xUnit tests
 Documentation/                 Detailed docs
 ```
@@ -35,6 +36,7 @@ XNAssets / DigitalRiseModel.
 | Myra | 1.6.8 | UI |
 | XNAssets.MonoGame | 0.8.9 (transitive) | Runtime asset loading |
 | efscriptgen | 0.7.6 (local tool) | Shader generation |
+| AccidentalNoiseLibrary | vendored source (MIT) | Wrapped 4D world-generation noise |
 
 ## Commands
 
@@ -78,9 +80,8 @@ Run `dotnet efscriptgen --help` for shader generator options.
 ## Test Suite
 
 `UnboundRealmsSharp.Tests` (xUnit) covers: parameter validation and seeded noise/random
-determinism, heightmap resolution/normalization/relief/continuity, biome classification and
-biome-weight thresholds, river flow accumulation/threshold boundaries/downhill termination,
-lake basin detection/carving/min-size boundaries, waterfall slope thresholds, ice mask latitude
-and weight behavior, contiguous region partitioning and themes, lake/river/region naming,
-map tile classification, label generation, chunk layout/lookup/shared borders, full-pipeline
-world determinism, generation progress stages, and JSON world save/load round-trips.
+determinism, wrapped world generation (wrapped height/heat/moisture continuity, tile bands,
+river digging, biomes, water body, map tile classification, stage reporting), contiguous region
+partitioning and themes, lake/river/region naming, map label generation, chunk
+layout/lookup/shared borders, full-pipeline world determinism, and JSON world save/load
+round-trips.

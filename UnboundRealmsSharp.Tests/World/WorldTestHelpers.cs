@@ -28,7 +28,22 @@ internal static class WorldTestHelpers
 			map.Tiles[i].Height = heights[i];
 	}
 
-	public static float[] GetHeights(WorldMap map) => map.Tiles.Select(t => t.Height).ToArray();
+	public static void FillHeights(WorldMap map)
+	{
+		for (var y = 0; y < map.Height; y++)
+		{
+			for (var x = 0; x < map.Width; x++)
+			{
+				var worldX = x * map.SpacingMeters;
+				var worldY = y * map.SpacingMeters;
+				var height = 0.5f
+					+ 0.15f * MathF.Sin(worldX * 0.01f)
+					+ 0.15f * MathF.Cos(worldY * 0.013f)
+					+ 0.05f * MathF.Sin((worldX + worldY) * 0.03f);
+				map[x, y].Height = Math.Clamp(height, 0.01f, 0.99f);
+			}
+		}
+	}
 
 	public static WaterBody CreateLake(WorldMap map, float surfaceLevel, params (int X, int Y)[] cells)
 	{

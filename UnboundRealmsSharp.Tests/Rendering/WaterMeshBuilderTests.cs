@@ -77,11 +77,13 @@ public class WaterMeshBuilderTests
 	public void OceanMesh_FollowsAllBelowWaterLevelCells()
 	{
 		var map = WorldTestHelpers.CreateFlatMap(Parameters, 4, 4, 0.6f);
+		var ocean = map.AddWaterBody(WaterBodyKind.Ocean, 0.35f, 3, 0, 0, 1, 1);
 		map[0, 0].Height = 0.2f;
 		map[1, 0].Height = 0.2f;
 		map[0, 1].Height = 0.2f;
-		new WaterBodyGenerator().Generate(map);
-		var ocean = Assert.Single(map.WaterBodies);
+		map[0, 0].WaterBody = ocean;
+		map[1, 0].WaterBody = ocean;
+		map[0, 1].WaterBody = ocean;
 		var spacing = map.SpacingMeters;
 
 		var mesh = WaterMeshBuilder.Build(map, ocean);
