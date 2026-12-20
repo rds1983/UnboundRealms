@@ -56,8 +56,11 @@ dotnet run --project UnboundRealmsSharp -- --terrain --screen-buffer
 ```
 
 Command line arguments: running without arguments opens the main menu (see
-[interface.md](interface.md)); `--terrain` is a development/CLI shortcut that generates the default
-4 km world and starts directly in the 3D terrain view; `--draw-bounding-spheres`
+[interface.md](interface.md)); `--world <name>` skips the menu and loads a saved world;
+`--camera x,y,z[,yaw,pitch]` opens directly in the 3D world view at the given camera position
+(degrees for yaw/pitch; requires `--world`); `--terrain` is a development/CLI shortcut that
+generates the default 4 km world and starts directly in the 3D terrain view;
+`--draw-bounding-spheres`
 enables `DebugSettings.DrawBoundingSphere` (wireframe bounding spheres drawn after each rendered
 mesh); `--wireframe` enables `DebugSettings.Wireframe` (meshes drawn in wireframe fill mode);
 `--show-terrain-lods` enables `DebugSettings.ShowTerrainLods` (terrain patches tinted by LOD

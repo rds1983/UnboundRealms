@@ -1,16 +1,11 @@
 <Project>
   <Project.ExportOptions Namespace="UnboundRealmsSharp.Ui" Class="MainMenu" FieldsVisibility="Private" />
   <VerticalStackPanel Id="_panelRoot" Width="320" Spacing="10" Background="#10141CE6" Padding="24">
-    <Label Id="_labelTitle" Text="Unbound Realms" TextColor="#FFCC66" />
-    <Label Id="_labelSubtitle" Text="Procedural World Explorer" TextColor="#9BA6B8" />
-    <Button Id="_buttonCreateWorld">
-      <Label Text="Create New World" TextColor="#E8E8E8" />
-    </Button>
-    <Button Id="_buttonLoadWorld">
-      <Label Text="Load Existing World" TextColor="#E8E8E8" />
-    </Button>
-    <Button Id="_buttonQuit">
-      <Label Text="Quit" TextColor="#E8E8E8" />
-    </Button>
+    <Label Id="_labelHeader" Text="Unbound Realms" TextColor="#FFCC66" />
+    <VerticalMenu Id="_menu">
+      <MenuItem Id="_itemCreateWorld" Text="Create New World" />
+      <MenuItem Id="_itemLoadWorld" Text="Load Existing World" />
+      <MenuItem Id="_itemQuit" Text="Quit" />
+    </VerticalMenu>
   </VerticalStackPanel>
 </Project>

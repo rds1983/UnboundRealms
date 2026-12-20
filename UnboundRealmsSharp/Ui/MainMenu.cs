@@ -4,7 +4,8 @@ using UnboundRealmsSharp.World;
 namespace UnboundRealmsSharp.Ui
 {
 	/// <summary>
-	/// Application main menu with actions to create a world, load an existing world, or quit.
+	/// Application main menu: a header label and a vertical menu with actions to create a world,
+	/// load an existing world, or quit.
 	/// </summary>
 	public partial class MainMenu
 	{
@@ -16,21 +17,21 @@ namespace UnboundRealmsSharp.Ui
 			HorizontalAlignment = HorizontalAlignment.Center;
 			VerticalAlignment = VerticalAlignment.Center;
 
-			_buttonCreateWorld.Click += (_, _) => UR.Game.ShowNewWorldScreen();
-			_buttonLoadWorld.Click += (_, _) => UR.Game.ShowLoadWorldScreen();
-			_buttonQuit.Click += (_, _) => UR.Game.Exit();
+			_itemCreateWorld.Selected += (_, _) => UR.Game.ShowNewWorldScreen();
+			_itemLoadWorld.Selected += (_, _) => UR.Game.ShowLoadWorldScreen();
+			_itemQuit.Selected += (_, _) => UR.Game.Exit();
 		}
 
-		/// <summary>Refreshes the load button state from saved worlds on disk.</summary>
+		/// <summary>Refreshes the load item enabled state from saved worlds on disk.</summary>
 		public void Refresh()
 		{
 			try
 			{
-				_buttonLoadWorld.Enabled = _storage.ListWorlds().Count > 0;
+				_itemLoadWorld.Enabled = _storage.ListWorlds().Count > 0;
 			}
 			catch (Exception ex)
 			{
-				_buttonLoadWorld.Enabled = false;
+				_itemLoadWorld.Enabled = false;
 				UiDialogs.ShowError(this, "World Storage Error", ex);
 			}
 		}

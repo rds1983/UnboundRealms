@@ -28,6 +28,8 @@ public class UnboundRealmsGame : Game
 	private readonly Camera _camera = new();
 	private readonly ConcurrentQueue<Action> _uiActions = new();
 	private readonly WorldMap? _startWorld;
+	private readonly CameraSpawn? _startCamera;
+	private readonly bool _startInTerrain;
 	private CameraController? _cameraController;
 	private KeyboardState _previousKeyboard;
 	private MouseState _previousMouse;
@@ -47,11 +49,13 @@ public class UnboundRealmsGame : Game
 	private bool _terrainView;
 	private bool _showDebugOverlay = true;
 
-	public UnboundRealmsGame(WorldMap? startWorld = null)
+	public UnboundRealmsGame(WorldMap? startWorld = null, CameraSpawn? startCamera = null, bool startInTerrain = false)
 	{
 		UR.Game = this;
 		_startWorld = startWorld;
-		_terrainView = startWorld is not null;
+		_startCamera = startCamera;
+		_startInTerrain = startInTerrain || startCamera is not null;
+		_terrainView = startWorld is not null && _startInTerrain;
 		_graphics = new GraphicsDeviceManager(this)
 		{
 			PreferredBackBufferWidth = 1900,
@@ -90,9 +94,25 @@ public class UnboundRealmsGame : Game
 		_desktop = new Desktop();
 
 		if (_startWorld is not null)
-			LaunchWorld(_startWorld, startInTerrain: true);
+		{
+			LaunchWorld(_startWorld, startInTerrain: _startInTerrain);
+			ApplyStartCamera();
+		}
 		else
+		{
 			ShowMainMenu();
+		}
+	}
+
+	private void ApplyStartCamera()
+	{
+		if (_startCamera is null)
+			return;
+
+		_camera.Position = _startCamera.Value.Position;
+		_camera.Yaw = _startCamera.Value.Yaw;
+		_camera.Pitch = _startCamera.Value.Pitch;
+		_camera.SetAspectRatio(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
 	}
 
 	/// <summary>Shows the main menu and refreshes its saved-world availability.</summary>

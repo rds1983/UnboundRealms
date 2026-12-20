@@ -2,10 +2,18 @@
 
 ## Startup flow
 
-`Program.cs` parses command-line flags and passes an optional pre-generated `WorldMap` to
-`UnboundRealmsGame`. On a normal launch no world is generated: the game shows the main menu.
-`--terrain` remains a development/CLI shortcut: `Program` generates the default 4 km world
-(`Seed = 1234`, `Size = 64`) before creating the game and starts directly in the 3D terrain view.
+`Program.cs` parses command-line flags and passes an optional pre-loaded `WorldMap` (and optional
+startup camera) to `UnboundRealmsGame`. On a normal launch no world is generated: the game shows
+the main menu. CLI modes:
+
+- `--world <name>` — skips the main menu and loads the saved world file directly (console error
+  and exit code 1 if it cannot be loaded).
+- `--camera <x,y,z>` or `--camera <x,y,z,yaw,pitch>` — requires `--world`; opens directly in the
+  3D terrain view with the camera at the given world-space position (meters). Optional yaw/pitch
+  are degrees (yaw 0 looks toward -Z; positive yaw turns right, positive pitch looks up).
+- `--terrain` — development shortcut: generates the default 4 km world (`Seed = 1234`,
+  `Size = 64`) before creating the game and starts directly in the 3D terrain view. Without
+  `--world`, this still works standalone; with both flags `--world` supplies the loaded world.
 
 `UnboundRealmsGame` is a minimal shell: it owns the Myra `Desktop`, the viewer-rendering state
 (`Renderer`, `Scene`, camera), keyboard/mouse handling, and a main-thread action queue. Menu
@@ -22,9 +30,9 @@ frame. Button handlers run on the main thread and call screen/game methods direc
 All layouts are authored in `.xmmp` files and exported with `myra-export <Form>.xmmp` into
 `*.Generated.cs`; behavior lives in the matching `*.cs` code-behind.
 
-- **`MainMenu`** — title and three buttons: **Create New World**, **Load Existing World**,
-  **Quit**. The load button is disabled when `Worlds/` contains no saved worlds. `MainMenu.Refresh`
-  checks the storage folder whenever the menu is shown.
+- **`MainMenu`** — a header label and a `VerticalMenu` with three items: **Create New World**,
+  **Load Existing World**, **Quit**. The load item is disabled when `Worlds/` contains no saved
+  worlds. `MainMenu.Refresh` checks the storage folder whenever the menu is shown.
 - **`NewWorld`** — fields: world name (must be unique, valid file name), seed (pre-filled random
   with a **Random** re-roll button), world size combo (**Small 2x2 km** → `Size = 32`,
   **Normal 4x4 km** → `Size = 64`, **Large 8x8 km** → `Size = 128`), elevation (meters), and water
