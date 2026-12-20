@@ -5,9 +5,9 @@ using UnboundRealmsSharp.Utility;
 namespace UnboundRealmsSharp.Rendering.Water;
 
 /// <summary>
-/// Water surface effect: animated analytic ripple normals, Schlick Fresnel, sky reflection,
-/// sun specular highlight, sun/ambient-lit water body color, and Nursia-style depth-based
-/// shoreline alpha blending.
+/// Water surface effect: animated analytic ripple normals, Schlick Fresnel, sky reflection, sun
+/// specular highlight, Nursia-style depth-based shoreline alpha blending, and screen-map
+/// refraction for transparency.
 /// </summary>
 public sealed class WaterEffect : BaseEffect
 {
@@ -16,7 +16,7 @@ public sealed class WaterEffect : BaseEffect
 	private readonly EffectParameter _cameraPositionParameter;
 	private readonly EffectParameter _sunDirectionParameter;
 	private readonly EffectParameter _sunColorParameter;
-	private readonly EffectParameter _ambientColorParameter;
+	private readonly EffectParameter _waterTintParameter;
 	private readonly EffectParameter _waterColorParameter;
 	private readonly EffectParameter _skyHorizonColorParameter;
 	private readonly EffectParameter _skyZenithColorParameter;
@@ -26,19 +26,25 @@ public sealed class WaterEffect : BaseEffect
 	private readonly EffectParameter _nearPlaneParameter;
 	private readonly EffectParameter _farPlaneParameter;
 	private readonly EffectParameter _edgeFactorParameter;
+	private readonly EffectParameter _murkinessStartParameter;
+	private readonly EffectParameter _murkinessFactorParameter;
 	private readonly EffectParameter _sceneDepthParameter;
+	private readonly EffectParameter _screenMapParameter;
 
 	private Vector3 _sunDirection = Vector3.Normalize(new Vector3(-0.35f, 0.85f, -0.4f));
 	private Vector3 _sunColor = new(0.95f, 0.9f, 0.8f);
-	private Vector3 _ambientColor = new(0.3f, 0.35f, 0.44f);
-	private Vector3 _waterColor = new(0.05f, 0.24f, 0.32f);
+	private Vector3 _waterTint = new(0.85f, 0.93f, 0.97f);
+	private Vector3 _waterColor = new(0.06f, 0.25f, 0.33f);
 	private Vector3 _skyHorizonColor = new(0.62f, 0.78f, 0.92f);
 	private Vector3 _skyZenithColor = new(0.12f, 0.34f, 0.72f);
 	private Texture2D? _sceneDepth;
+	private Texture2D? _screenMap;
 	private float _time;
 	private float _waveStrength = 1f;
 	private float _specularPower = 128f;
 	private float _edgeFactor = 1f;
+	private float _murkinessStart = 1f;
+	private float _murkinessFactor = 8f;
 	private bool _parametersDirty = true;
 
 	public Vector3 SunDirection
@@ -61,22 +67,46 @@ public sealed class WaterEffect : BaseEffect
 		}
 	}
 
-	public Vector3 AmbientColor
+	// Tint applied to the scene color refracted through the water (multiplicative).
+	public Vector3 WaterTint
 	{
-		get => _ambientColor;
+		get => _waterTint;
 		set
 		{
-			_ambientColor = value;
+			_waterTint = value;
 			_parametersDirty = true;
 		}
 	}
 
+	// Opaque water color that refracted light fades into as depth increases (deep water color).
 	public Vector3 WaterColor
 	{
 		get => _waterColor;
 		set
 		{
 			_waterColor = value;
+			_parametersDirty = true;
+		}
+	}
+
+	// View-space water depth (metres) at which murkiness starts, and its absorption rate
+	// (Nursia's MurkinessStart/MurkinessFactor; 0 disables the fade).
+	public float MurkinessStart
+	{
+		get => _murkinessStart;
+		set
+		{
+			_murkinessStart = value;
+			_parametersDirty = true;
+		}
+	}
+
+	public float MurkinessFactor
+	{
+		get => _murkinessFactor;
+		set
+		{
+			_murkinessFactor = value;
 			_parametersDirty = true;
 		}
 	}
@@ -153,6 +183,18 @@ public sealed class WaterEffect : BaseEffect
 		_parametersDirty = true;
 	}
 
+	// Screen-space copy of the opaque scene (terrain/sky) sampled for water refraction.
+	public void SetScreenMap(Texture2D screenMap)
+	{
+		if (screenMap is null)
+			throw new ArgumentNullException(nameof(screenMap));
+		if (ReferenceEquals(_screenMap, screenMap))
+			return;
+
+		_screenMap = screenMap;
+		_parametersDirty = true;
+	}
+
 	public WaterEffect()
 		: base(CompiledEffectLoader.LoadBytes("Water"))
 	{
@@ -164,7 +206,7 @@ public sealed class WaterEffect : BaseEffect
 		_cameraPositionParameter = GetParameter("cCameraPosition");
 		_sunDirectionParameter = GetParameter("cSunDirection");
 		_sunColorParameter = GetParameter("cSunColor");
-		_ambientColorParameter = GetParameter("cAmbientColor");
+		_waterTintParameter = GetParameter("cWaterTint");
 		_waterColorParameter = GetParameter("cWaterColor");
 		_skyHorizonColorParameter = GetParameter("cSkyHorizonColor");
 		_skyZenithColorParameter = GetParameter("cSkyZenithColor");
@@ -174,7 +216,10 @@ public sealed class WaterEffect : BaseEffect
 		_nearPlaneParameter = GetParameter("cNearPlane");
 		_farPlaneParameter = GetParameter("cFarPlane");
 		_edgeFactorParameter = GetParameter("cEdgeFactor");
+		_murkinessStartParameter = GetParameter("cMurkinessStart");
+		_murkinessFactorParameter = GetParameter("cMurkinessFactor");
 		_sceneDepthParameter = GetParameter("SceneDepthMap");
+		_screenMapParameter = GetParameter("ScreenMap");
 	}
 
 	protected override void UpdateMatrixParameters()
@@ -202,7 +247,7 @@ public sealed class WaterEffect : BaseEffect
 	{
 		_sunDirectionParameter.SetValue(_sunDirection);
 		_sunColorParameter.SetValue(_sunColor);
-		_ambientColorParameter.SetValue(_ambientColor);
+		_waterTintParameter.SetValue(_waterTint);
 		_waterColorParameter.SetValue(_waterColor);
 		_skyHorizonColorParameter.SetValue(_skyHorizonColor);
 		_skyZenithColorParameter.SetValue(_skyZenithColor);
@@ -210,7 +255,11 @@ public sealed class WaterEffect : BaseEffect
 		_waveStrengthParameter.SetValue(_waveStrength);
 		_specularPowerParameter.SetValue(_specularPower);
 		_edgeFactorParameter.SetValue(_edgeFactor);
+		_murkinessStartParameter.SetValue(_murkinessStart);
+		_murkinessFactorParameter.SetValue(_murkinessFactor);
 		if (_sceneDepth is not null)
 			_sceneDepthParameter.SetValue(_sceneDepth);
+		if (_screenMap is not null)
+			_screenMapParameter.SetValue(_screenMap);
 	}
 }

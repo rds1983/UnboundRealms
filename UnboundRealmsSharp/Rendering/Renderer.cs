@@ -86,11 +86,15 @@ public sealed class Renderer : IDisposable
 	}
 
 	/// <summary>
-	/// Starts an auxiliary render-target pass (for example a scene depth capture) inside the open
-	/// frame. Draws during the pass do not count toward frame statistics or debug overlays, and
-	/// device defaults are restored when <see cref="EndRenderTargetPass"/> is called.
+	/// Starts a render-target pass inside the open frame: switches to <paramref name="target"/>,
+	/// sets a matching viewport and scissor rectangle, and installs the pass defaults (opaque
+	/// blend, default depth, counter-clockwise culling). When <paramref name="clear"/> is true the
+	/// target and its depth buffer (if any) are cleared; otherwise existing contents are preserved
+	/// (requires a render target created with <see cref="RenderTargetUsage.PreserveContents"/>).
+	/// Auxiliary passes (e.g. scene depth capture, buffer copies) do not count toward frame
+	/// statistics or debug overlays, while non-auxiliary passes honor the wireframe debug mode.
 	/// </summary>
-	public void BeginRenderTargetPass(RenderTarget2D target)
+	public void BeginRenderTargetPass(RenderTarget2D target, bool clear = true, bool auxiliary = true)
 	{
 		EnsureFrameOpen(nameof(BeginRenderTargetPass));
 		if (target is null)
@@ -98,15 +102,24 @@ public sealed class Renderer : IDisposable
 
 		var device = UR.GraphicsDevice;
 		_savedViewport = device.Viewport;
-		_auxiliaryPass = true;
+		_auxiliaryPass = auxiliary;
 
 		device.SetRenderTarget(target);
 		device.Viewport = new Viewport(0, 0, target.Width, target.Height);
 		device.ScissorRectangle = new Rectangle(0, 0, target.Width, target.Height);
 		device.BlendState = BlendState.Opaque;
 		device.DepthStencilState = DepthStencilState.Default;
-		device.RasterizerState = RasterizerState.CullCounterClockwise;
-		device.Clear(ClearOptions.Target | ClearOptions.DepthBuffer, Color.Transparent, 1f, 0);
+		device.RasterizerState = !auxiliary && DebugSettings.Wireframe
+			? WireframeRasterizerState
+			: RasterizerState.CullCounterClockwise;
+
+		if (clear)
+		{
+			var clearOptions = ClearOptions.Target;
+			if (target.DepthStencilFormat != DepthFormat.None)
+				clearOptions |= ClearOptions.DepthBuffer;
+			device.Clear(clearOptions, Color.Transparent, 1f, 0);
+		}
 	}
 
 	public void EndRenderTargetPass()
@@ -209,8 +222,11 @@ public sealed class Renderer : IDisposable
 		device.RasterizerState = previousRasterizerState;
 		device.Indices = previousIndices;
 
-		DrawCalls++;
-		Triangles++;
+		if (!_auxiliaryPass)
+		{
+			DrawCalls++;
+			Triangles++;
+		}
 	}
 
 	private void EnsureFullScreenResources(GraphicsDevice device)

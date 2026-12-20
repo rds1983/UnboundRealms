@@ -30,11 +30,19 @@ namespace UnboundRealmsSharp.Ui
 			_checkDrawBoundingSpheres.IsCheckedChanged += (_, _) =>
 				DebugSettings.DrawBoundingSphere = _checkDrawBoundingSpheres.IsChecked;
 
-			_comboRenderType.SelectedIndex = DebugSettings.RenderType == DebugRenderType.DepthBuffer ? 1 : 0;
+			_comboRenderType.SelectedIndex = DebugSettings.RenderType switch
+			{
+				DebugRenderType.DepthBuffer => 1,
+				DebugRenderType.ScreenBuffer => 2,
+				_ => 0
+			};
 			_comboRenderType.SelectedIndexChanged += (_, _) =>
-				DebugSettings.RenderType = _comboRenderType.SelectedIndex == 1
-					? DebugRenderType.DepthBuffer
-					: DebugRenderType.Normal;
+				DebugSettings.RenderType = _comboRenderType.SelectedIndex switch
+				{
+					1 => DebugRenderType.DepthBuffer,
+					2 => DebugRenderType.ScreenBuffer,
+					_ => DebugRenderType.Normal
+				};
 		}
 
 		public void Update(GameTime gameTime, Camera camera, Renderer renderer)

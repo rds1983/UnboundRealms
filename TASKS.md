@@ -43,6 +43,8 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Terrain material rules: slope-driven rock, altitude-driven snow, shoreline sand/mud, and smooth layer transitions using the existing simple four-layer height-blended shader
 - [x] Water rendering: lakes, rivers, ocean (animated normals, reflections/fresnel)
 - [x] Water shoreline transition: depth-based alpha fade from the scene depth buffer (projected depth + Edge linearization, Nursia-style)
+- [x] Water transparency and murkiness: ScreenMap refraction pass with depth-based absorption into deep water color (Skyrim-style opaque deep water)
+- [x] Debug render types: Depth Buffer and off-screen Screen Buffer visualisation (`--depth-buffer`, `--screen-buffer`)
 - [ ] Waterfall rendering (flowing UVs, foam)
 - [ ] Foliage/vegetation: procedural trees, grass, snow cover
 - [ ] Ice rendering

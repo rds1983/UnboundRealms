@@ -23,6 +23,7 @@
     <ComboView Id="_comboRenderType">
       <Label Text="Normal" TextColor="#E8E8E8" />
       <Label Text="Depth Buffer" TextColor="#E8E8E8" />
+      <Label Text="Screen Buffer" TextColor="#E8E8E8" />
     </ComboView>
   </VerticalStackPanel>
 </Project>

@@ -2,7 +2,7 @@
 
 `Rendering/Water/WaterSurface.cs` and `WaterEffect.cs` render the water. `Scene` owns both,
 creates the water plane on startup, draws it after the terrain, and shares its sun
-direction/color/ambient light with the sky and terrain.
+direction/color with the sky and terrain.
 
 ## Surface Geometry
 
@@ -32,6 +32,19 @@ stats and debug overlays.
 render mode; since the stored value is projected depth, the view linearizes it with the camera
 near/far planes before displaying a near-bright distance falloff.
 
+## Screen Buffer and Refraction Map
+
+To make the water see the scene beneath it, `Scene.Draw` renders the opaque scene (full-screen
+sky + terrain) into a screen-sized off-screen color target
+(`SurfaceFormat.Color`, `Depth24`, `RenderTargetUsage.PreserveContents`). The color is copied into
+a separate `_screenMap` target with `BlitEffect`/`Effects/Blit.fx` so the water shader can sample
+the opaque scene while drawing into the preserved screen target (sampling the target being drawn
+to would be a feedback loop). Both targets are recreated when the viewport size changes. The water
+pass binds the screen target again with `clear: false` to keep the opaque color and depth buffer
+(depth testing still hides water behind terrain), then the composed screen target is presented to
+the backbuffer with the same `BlitEffect`. The debug overlay's `Screen Buffer` render type shows
+this off-screen opaque scene buffer (sky + terrain before the water pass) full-screen.
+
 ## Water Shader
 
 `Effects/Water.fx` is compiled for MonoGame OpenGL with `efscriptgen` + `mgfxc` (generated
@@ -42,16 +55,22 @@ near/far planes before displaying a near-bright distance falloff.
   the pixel shader.
 - **Animated normals**: the pixel shader computes the analytic gradient of four scrolling
   directional sine waves in world XZ (`cTime`, `cWaveStrength`) and perturbs the surface normal.
-- **Fresnel**: Schlick Fresnel (`0.02 + 0.98 * (1 - N·V)^5`) blends between the lit water body
-  color and the reflected sky.
-- **Reflection**: the reflected view ray is mapped through the sky horizon/zenith gradient
-  (`cSkyHorizonColor`, `cSkyZenithColor`), plus a sun specular highlight
-  (`cSpecularPower`, `cSunColor`).
-- **Lighting**: the water body color is lit by `cAmbientColor + cSunColor * diffuse`.
+- **Refraction/transparency** (adapted from Nursia's `Water.fx`): the pixel shader samples
+  `ScreenMap` (the opaque scene copied before the water pass) at the water pixel's screen UV and
+  multiplies it by `cWaterTint`.
+- **Murkiness** (Nursia's `MurkinessStart`/`MurkinessFactor` parameters): deeper water absorbs
+  the refracted scene and fades into the opaque deep-water color `cWaterColor`
+  (`murkiness = 1 - saturate(exp((waterDepth - cMurkinessStart) * -(cMurkinessFactor / 10)))`,
+  `refractColor = lerp(refractColor, cWaterColor, murkiness)`). The defaults (`WaterTint` =
+  0.85/0.93/0.97, `WaterColor` = 0.06/0.25/0.33, `MurkinessStart` = 1 m, `MurkinessFactor` = 8)
+  keep the lakebed visible in the shallows and fade deep water to an opaque Skyrim-style blue;
+  setting `MurkinessFactor` to 0 disables the fade (fully clear water).
+- **Fresnel**: Schlick Fresnel (`0.02 + 0.98 * (1 - N·V)^5`) blends the refracted/murky color
+  toward the reflected sky at grazing angles.
 - **Shoreline transition** (adapted from Nursia's `Water.fx`): the vertex shader stores the
   clip-space position (`PosCopy`) and the screen-space UV pre-multiplied by clip `w`
-  (`ScreenPos`); the pixel shader divides by the interpolated `w`, which keeps the depth lookup
-  exact across the large water plane. It samples `SceneDepthMap` (projected terrain depth) and
+  (`ScreenPos`); the pixel shader divides by the interpolated `w`, which keeps the lookups exact
+  across the large water plane. It samples `SceneDepthMap` (projected terrain depth) and
   linearizes both the terrain distance (`Edge(sceneDepth)`) and the water surface distance
   (`Edge(PosCopy.z / PosCopy.w)`) with `cNearPlane`/`cFarPlane`. Their difference is the
   view-space water depth; the shader outputs
@@ -62,10 +81,10 @@ near/far planes before displaying a near-bright distance falloff.
   water.
 
 `WaterEffect` inherits `BaseEffect`, caches its `EffectParameter` references, exposes
-`SunDirection`, `SunColor`, `AmbientColor`, `WaterColor`, `SkyHorizonColor`, `SkyZenithColor`,
-`EdgeFactor`, `Time`, `WaveStrength`, `SpecularPower`, and `SetSceneDepth(texture)`. It updates
-`cWorld`, `cViewProjection`, `cCameraPosition`, `cNearPlane`, and `cFarPlane` when the camera or
-world transform changes.
+`SunDirection`, `SunColor`, `WaterTint`, `WaterColor`, `MurkinessStart`, `MurkinessFactor`,
+`SkyHorizonColor`, `SkyZenithColor`, `EdgeFactor`, `Time`, `WaveStrength`, `SpecularPower`,
+`SetSceneDepth(texture)`, and `SetScreenMap(texture)`. It updates `cWorld`, `cViewProjection`,
+`cCameraPosition`, `cNearPlane`, and `cFarPlane` when the camera or world transform changes.
 
 ## Timing
 
