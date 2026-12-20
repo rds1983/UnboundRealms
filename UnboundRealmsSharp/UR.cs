@@ -8,11 +8,15 @@ namespace UnboundRealmsSharp;
 /// </summary>
 public static class UR
 {
-	private static GraphicsDevice? _graphicsDevice;
+	private static UnboundRealmsGame? _game;
 
-	public static GraphicsDevice GraphicsDevice
+	/// <summary>The active game instance, set once by <see cref="UnboundRealmsGame"/> on construction.</summary>
+	public static UnboundRealmsGame Game
 	{
-		get => _graphicsDevice ?? throw new InvalidOperationException("UR.GraphicsDevice has not been initialized.");
-		set => _graphicsDevice = value ?? throw new ArgumentNullException(nameof(value));
+		get => _game ?? throw new InvalidOperationException("UR.Game has not been initialized.");
+		set => _game = value ?? throw new ArgumentNullException(nameof(value));
 	}
+
+	/// <summary>The active graphics device, proxied from the game instance.</summary>
+	public static GraphicsDevice GraphicsDevice => Game.GraphicsDevice;
 }

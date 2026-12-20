@@ -42,7 +42,7 @@ XNAssets / DigitalRiseModel.
 dotnet tool restore                # restore efscriptgen local tool
 dotnet efscriptgen UnboundRealmsSharp/Effects
 UnboundRealmsSharp\Effects\MonoGameOGL\compile_all.bat
-cd UnboundRealmsSharp\Ui && myra-export DebugOverlay.xmmp
+cd UnboundRealmsSharp\Ui && myra-export MainMenu.xmmp && myra-export NewWorld.xmmp && myra-export LoadWorld.xmmp && myra-export DebugOverlay.xmmp
 cd ..\..
 dotnet build UnboundRealmsSharp.slnx
 dotnet test UnboundRealmsSharp.Tests/UnboundRealmsSharp.Tests.csproj
@@ -55,7 +55,9 @@ dotnet run --project UnboundRealmsSharp -- --terrain --depth-buffer
 dotnet run --project UnboundRealmsSharp -- --terrain --screen-buffer
 ```
 
-Command line arguments: `--terrain` starts in the 3D terrain view; `--draw-bounding-spheres`
+Command line arguments: running without arguments opens the main menu (see
+[interface.md](interface.md)); `--terrain` is a development/CLI shortcut that generates the default
+4 km world and starts directly in the 3D terrain view; `--draw-bounding-spheres`
 enables `DebugSettings.DrawBoundingSphere` (wireframe bounding spheres drawn after each rendered
 mesh); `--wireframe` enables `DebugSettings.Wireframe` (meshes drawn in wireframe fill mode);
 `--show-terrain-lods` enables `DebugSettings.ShowTerrainLods` (terrain patches tinted by LOD
@@ -77,5 +79,5 @@ determinism, heightmap resolution/normalization/relief/continuity, biome classif
 biome-weight thresholds, river flow accumulation/threshold boundaries/downhill termination,
 lake basin detection/carving/min-size boundaries, waterfall slope thresholds, ice mask latitude
 and weight behavior, contiguous region partitioning and themes, lake/river/region naming,
-map tile classification, label generation, chunk layout/lookup/shared borders, and full-pipeline
-world determinism.
+map tile classification, label generation, chunk layout/lookup/shared borders, full-pipeline
+world determinism, generation progress stages, and JSON world save/load round-trips.

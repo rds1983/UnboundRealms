@@ -1,7 +1,12 @@
 namespace UnboundRealmsSharp.World;
 
+/// <summary>
+/// Creates the single Ocean water body at the global water level and assigns it to every
+/// non-inland-water tile below that level. Regenerating replaces only the ocean body.
+/// </summary>
 public sealed class WaterBodyGenerator
 {
+	/// <summary>Creates/replaces the ocean body and links ocean-level tiles to it.</summary>
 	public void Generate(WorldMap map)
 	{
 		if (map is null)

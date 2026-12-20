@@ -1,7 +1,7 @@
 # Map Viewer
 
-This milestone makes the app runnable: it generates a world at startup and displays it as a
-color-coded 2D map using a custom Myra widget.
+The app starts at the main menu (see [interface.md](interface.md)); after creating or loading a
+world it displays the world as a color-coded 2D map using a custom Myra widget.
 
 ## Pipeline
 
@@ -98,10 +98,14 @@ are ordered by kind (regions, lakes, rivers) and by descending tile count within
   tile dimensions) and color swatches with `WorldMap.Count(...)` tile counts.
 - `UnboundRealmsGame` hosts the widgets in a Myra `Desktop` with a `Panel` root.
 
-Run with defaults (seed 1234, 64x64 chunks — 4 km world, 1900x1200 window):
+Run with defaults (main menu; create/load a world, 1900x1200 window; `--terrain` quick-starts the
+default 4 km world in the 3D view):
 
 ```bash
 dotnet run --project UnboundRealmsSharp
+dotnet run --project UnboundRealmsSharp -- --terrain
 ```
+
+See [interface.md](interface.md) for the main menu, create/load screens, and world save files.
 
 ![World map viewer](Images/map-viewer.png)

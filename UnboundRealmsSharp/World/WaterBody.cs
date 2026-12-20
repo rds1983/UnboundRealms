@@ -1,16 +1,29 @@
 namespace UnboundRealmsSharp.World;
 
+/// <summary>
+/// One water body (lake, pond, or ocean): its surface height, sample footprint bounds, and optional
+/// name. Tiles point back to the body through <see cref="Tile.WaterBody"/>.
+/// </summary>
 public sealed class WaterBody
 {
+	/// <summary>Stable zero-based id/index within <see cref="WorldMap.WaterBodies"/>.</summary>
 	public int Id { get; }
+
 	public WaterBodyKind Kind { get; }
+
+	/// <summary>Normalized water surface height in 0..1.</summary>
 	public float SurfaceLevel { get; }
+
+	/// <summary>Number of world tiles assigned to this body.</summary>
 	public int SampleCount { get; }
+
+	/// <summary>Inclusive minimum/maximum sample coordinates covered by the body.</summary>
 	public int MinX { get; }
 	public int MinY { get; }
 	public int MaxX { get; }
 	public int MaxY { get; }
 
+	/// <summary>Generated name for lakes; ponds and the ocean stay unnamed.</summary>
 	internal string Name { get; set; } = string.Empty;
 
 	public bool HasName => !string.IsNullOrWhiteSpace(Name);
@@ -48,6 +61,7 @@ public sealed class WaterBody
 		MaxY = maxY;
 	}
 
+	/// <summary>Returns true when the tile belongs to this body (reference equality).</summary>
 	public bool Contains(Tile tile)
 	{
 		if (tile is null)

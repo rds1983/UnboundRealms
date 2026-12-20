@@ -9,6 +9,10 @@ public enum WaterNormalMap
 	Ocean
 }
 
+/// <summary>
+/// Appearance settings for one water body. <see cref="CreateDefault"/> returns per-kind presets
+/// with deterministic per-body variation for lakes/ponds so every body owns independent settings.
+/// </summary>
 public sealed class WaterBodySettings
 {
 	private const float OceanNormalTiling = 0.09f;
@@ -30,6 +34,7 @@ public sealed class WaterBodySettings
 	public float SpecularPower { get; set; }
 	public float NormalTiling { get; set; }
 
+	/// <summary>Builds the default settings preset for a body's kind (ocean/lake/pond).</summary>
 	public static WaterBodySettings CreateDefault(WorldMap map, WaterBody body)
 	{
 		if (map is null)

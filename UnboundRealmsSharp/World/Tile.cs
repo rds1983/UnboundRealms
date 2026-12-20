@@ -1,14 +1,32 @@
 namespace UnboundRealmsSharp.World;
 
+/// <summary>
+/// One heightfield sample/cell of the world. Tiles reference their owning water body and region
+/// directly instead of duplicating ids; the remaining fields are generation outputs consumed by
+/// map tiles, ice rendering, rivers, waterfalls, and the 2D map viewer.
+/// </summary>
 public sealed class Tile
 {
+	/// <summary>Normalized surface height in 0..1 (scaled by <see cref="WorldParameters.Elevation"/> in world space).</summary>
 	public float Height { get; set; }
+
+	/// <summary>Steepest downhill slope in meters per meter.</summary>
 	public float Slope { get; set; }
+
 	public BiomeType Biome { get; set; }
+
+	/// <summary>Accumulated D8 river flow in tile units.</summary>
 	public float RiverFlow { get; set; }
+
 	public bool IsRiver { get; set; }
+
+	/// <summary>Index into <see cref="WorldMap.Directions"/> or -1 when there is no downhill neighbor.</summary>
 	public sbyte RiverDirection { get; set; } = -1;
+
+	/// <summary>River system id, or -1 when the tile is not part of a river.</summary>
 	public int RiverId { get; set; } = -1;
+
+	/// <summary>Owning lake/pond/ocean body, or null for dry terrain and rivers.</summary>
 	public WaterBody? WaterBody { get; set; }
 	public bool IsWaterfall { get; set; }
 	public float WaterfallDropMeters { get; set; }

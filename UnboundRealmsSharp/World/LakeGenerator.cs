@@ -1,9 +1,18 @@
 namespace UnboundRealmsSharp.World;
 
+/// <summary>
+/// Priority-flood depression finder: turns enclosed depressions into named lakes or unnamed ponds
+/// by physical surface area, assigns them to tiles, and carves their beds below the spill surface.
+/// </summary>
 public sealed class LakeGenerator
 {
+	/// <summary>Default minimum surface area (m²) for an accepted pond.</summary>
 	public const float DefaultMinPondArea = 4000f;
+
+	/// <summary>Default minimum surface area (m²) for a body to be classified as a lake.</summary>
 	public const float DefaultMinLakeArea = 20000f;
+
+	/// <summary>Default normalized depth to which shallow inland-water cells are carved.</summary>
 	public const float DefaultMinLakeDepth = 0.01f;
 	private const float DepressionEpsilon = 1e-5f;
 
@@ -28,6 +37,10 @@ public sealed class LakeGenerator
 		MinLakeDepth = minLakeDepth;
 	}
 
+	/// <summary>
+	/// Detects depressions, classifies each connected basin as a pond or lake by area, assigns
+	/// <see cref="Tile.WaterBody"/> references, and lowers lake/pond tiles below their surface.
+	/// </summary>
 	public void Generate(WorldMap map)
 	{
 		if (map is null)

@@ -70,7 +70,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 
 ## Phase 5 — UI & World Map (Myra)
 
-- [ ] New World screen: input parameters (seed, size, etc.) and generate
+- [x] Main menu and New World screen: world name validation, seed, size combo (2x2/4x4/8x8 km), elevation, water level; background generation with stage progress and JSON save/load/delete
 - [x] Debug overlay via Myra form (FPS, time, position, yaw/pitch, mode, draw calls, triangles; F2 toggle)
 - [x] Controls block via Myra form listing key bindings
 - [ ] HUD enhancements (compass, status info)
@@ -80,7 +80,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Display lake and river names on the world map
 - [x] Map click travel: click map tile to enter 3D terrain at that location; M returns to map
 - [x] Keyboard camera rotation (arrow keys)
-- [ ] Loading/progress overlay during generation
+- [x] Loading/progress overlay during generation
 
 ## Phase 6 — Polish
 

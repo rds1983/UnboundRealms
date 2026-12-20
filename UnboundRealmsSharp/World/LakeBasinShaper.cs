@@ -1,5 +1,9 @@
 namespace UnboundRealmsSharp.World;
 
+/// <summary>
+/// Carves a few seeded, large basin bowls into the heightmap before rivers and lake detection,
+/// guaranteeing Skyrim-style major lakes even when natural noise only produces small depressions.
+/// </summary>
 public sealed class LakeBasinShaper
 {
 	public const float DefaultMinRadiusFraction = 0.04f;
@@ -48,6 +52,10 @@ public sealed class LakeBasinShaper
 		MetersPerBasin = metersPerBasin;
 	}
 
+	/// <summary>
+	/// Places non-overlapping elliptical basins with wobbled shorelines at seeded positions where
+	/// the surrounding rim rises above water level, then carves each interior to a bowl profile.
+	/// </summary>
 	public void Generate(WorldMap map)
 	{
 		if (map is null)

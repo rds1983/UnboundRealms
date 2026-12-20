@@ -1,0 +1,41 @@
+<Project>
+  <Project.ExportOptions Namespace="UnboundRealmsSharp.Ui" Class="NewWorld" FieldsVisibility="Private" />
+  <VerticalStackPanel Id="_panelRoot" Width="500" Spacing="10" Background="#10141CE6" Padding="24">
+    <Label Id="_labelTitle" Text="Create New World" TextColor="#FFCC66" />
+    <Label Id="_labelName" Text="World Name" TextColor="#E8E8E8" />
+    <TextBox Id="_textName" HintText="e.g. Skyrim" />
+    <Label Id="_labelSeed" Text="Seed" TextColor="#E8E8E8" />
+    <HorizontalStackPanel Id="_rowSeed" Spacing="6">
+      <TextBox Id="_textSeed" Width="200" />
+      <Button Id="_buttonRandomSeed">
+        <Label Text="Random" TextColor="#E8E8E8" />
+      </Button>
+    </HorizontalStackPanel>
+    <Label Id="_labelSize" Text="World Size" TextColor="#E8E8E8" />
+    <ComboView Id="_comboSize">
+      <Label Text="Small (2x2 km)" TextColor="#E8E8E8" />
+      <Label Text="Normal (4x4 km)" TextColor="#E8E8E8" />
+      <Label Text="Large (8x8 km)" TextColor="#E8E8E8" />
+    </ComboView>
+    <HorizontalStackPanel Id="_rowTerrain" Spacing="6">
+      <VerticalStackPanel Id="_panelElevation" Width="220" Spacing="4">
+        <Label Text="Elevation (m)" TextColor="#E8E8E8" />
+        <TextBox Id="_textElevation" Text="120" />
+      </VerticalStackPanel>
+      <VerticalStackPanel Id="_panelWater" Width="220" Spacing="4">
+        <Label Text="Water Level (0..1)" TextColor="#E8E8E8" />
+        <TextBox Id="_textWaterLevel" Text="0.35" />
+      </VerticalStackPanel>
+    </HorizontalStackPanel>
+    <Label Id="_labelValidation" Text="" TextColor="#FF8080" />
+    <Label Id="_labelProgress" Text="" TextColor="#FFCC66" />
+    <HorizontalStackPanel Id="_rowButtons" Spacing="8">
+      <Button Id="_buttonBack">
+        <Label Text="Back" TextColor="#E8E8E8" />
+      </Button>
+      <Button Id="_buttonCreate">
+        <Label Text="Create" TextColor="#E8E8E8" />
+      </Button>
+    </HorizontalStackPanel>
+  </VerticalStackPanel>
+</Project>

@@ -214,9 +214,10 @@ upload, effect application, and statistics live in `Renderer`; see
 effect. Sun direction/color, ambient light, and detail tiling are properties on `TerrainEffect`
 with the previous values as defaults.
 
-`UnboundRealmsGame` starts in the 2D map view; clicking a map tile enters the 3D terrain view at
-that location, `M` returns to the map, and `Tab` toggles between the views. Passing `--terrain`
-on the command line starts directly in the 3D terrain view (used for
+`UnboundRealmsGame` shows the main menu first (see [interface.md](interface.md)); choosing a world
+opens the 2D map viewer, clicking a map tile enters the 3D terrain view at that location, `M`
+returns to the map, and `Tab` toggles between the views. Passing `--terrain`
+on the command line quick-starts the default world directly in the 3D terrain view (used for
 screenshots/verification); `--draw-bounding-spheres` enables wireframe patch bounding-sphere
 debug drawing. Camera controls: `WASD`, `E`/`Space` and `Q`/`Ctrl` (free-fly),
 `Shift` (fast), arrow keys (rotate), right mouse (look), `F1` (cycle camera mode), `F2` (toggle

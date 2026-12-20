@@ -1,5 +1,9 @@
 namespace UnboundRealmsSharp.World;
 
+/// <summary>
+/// Complete mutable world state: row-major heightfield tiles, chunk views, water bodies, regions,
+/// and river names. Generators populate it in-place and renderers query it.
+/// </summary>
 public sealed class WorldMap
 {
 	public const int SamplesPerChunk = 16;
@@ -26,10 +30,18 @@ public sealed class WorldMap
 	public float SpacingMeters { get; }
 	public float RiverThreshold { get; internal set; } = RiverNetworkGenerator.DefaultRiverThreshold;
 
+	/// <summary>Row-major tile array (Width * Height).</summary>
 	public IReadOnlyList<Tile> Tiles => _tiles;
+
+	/// <summary>Chunk views partitioning the map into <see cref="SamplesPerChunk"/>-cell blocks.</summary>
 	public IReadOnlyList<WorldChunk> Chunks => _chunks;
+
+	/// <summary>All generated lake, pond, and ocean bodies in id order.</summary>
 	public IReadOnlyList<WaterBody> WaterBodies => _waterBodies;
+
+	/// <summary>Contiguous land regions in id order.</summary>
 	public IReadOnlyList<Region> Regions => _regions;
+
 	public int WaterBodyCount => _waterBodies.Count;
 	public int ChunkCount => _chunks.Length;
 	public IReadOnlyDictionary<int, string> RiverNames => _riverNames;
@@ -102,6 +114,7 @@ public sealed class WorldMap
 		}
 	}
 
+	/// <summary>Returns true when the sample coordinate is inside the map bounds.</summary>
 	public bool InBounds(int x, int y) => x >= 0 && x < Width && y >= 0 && y < Height;
 
 	public WorldChunk GetChunk(int chunkX, int chunkY)
@@ -124,6 +137,7 @@ public sealed class WorldMap
 		return GetChunk(chunkX, chunkY);
 	}
 
+	/// <summary>Returns the downhill neighbor encoded by <see cref="Tile.RiverDirection"/>, if any.</summary>
 	public bool TryGetDownhill(int x, int y, out int neighborX, out int neighborY)
 	{
 		var direction = this[x, y].RiverDirection;
@@ -158,6 +172,7 @@ public sealed class WorldMap
 		return count;
 	}
 
+	/// <summary>Returns the water body with the given id, or throws when the id is out of range.</summary>
 	public WaterBody GetWaterBody(int id)
 	{
 		if (id < 0 || id >= _waterBodies.Count)
@@ -166,6 +181,7 @@ public sealed class WorldMap
 		return _waterBodies[id];
 	}
 
+	/// <summary>Returns the region with the given id, or throws when the id is out of range.</summary>
 	public Region GetRegion(int regionId)
 	{
 		if (regionId < 0 || regionId >= _regions.Count)

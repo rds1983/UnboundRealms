@@ -86,6 +86,33 @@ public class WorldGeneratorTests
 	}
 
 	[Fact]
+	public void Generate_ReportsIncreasingStageProgress()
+	{
+		var updates = new List<WorldGenerationProgress>();
+
+		new WorldGenerator().Generate(
+			new WorldParameters { Seed = 77, Size = 2 },
+			updates.Add);
+
+		Assert.NotEmpty(updates);
+		Assert.Equal("Heightmap", updates[0].Stage);
+		Assert.Equal("Naming", updates[^1].Stage);
+		Assert.Equal(1, updates[0].Step);
+		Assert.Equal(updates[0].TotalSteps, updates[^1].Step);
+		for (var i = 0; i < updates.Count; i++)
+		{
+			Assert.Equal(i + 1, updates[i].Step);
+			Assert.Equal(updates.Count, updates[i].TotalSteps);
+			Assert.True(updates[i].Fraction > 0f && updates[i].Fraction <= 1f);
+			if (i > 0)
+			{
+				Assert.True(updates[i].Fraction > updates[i - 1].Fraction);
+				Assert.NotEqual(updates[i].Stage, updates[i - 1].Stage);
+			}
+		}
+	}
+
+	[Fact]
 	public void Generate_NullParameters_Throws()
 	{
 		Assert.Throws<ArgumentNullException>(() => new WorldGenerator().Generate(null!));

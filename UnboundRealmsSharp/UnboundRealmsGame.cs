@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -9,17 +10,31 @@ using UnboundRealmsSharp.World;
 
 namespace UnboundRealmsSharp;
 
+/// <summary>
+/// Minimal game shell: owns the desktop, viewer-rendering state, and main-thread action queue.
+/// Menu-specific behavior, generation, and persistence live in the UI forms.
+/// </summary>
 public class UnboundRealmsGame : Game
 {
-	private const int DefaultWorldSize = 64;
-	private const int DefaultSeed = 1234;
+	private enum GameScreen
+	{
+		MainMenu,
+		NewWorld,
+		LoadWorld,
+		Viewer
+	}
 
 	private readonly GraphicsDeviceManager _graphics;
 	private readonly Camera _camera = new();
+	private readonly ConcurrentQueue<Action> _uiActions = new();
+	private readonly WorldMap? _startWorld;
 	private CameraController? _cameraController;
 	private KeyboardState _previousKeyboard;
 	private MouseState _previousMouse;
 	private Desktop? _desktop;
+	private MainMenu? _mainMenu;
+	private NewWorld? _newWorld;
+	private LoadWorld? _loadWorld;
 	private Texture2D? _mapTexture;
 	private WorldMap? _world;
 	private Renderer? _renderer;
@@ -28,12 +43,15 @@ public class UnboundRealmsGame : Game
 	private Widget? _mapLegend;
 	private DebugOverlay? _debugOverlay;
 	private Controls? _controlsOverlay;
+	private GameScreen _screen = GameScreen.MainMenu;
 	private bool _terrainView;
 	private bool _showDebugOverlay = true;
 
-	public UnboundRealmsGame(bool startTerrain = false)
+	public UnboundRealmsGame(WorldMap? startWorld = null)
 	{
-		_terrainView = startTerrain;
+		UR.Game = this;
+		_startWorld = startWorld;
+		_terrainView = startWorld is not null;
 		_graphics = new GraphicsDeviceManager(this)
 		{
 			PreferredBackBufferWidth = 1900,
@@ -43,6 +61,18 @@ public class UnboundRealmsGame : Game
 		MyraEnvironment.Game = this;
 	}
 
+	/// <summary>
+	/// Queues an action for execution on the game's main thread during <see cref="Update"/>.
+	/// Used to marshal UI updates and completions from background worker threads.
+	/// </summary>
+	public void QueueUIAction(Action action)
+	{
+		if (action is null)
+			throw new ArgumentNullException(nameof(action));
+
+		_uiActions.Enqueue(action);
+	}
+
 	protected override void Initialize()
 	{
 		base.Initialize();
@@ -50,32 +80,74 @@ public class UnboundRealmsGame : Game
 
 	protected override void LoadContent()
 	{
-		UR.GraphicsDevice = GraphicsDevice;
-
-		var parameters = new WorldParameters { Seed = DefaultSeed, Size = DefaultWorldSize };
-		_world = new WorldGenerator().Generate(parameters);
-		_mapTexture = WorldMapTextureBuilder.Build(_world);
-
+		_renderer = new Renderer();
 		_cameraController = new CameraController(_camera);
-		var worldSize = _world.Parameters.WorldSizeMeters;
+		_camera.SetAspectRatio(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
+
+		_mainMenu = new MainMenu();
+		_newWorld = new NewWorld();
+		_loadWorld = new LoadWorld();
+		_desktop = new Desktop();
+
+		if (_startWorld is not null)
+			LaunchWorld(_startWorld, startInTerrain: true);
+		else
+			ShowMainMenu();
+	}
+
+	/// <summary>Shows the main menu and refreshes its saved-world availability.</summary>
+	public void ShowMainMenu()
+	{
+		_screen = GameScreen.MainMenu;
+		_desktop!.Root = _mainMenu;
+		_mainMenu!.Refresh();
+	}
+
+	/// <summary>Shows the create-world form with reset defaults.</summary>
+	public void ShowNewWorldScreen()
+	{
+		_newWorld!.ResetForm();
+		_screen = GameScreen.NewWorld;
+		_desktop!.Root = _newWorld;
+	}
+
+	/// <summary>Shows the saved-world list, or returns to the main menu when none exist.</summary>
+	public void ShowLoadWorldScreen()
+	{
+		_screen = GameScreen.LoadWorld;
+		_desktop!.Root = _loadWorld;
+		if (!_loadWorld!.Refresh())
+			ShowMainMenu();
+	}
+
+	/// <summary>Replaces the viewer-world GPU resources and displays the given world.</summary>
+	public void LaunchWorld(WorldMap world, bool startInTerrain = false)
+	{
+		if (world is null)
+			throw new ArgumentNullException(nameof(world));
+
+		DisposeViewerWorld();
+		_world = world;
+		_mapTexture = WorldMapTextureBuilder.Build(world);
+
+		var worldSize = world.Parameters.WorldSizeMeters;
 		_camera.Position = new Vector3(
 			worldSize * 0.5f,
-			_world.Parameters.Elevation + 90f,
+			world.Parameters.Elevation + 90f,
 			worldSize * 0.5f + 140f);
 		_camera.Pitch = -0.35f;
 		_camera.SetAspectRatio(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
 
-		_renderer = new Renderer();
-		_scene = new Scene(_renderer, _world);
+		_scene = new Scene(_renderer!, world);
 
 		var root = new Panel
 		{
 			HorizontalAlignment = HorizontalAlignment.Stretch,
 			VerticalAlignment = VerticalAlignment.Stretch
 		};
-		_mapWidget = new WorldMapWidget(_mapTexture, _world);
+		_mapWidget = new WorldMapWidget(_mapTexture, world);
 		_mapWidget.TileClicked += OnMapTileClicked;
-		_mapLegend = WorldMapLegend.Build(parameters, _world);
+		_mapLegend = WorldMapLegend.Build(world.Parameters, world);
 		_debugOverlay = new DebugOverlay
 		{
 			HorizontalAlignment = HorizontalAlignment.Left,
@@ -95,8 +167,22 @@ public class UnboundRealmsGame : Game
 		root.Widgets.Add(_controlsOverlay);
 		root.Widgets.Add(_debugOverlay);
 
-		_desktop = new Desktop { Root = root };
+		_desktop!.Root = root;
+		_screen = GameScreen.Viewer;
+		_terrainView = startInTerrain;
 		ApplyViewVisibility();
+	}
+
+	private void DisposeViewerWorld()
+	{
+		_scene?.Dispose();
+		_scene = null;
+		_mapTexture?.Dispose();
+		_mapTexture = null;
+		_mapWidget = null;
+		_mapLegend = null;
+		_debugOverlay = null;
+		_controlsOverlay = null;
 	}
 
 	private void ApplyViewVisibility()
@@ -111,31 +197,43 @@ public class UnboundRealmsGame : Game
 
 	protected override void Update(GameTime gameTime)
 	{
+		ProcessUIActions();
+
 		var keyboard = Keyboard.GetState();
 		if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed || keyboard.IsKeyDown(Keys.Escape))
 			Exit();
 
-		if (keyboard.IsKeyDown(Keys.Tab) && _previousKeyboard.IsKeyUp(Keys.Tab))
+		if (_screen == GameScreen.Viewer)
 		{
-			_terrainView = !_terrainView;
-			_previousMouse = Mouse.GetState();
+			if (keyboard.IsKeyDown(Keys.Tab) && _previousKeyboard.IsKeyUp(Keys.Tab))
+			{
+				_terrainView = !_terrainView;
+				_previousMouse = Mouse.GetState();
+			}
+
+			if (keyboard.IsKeyDown(Keys.M) && _previousKeyboard.IsKeyUp(Keys.M) && _terrainView)
+			{
+				_terrainView = false;
+				_previousMouse = Mouse.GetState();
+			}
+
+			if (keyboard.IsKeyDown(Keys.F2) && _previousKeyboard.IsKeyUp(Keys.F2))
+				_showDebugOverlay = !_showDebugOverlay;
+
+			ApplyViewVisibility();
+
+			if (_terrainView)
+				UpdateCamera(gameTime, keyboard);
 		}
 
-		if (keyboard.IsKeyDown(Keys.M) && _previousKeyboard.IsKeyUp(Keys.M) && _terrainView)
-		{
-			_terrainView = false;
-			_previousMouse = Mouse.GetState();
-		}
-
-		if (keyboard.IsKeyDown(Keys.F2) && _previousKeyboard.IsKeyUp(Keys.F2))
-			_showDebugOverlay = !_showDebugOverlay;
-
-		ApplyViewVisibility();
-
-		if (_terrainView)
-			UpdateCamera(gameTime, keyboard);
 		_previousKeyboard = keyboard;
 		base.Update(gameTime);
+	}
+
+	private void ProcessUIActions()
+	{
+		while (_uiActions.TryDequeue(out var action))
+			action();
 	}
 
 	private void UpdateCamera(GameTime gameTime, KeyboardState keyboard)
@@ -195,7 +293,7 @@ public class UnboundRealmsGame : Game
 
 	protected override void Draw(GameTime gameTime)
 	{
-		if (_terrainView)
+		if (_screen == GameScreen.Viewer)
 		{
 			_renderer!.BeginFrame(_camera);
 			_renderer.Clear(new Color(135, 180, 230));
@@ -218,10 +316,9 @@ public class UnboundRealmsGame : Game
 	{
 		if (disposing)
 		{
-			_scene?.Dispose();
+			DisposeViewerWorld();
 			_renderer?.Dispose();
 			_desktop?.Dispose();
-			_mapTexture?.Dispose();
 		}
 
 		base.Dispose(disposing);
