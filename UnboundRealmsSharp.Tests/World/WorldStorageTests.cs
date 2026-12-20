@@ -62,8 +62,6 @@ public class WorldStorageTests : IDisposable
 		var root = document.RootElement;
 		Assert.Equal(1, root.GetProperty("version").GetInt32());
 		Assert.Equal("Skyrim", root.GetProperty("name").GetString());
-		Assert.Equal(map.Width, root.GetProperty("width").GetInt32());
-		Assert.Equal(map.Height, root.GetProperty("height").GetInt32());
 		Assert.Equal(map.RiverThreshold, root.GetProperty("riverThreshold").GetSingle());
 		var savedParameters = root.GetProperty("parameters");
 		Assert.Equal(12345, savedParameters.GetProperty("seed").GetInt32());

@@ -10,7 +10,7 @@ public class TerrainSplatMapBuilderTests
 	private static WorldMap CreateMap(MapTileType tileType, float height = 0.5f)
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 1, Elevation = 100f, WaterLevel = 0.35f };
-		var map = new WorldMap(parameters, 17, 17);
+		var map = new WorldMap(parameters);
 		foreach (var tile in map.Tiles)
 		{
 			tile.Height = height;

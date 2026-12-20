@@ -128,7 +128,7 @@ public class RegionPartitionerTests
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 4, WaterLevel = 0.35f };
 
-		var map = WorldTestHelpers.CreateFlatMap(parameters, 20, 20, 0.5f);
+		var map = WorldTestHelpers.CreateFlatMap(parameters, 0.5f);
 		new RegionPartitioner(5).Generate(map);
 
 		Assert.Equal(5, map.RegionCount);
@@ -149,7 +149,7 @@ public class RegionPartitionerTests
 
 		Assert.Equal(map.Tiles.Count, totalSize);
 
-		var single = WorldTestHelpers.CreateFlatMap(parameters, 20, 20, 0.5f);
+		var single = WorldTestHelpers.CreateFlatMap(parameters, 0.5f);
 		new RegionPartitioner(1).Generate(single);
 		Assert.Equal(1, single.RegionCount);
 	}
@@ -158,7 +158,7 @@ public class RegionPartitionerTests
 	public void BalancedRegions_HaveEqualSizesAndRemainConnected()
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 4, WaterLevel = 0.35f };
-		var map = WorldTestHelpers.CreateFlatMap(parameters, 40, 40, 0.5f);
+		var map = WorldTestHelpers.CreateFlatMap(parameters, 0.5f);
 
 		new RegionPartitioner(4).Generate(map);
 
@@ -178,7 +178,7 @@ public class RegionPartitionerTests
 	public void DisconnectedIslands_AreAttachedWhenOneRegionRequested()
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 1, WaterLevel = 0.35f };
-		var map = WorldTestHelpers.CreateFlatMap(parameters, 5, 5, 0.1f);
+		var map = WorldTestHelpers.CreateFlatMap(parameters, 0.1f);
 		map[0, 0].Height = 0.8f;
 		map[4, 4].Height = 0.8f;
 
@@ -196,7 +196,7 @@ public class RegionPartitionerTests
 	public void DisconnectedIslands_GetSeparateRegionsWhenRequested()
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 1, WaterLevel = 0.35f };
-		var map = WorldTestHelpers.CreateFlatMap(parameters, 5, 5, 0.1f);
+		var map = WorldTestHelpers.CreateFlatMap(parameters, 0.1f);
 		map[0, 0].Height = 0.8f;
 		map[4, 4].Height = 0.8f;
 
@@ -215,7 +215,7 @@ public class RegionPartitionerTests
 	public void NoLand_ProducesNoRegions()
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 1, WaterLevel = 0.35f };
-		var map = WorldTestHelpers.CreateFlatMap(parameters, 5, 5, 0.1f);
+		var map = WorldTestHelpers.CreateFlatMap(parameters, 0.1f);
 
 		new RegionPartitioner(3).Generate(map);
 
@@ -227,7 +227,7 @@ public class RegionPartitionerTests
 	public void LakeTiles_BelongToRegions()
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 1, WaterLevel = 0.35f };
-		var map = WorldTestHelpers.CreateFlatMap(parameters, 2, 2, 0.1f);
+		var map = WorldTestHelpers.CreateFlatMap(parameters, 0.1f);
 		WorldTestHelpers.CreateLake(map, 0.5f, (1, 1));
 
 		new RegionPartitioner(1).Generate(map);

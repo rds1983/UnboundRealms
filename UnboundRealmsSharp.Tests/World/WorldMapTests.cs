@@ -21,21 +21,16 @@ public class WorldMapTests
 	}
 
 	[Fact]
-	public void CustomSize_IndexerMatchesRowMajorTiles()
+	public void Indexer_MatchesRowMajorTiles()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 1 };
-		var map = new WorldMap(parameters, 3, 2);
-
-		Assert.Equal(3, map.Width);
-		Assert.Equal(2, map.Height);
-		Assert.Equal(6, map.Tiles.Count);
+		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 1 });
 
 		for (var y = 0; y < map.Height; y++)
 		for (var x = 0; x < map.Width; x++)
 			Assert.Same(map.Tiles[y * map.Width + x], map[x, y]);
 
 		map[1, 1].Height = 0.75f;
-		Assert.Equal(0.75f, map.Tiles[4].Height);
+		Assert.Equal(0.75f, map.Tiles[map.Width + 1].Height);
 	}
 
 	[Fact]
@@ -60,29 +55,26 @@ public class WorldMapTests
 	[Fact]
 	public void InvalidConstruction_Throws()
 	{
-		var parameters = new WorldParameters();
-
 		Assert.Throws<ArgumentNullException>(() => new WorldMap(null!));
 		Assert.Throws<ArgumentOutOfRangeException>(() => new WorldMap(new WorldParameters { Size = 0 }));
-		Assert.Throws<ArgumentOutOfRangeException>(() => new WorldMap(parameters, 1, 2));
-		Assert.Throws<ArgumentOutOfRangeException>(() => new WorldMap(parameters, 2, 1));
 	}
 
 	[Fact]
 	public void InBounds_ChecksMapExtent()
 	{
-		var map = new WorldMap(new WorldParameters { Size = 1 }, 2, 2);
+		var map = new WorldMap(new WorldParameters { Size = 1 });
+		var last = map.Width - 1;
 
 		Assert.True(map.InBounds(0, 0));
-		Assert.True(map.InBounds(1, 1));
+		Assert.True(map.InBounds(last, last));
 		Assert.False(map.InBounds(-1, 0));
-		Assert.False(map.InBounds(2, 1));
+		Assert.False(map.InBounds(map.Width, 1));
 	}
 
 	[Fact]
 	public void WaterBodyMetadata_IsTracked()
 	{
-		var map = new WorldMap(new WorldParameters { Size = 1 }, 4, 4);
+		var map = new WorldMap(new WorldParameters { Size = 1 });
 
 		Assert.Equal(0, map.WaterBodyCount);
 		Assert.Equal(0, map.LakeCount);
@@ -118,7 +110,7 @@ public class WorldMapTests
 	[Fact]
 	public void RegionMetadata_IsTracked()
 	{
-		var map = new WorldMap(new WorldParameters { Size = 1 }, 2, 2);
+		var map = new WorldMap(new WorldParameters { Size = 1 });
 
 		Assert.Equal(0, map.RegionCount);
 		Assert.Empty(map.Regions);
@@ -144,7 +136,7 @@ public class WorldMapTests
 	[Fact]
 	public void RegionName_IsSetOnRegionAndAccessibleFromTile()
 	{
-		var map = new WorldMap(new WorldParameters { Size = 1 }, 2, 2);
+		var map = new WorldMap(new WorldParameters { Size = 1 });
 		var region = map.AddRegion(1);
 
 		Assert.False(region.HasName);
@@ -164,7 +156,7 @@ public class WorldMapTests
 	[Fact]
 	public void NamesAndWaterBodyState_AreTracked()
 	{
-		var map = new WorldMap(new WorldParameters { Size = 1 }, 2, 2);
+		var map = new WorldMap(new WorldParameters { Size = 1 });
 		var lake = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 1, 1, 1, 1);
 		map[1, 1].WaterBody = lake;
 
@@ -196,7 +188,7 @@ public class WorldMapTests
 	[Fact]
 	public void MapTileCount_Work()
 	{
-		var map = new WorldMap(new WorldParameters { Size = 1 }, 2, 2);
+		var map = new WorldMap(new WorldParameters { Size = 1 });
 
 		map[0, 0].MapTile = MapTileType.River;
 		map[1, 0].MapTile = MapTileType.River;

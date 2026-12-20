@@ -18,11 +18,11 @@ public class TerrainPatchTests
 		Assert.InRange(actual.Z, expected.Z - tolerance, expected.Z + tolerance);
 	}
 
-	private static WorldMap CreatePlanarMap(WorldParameters parameters, int width = 17, int height = 17)
+	private static WorldMap CreatePlanarMap(WorldParameters parameters)
 	{
-		var map = new WorldMap(parameters, width, height);
-		for (var y = 0; y < height; y++)
-		for (var x = 0; x < width; x++)
+		var map = new WorldMap(parameters);
+		for (var y = 0; y < map.Height; y++)
+		for (var x = 0; x < map.Width; x++)
 			map[x, y].Height = 0.4f + SlopeX * x + SlopeZ * y;
 		return map;
 	}
@@ -167,7 +167,7 @@ public class TerrainPatchTests
 	public void Skirts_ExtendBelowEdgesAndFaceOutward()
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 1, Elevation = 100f };
-		var map = WorldTestHelpers.CreateFlatMap(parameters, 17, 17, 0.5f);
+		var map = WorldTestHelpers.CreateFlatMap(parameters, 0.5f);
 		var terrain = new Terrain(map);
 		var patch = terrain.Patches[0];
 		var mesh = patch.GenerateMeshData(map, 0);
@@ -217,23 +217,23 @@ public class TerrainPatchTests
 	[Fact]
 	public void PartialPatch_ClampsFinalEdges()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 2 };
-		var map = new WorldMap(parameters, 40, 20);
+		var parameters = new WorldParameters { Seed = 1, Size = 1 };
+		var map = new WorldMap(parameters);
 		WorldTestHelpers.FillHeights(map);
-		var terrain = new Terrain(map, patchSize: 32, detailLevels: 3);
+		var terrain = new Terrain(map, patchSize: 10, detailLevels: 3);
 		var patch = terrain.Patches[1];
 
-		Assert.Equal(2, terrain.Patches.Count);
-		Assert.Equal(32, patch.SampleX1);
-		Assert.Equal(39, patch.SampleX2);
+		Assert.Equal(4, terrain.Patches.Count);
+		Assert.Equal(10, patch.SampleX1);
+		Assert.Equal(16, patch.SampleX2);
 		Assert.Equal(0, patch.SampleZ1);
-		Assert.Equal(19, patch.SampleZ2);
+		Assert.Equal(10, patch.SampleZ2);
 
 		var mesh = patch.GenerateMeshData(map, 2);
 		Assert.Equal(5, mesh.Columns);
-		Assert.Equal(8, mesh.Rows);
-		Assert.Equal(40, mesh.Vertices.Length);
-		Assert.Equal(4 * 7 * 6, mesh.Indices.Length);
+		Assert.Equal(6, mesh.Rows);
+		Assert.Equal(30, mesh.Vertices.Length);
+		Assert.Equal(4 * 5 * 6, mesh.Indices.Length);
 
 		var step = 4;
 		var spanX = patch.SampleX2 - patch.SampleX1;
@@ -251,13 +251,13 @@ public class TerrainPatchTests
 			}
 		}
 
-		// Base sample offsets for the partial patch are 0, 4, 7 on X and 0, 4, 8, 12, 16, 19 on Z.
-		Assert.Equal(32 * map.SpacingMeters, mesh.Vertices[mesh.Columns + 1].Position.X, 4);
-		Assert.Equal(36 * map.SpacingMeters, mesh.Vertices[mesh.Columns + 2].Position.X, 4);
-		Assert.Equal(39 * map.SpacingMeters, mesh.Vertices[mesh.Columns + 3].Position.X, 4);
+		// Base sample offsets for the partial patch are 0, 4, 6 on X and 0, 4, 8, 10 on Z.
+		Assert.Equal(10 * map.SpacingMeters, mesh.Vertices[mesh.Columns + 1].Position.X, 4);
+		Assert.Equal(14 * map.SpacingMeters, mesh.Vertices[mesh.Columns + 2].Position.X, 4);
+		Assert.Equal(16 * map.SpacingMeters, mesh.Vertices[mesh.Columns + 3].Position.X, 4);
 		var lastBaseVertex = mesh.Vertices[(mesh.Rows - 2) * mesh.Columns + 3];
-		Assert.Equal(39 * map.SpacingMeters, lastBaseVertex.Position.X, 4);
-		Assert.Equal(19 * map.SpacingMeters, lastBaseVertex.Position.Z, 4);
+		Assert.Equal(16 * map.SpacingMeters, lastBaseVertex.Position.X, 4);
+		Assert.Equal(10 * map.SpacingMeters, lastBaseVertex.Position.Z, 4);
 	}
 
 	[Fact]
@@ -283,7 +283,7 @@ public class TerrainPatchTests
 	public void SplatParams_MapPatchBoundsToLocalUv()
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 4 };
-		var map = new WorldMap(parameters, 65, 65);
+		var map = new WorldMap(parameters);
 		var terrain = new Terrain(map);
 		var patch = terrain.Patches[0];
 		var min = patch.Bounds.Min;
@@ -308,7 +308,7 @@ public class TerrainPatchTests
 	public void SplatResolution_UsesTexelDensityWithBounds()
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 1 };
-		var map = new WorldMap(parameters, 17, 17);
+		var map = new WorldMap(parameters);
 		var terrain = new Terrain(map, patchSize: 1);
 		var patch = terrain.Patches[0];
 

@@ -73,20 +73,12 @@ public sealed class WorldMap
 	public Tile this[int x, int y] => _tiles[y * Width + x];
 
 	public WorldMap(WorldParameters parameters)
-		: this(ValidateParameters(parameters), parameters.Size * SamplesPerChunk + 1, parameters.Size * SamplesPerChunk + 1)
-	{
-	}
-
-	public WorldMap(WorldParameters parameters, int width, int height)
 	{
 		ValidateParameters(parameters);
 
-		if (width < 2)
-			throw new ArgumentOutOfRangeException(nameof(width), width, "Width must be at least 2.");
-		if (height < 2)
-			throw new ArgumentOutOfRangeException(nameof(height), height, "Height must be at least 2.");
-
 		Parameters = parameters;
+		var width = parameters.Size * SamplesPerChunk + 1;
+		var height = width;
 		Width = width;
 		Height = height;
 		SpacingMeters = parameters.WorldSizeMeters / (width - 1);

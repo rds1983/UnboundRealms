@@ -57,9 +57,9 @@ All world state lives in one mutable `WorldMap` (`UnboundRealmsSharp/World/World
 holding a row-major `Tile[]`. `WorldGenerator.Generate(WorldParameters)` creates the map and
 passes it to every generator.
 
-- Grid size: `Width = Height = Size * WorldMap.SamplesPerChunk + 1` (`SamplesPerChunk = 16`).
+- Grid size: `Width = Height = Size * WorldMap.SamplesPerChunk + 1` (`SamplesPerChunk = 16`);
+  dimensions are determined solely by `WorldParameters.Size`.
 - `SpacingMeters = WorldSizeMeters / (Width - 1)` (4 m per sample for 16 samples per 64 m chunk).
-- Custom sizes for tests/synthetic maps: `new WorldMap(parameters, width, height)`.
 
 `WorldMap` members:
 
@@ -226,9 +226,8 @@ not persist that style.
 `WorldMap` partitions itself into `WorldChunk` views on construction:
 
 - `ChunksPerRow = ceil((Width - 1) / SamplesPerChunk)`, `ChunksPerColumn` likewise for `Height`.
-- Each chunk covers `SamplesPerChunk × SamplesPerChunk` cells and up to `(SamplesPerChunk + 1)²`
-  tile samples (17×17 for a standard map), including border samples shared with neighboring
-  chunks; partial edge chunks are smaller for custom map sizes.
+- Each chunk covers `SamplesPerChunk × SamplesPerChunk` cells and `(SamplesPerChunk + 1)²`
+  tile samples (17×17), including border samples shared with neighboring chunks.
 - Chunks reference the same `Tile` objects as the map (no tile data duplication).
 
 `WorldMap` chunk API: `Chunks` (`IReadOnlyList<WorldChunk>`), `ChunkCount`, `ChunksPerRow`,

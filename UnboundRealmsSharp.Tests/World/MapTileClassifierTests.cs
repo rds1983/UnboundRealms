@@ -6,20 +6,20 @@ public class MapTileClassifierTests
 {
 	private static WorldParameters Parameters => new() { Seed = 1, Size = 1, WaterLevel = 0.35f, Elevation = 120f };
 
-	private static WorldMap CreateMap(int width, int height, params float[] heights) =>
-		WorldTestHelpers.CreateMap(Parameters, width, height, heights);
-
-	private static void SetBiomes(WorldMap map, params BiomeType[] biomes)
-	{
-		for (var i = 0; i < biomes.Length; i++)
-			map.Tiles[i].Biome = biomes[i];
-	}
+	private static WorldMap CreateMap() => new(Parameters);
 
 	[Fact]
 	public void WaterTiles_ClassifyDepthAndIce()
 	{
-		var map = CreateMap(2, 2, 0.1f, 0.3f, 0.34f, 0.36f);
-		SetBiomes(map, BiomeType.Ocean, BiomeType.Ocean, BiomeType.Ocean, BiomeType.Forest);
+		var map = CreateMap();
+		map[0, 0].Height = 0.1f;
+		map[1, 0].Height = 0.3f;
+		map[0, 1].Height = 0.34f;
+		map[1, 1].Height = 0.36f;
+		map[0, 0].Biome = BiomeType.Ocean;
+		map[1, 0].Biome = BiomeType.Ocean;
+		map[0, 1].Biome = BiomeType.Ocean;
+		map[1, 1].Biome = BiomeType.Forest;
 		map[0, 1].IsIce = true;
 
 		new MapTileClassifier().Classify(map);
@@ -33,8 +33,15 @@ public class MapTileClassifierTests
 	[Fact]
 	public void LandTiles_ClassifyAltitudeAndBiome()
 	{
-		var map = CreateMap(2, 2, 0.4f, 0.6f, 0.8f, 0.9f);
-		SetBiomes(map, BiomeType.Forest, BiomeType.Tundra, BiomeType.Desert, BiomeType.Snow);
+		var map = CreateMap();
+		map[0, 0].Height = 0.4f;
+		map[1, 0].Height = 0.6f;
+		map[0, 1].Height = 0.8f;
+		map[1, 1].Height = 0.9f;
+		map[0, 0].Biome = BiomeType.Forest;
+		map[1, 0].Biome = BiomeType.Tundra;
+		map[0, 1].Biome = BiomeType.Desert;
+		map[1, 1].Biome = BiomeType.Snow;
 
 		new MapTileClassifier().Classify(map);
 
@@ -47,10 +54,18 @@ public class MapTileClassifierTests
 	[Fact]
 	public void LowlandBiomes_MapToTileTypes()
 	{
-		var map = CreateMap(4, 2, 0.4f, 0.4f, 0.4f, 0.4f, 0.4f, 0.4f, 0.4f, 0.4f);
-		SetBiomes(map,
+		var map = CreateMap();
+		BiomeType[] biomes =
+		[
 			BiomeType.Desert, BiomeType.Tundra, BiomeType.Forest, BiomeType.Grassland,
-			BiomeType.Ice, BiomeType.Ocean, BiomeType.Ocean, BiomeType.Ocean);
+			BiomeType.Ice, BiomeType.Ocean, BiomeType.Ocean, BiomeType.Ocean
+		];
+		for (var i = 0; i < biomes.Length; i++)
+		{
+			var tile = map[i % 4, i / 4];
+			tile.Height = 0.4f;
+			tile.Biome = biomes[i];
+		}
 
 		new MapTileClassifier().Classify(map);
 
@@ -67,8 +82,13 @@ public class MapTileClassifierTests
 	[Fact]
 	public void LakeRiverWaterfall_PrecedenceAndFrozenLake()
 	{
-		var map = CreateMap(2, 2, 0.5f, 0.5f, 0.5f, 0.5f);
-		SetBiomes(map, BiomeType.Forest, BiomeType.Forest, BiomeType.Forest, BiomeType.Forest);
+		var map = CreateMap();
+		for (var y = 0; y < 2; y++)
+		for (var x = 0; x < 2; x++)
+		{
+			map[x, y].Height = 0.5f;
+			map[x, y].Biome = BiomeType.Forest;
+		}
 
 		var lake0 = WorldTestHelpers.CreateLake(map, 0.6f, (0, 0));
 		Assert.NotNull(lake0);
@@ -93,8 +113,9 @@ public class MapTileClassifierTests
 	[Fact]
 	public void RiverCell_MapsToRiver()
 	{
-		var map = CreateMap(2, 2, 0.5f, 0.5f, 0.5f, 0.5f);
-		SetBiomes(map, BiomeType.Forest, BiomeType.Forest, BiomeType.Forest, BiomeType.Forest);
+		var map = CreateMap();
+		map[0, 0].Height = 0.5f;
+		map[0, 0].Biome = BiomeType.Forest;
 		map[0, 0].IsRiver = true;
 
 		new MapTileClassifier().Classify(map);
@@ -105,8 +126,15 @@ public class MapTileClassifierTests
 	[Fact]
 	public void IceMask_OverridesWaterAndLakeFreezing()
 	{
-		var map = CreateMap(2, 2, 0.3f, 0.5f, 0.5f, 0.3f);
-		SetBiomes(map, BiomeType.Ocean, BiomeType.Forest, BiomeType.Forest, BiomeType.Ocean);
+		var map = CreateMap();
+		map[0, 0].Height = 0.3f;
+		map[1, 0].Height = 0.5f;
+		map[0, 1].Height = 0.5f;
+		map[1, 1].Height = 0.3f;
+		map[0, 0].Biome = BiomeType.Ocean;
+		map[1, 0].Biome = BiomeType.Forest;
+		map[0, 1].Biome = BiomeType.Forest;
+		map[1, 1].Biome = BiomeType.Ocean;
 		map[1, 0].IsIce = true;
 		WorldTestHelpers.CreateLake(map, 0.6f, (0, 1));
 		map[0, 1].IsIce = true;
@@ -122,8 +150,19 @@ public class MapTileClassifierTests
 	[Fact]
 	public void DeepWater_ThresholdIsHalfTheWaterLevel()
 	{
-		var map = CreateMap(3, 2, 0.1f, 0.2f, 0.3f, 0.5f, 0.1f, 0.2f);
-		SetBiomes(map, BiomeType.Ocean, BiomeType.Ocean, BiomeType.Ocean, BiomeType.Forest, BiomeType.Ocean, BiomeType.Ocean);
+		var map = CreateMap();
+		map[0, 0].Height = 0.1f;
+		map[1, 0].Height = 0.2f;
+		map[2, 0].Height = 0.3f;
+		map[0, 1].Height = 0.5f;
+		map[1, 1].Height = 0.1f;
+		map[2, 1].Height = 0.2f;
+		map[0, 0].Biome = BiomeType.Ocean;
+		map[1, 0].Biome = BiomeType.Ocean;
+		map[2, 0].Biome = BiomeType.Ocean;
+		map[0, 1].Biome = BiomeType.Forest;
+		map[1, 1].Biome = BiomeType.Ocean;
+		map[2, 1].Biome = BiomeType.Ocean;
 
 		new MapTileClassifier().Classify(map);
 

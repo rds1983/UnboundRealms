@@ -9,8 +9,8 @@ public class MapLabelGeneratorTests
 	[Fact]
 	public void RegionLabel_AnchorsNearCentroid()
 	{
-		var map = new WorldMap(Parameters, 5, 5);
-		var region = map.AddRegion(25);
+		var map = new WorldMap(Parameters);
+		var region = map.AddRegion(map.Tiles.Count);
 		region.Name = "Falmarch";
 		foreach (var tile in map.Tiles)
 			tile.Region = region;
@@ -20,32 +20,35 @@ public class MapLabelGeneratorTests
 		var label = Assert.Single(labels);
 		Assert.Equal("Falmarch", label.Text);
 		Assert.Equal(WorldMapLabelKind.Region, label.Kind);
-		Assert.Equal(25, label.TileCount);
-		Assert.Equal(2, label.TileX);
-		Assert.Equal(2, label.TileY);
+		Assert.Equal(map.Tiles.Count, label.TileCount);
+		Assert.Equal(8, label.TileX);
+		Assert.Equal(8, label.TileY);
 		Assert.Same(region, map[label.TileX, label.TileY].Region);
 	}
 
 	[Fact]
 	public void RegionLabels_AreOrderedBySize()
 	{
-		var map = new WorldMap(Parameters, 8, 8);
-		var big = map.AddRegion(48);
-		var small = map.AddRegion(16);
+		var map = new WorldMap(Parameters);
+		var splitX = 10;
+		var bigSize = splitX * map.Height;
+		var smallSize = (map.Width - splitX) * map.Height;
+		var big = map.AddRegion(bigSize);
+		var small = map.AddRegion(smallSize);
 		big.Name = "Big Hold";
 		small.Name = "Small Hold";
 
-		for (var y = 0; y < 8; y++)
-		for (var x = 0; x < 8; x++)
-			map[x, y].Region = x < 6 ? big : small;
+		for (var y = 0; y < map.Height; y++)
+		for (var x = 0; x < map.Width; x++)
+			map[x, y].Region = x < splitX ? big : small;
 
 		var labels = new MapLabelGenerator().Generate(map);
 
 		Assert.Equal(2, labels.Count);
 		Assert.Equal("Big Hold", labels[0].Text);
-		Assert.Equal(48, labels[0].TileCount);
+		Assert.Equal(bigSize, labels[0].TileCount);
 		Assert.Equal("Small Hold", labels[1].Text);
-		Assert.Equal(16, labels[1].TileCount);
+		Assert.Equal(smallSize, labels[1].TileCount);
 		Assert.Same(big, map[labels[0].TileX, labels[0].TileY].Region);
 		Assert.Same(small, map[labels[1].TileX, labels[1].TileY].Region);
 	}
@@ -53,7 +56,7 @@ public class MapLabelGeneratorTests
 	[Fact]
 	public void LakeAndRiverLabels_RespectThresholdsAndOrder()
 	{
-		var map = new WorldMap(Parameters, 10, 10);
+		var map = new WorldMap(Parameters);
 		var bigLakeBody = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 24, 0, 0, 7, 2);
 		bigLakeBody.Name = "Lake Big";
 		var smallLakeBody = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 4, 8, 8, 9, 9);
@@ -98,9 +101,9 @@ public class MapLabelGeneratorTests
 	[Fact]
 	public void UnnamedEntries_AreSkipped()
 	{
-		var map = new WorldMap(Parameters, 4, 4);
-		var region = map.AddRegion(16);
-		var lake = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 16, 0, 0, 3, 3);
+		var map = new WorldMap(Parameters);
+		var region = map.AddRegion(map.Tiles.Count);
+		var lake = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, map.Tiles.Count, 0, 0, map.Width - 1, map.Height - 1);
 		foreach (var tile in map.Tiles)
 		{
 			tile.Region = region;

@@ -12,7 +12,7 @@ public class WaterMeshBuilderTests
 	[Fact]
 	public void LakeMesh_CoversFootprintPlusBorderRing()
 	{
-		var map = new WorldMap(Parameters, 5, 5);
+		var map = new WorldMap(Parameters);
 		var lake = WorldTestHelpers.CreateLake(map, 0.6f, (1, 1), (2, 1));
 		var spacing = map.SpacingMeters;
 
@@ -45,7 +45,7 @@ public class WaterMeshBuilderTests
 	[Fact]
 	public void LakeMesh_AtMapEdge_StaysWithinTerrain()
 	{
-		var map = new WorldMap(Parameters, 3, 3);
+		var map = new WorldMap(Parameters);
 		var lake = WorldTestHelpers.CreateLake(map, 0.5f, (0, 0));
 		var spacing = map.SpacingMeters;
 
@@ -53,15 +53,15 @@ public class WaterMeshBuilderTests
 
 		foreach (var vertex in mesh.Vertices)
 		{
-			Assert.InRange(vertex.Position.X, 0f, 2f * spacing);
-			Assert.InRange(vertex.Position.Z, 0f, 2f * spacing);
+			Assert.InRange(vertex.Position.X, 0f, spacing);
+			Assert.InRange(vertex.Position.Z, 0f, spacing);
 		}
 	}
 
 	[Fact]
 	public void SeparateBodies_UseTheirOwnSurfaceHeights()
 	{
-		var map = new WorldMap(Parameters, 6, 6);
+		var map = new WorldMap(Parameters);
 		var low = WorldTestHelpers.CreateLake(map, 0.5f, (1, 1));
 		var high = WorldTestHelpers.CreateLake(map, 0.8f, (4, 4));
 
@@ -76,7 +76,7 @@ public class WaterMeshBuilderTests
 	[Fact]
 	public void OceanMesh_FollowsAllBelowWaterLevelCells()
 	{
-		var map = WorldTestHelpers.CreateFlatMap(Parameters, 4, 4, 0.6f);
+		var map = WorldTestHelpers.CreateFlatMap(Parameters, 0.6f);
 		var ocean = map.AddWaterBody(WaterBodyKind.Ocean, 0.35f, 3, 0, 0, 1, 1);
 		map[0, 0].Height = 0.2f;
 		map[1, 0].Height = 0.2f;
@@ -99,7 +99,7 @@ public class WaterMeshBuilderTests
 	[Fact]
 	public void MeshBuilder_ValidatesInputs()
 	{
-		var map = new WorldMap(Parameters, 3, 3);
+		var map = new WorldMap(Parameters);
 		var lake = WorldTestHelpers.CreateLake(map, 0.5f, (1, 1));
 
 		Assert.Throws<ArgumentNullException>(() => WaterMeshBuilder.Build(null!, lake));

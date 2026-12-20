@@ -187,11 +187,11 @@ public sealed class WorldStorage
 		WorldMap map;
 		try
 		{
-			map = new WorldMap(definition.Parameters.ToParameters(), definition.Width, definition.Height);
+			map = new WorldMap(definition.Parameters.ToParameters());
 		}
 		catch (ArgumentException ex)
 		{
-			throw new InvalidDataException($"World \"{trimmed}\" has invalid dimensions or parameters: {ex.Message}", ex);
+			throw new InvalidDataException($"World \"{trimmed}\" has invalid parameters: {ex.Message}", ex);
 		}
 
 		if (!float.IsFinite(definition.RiverThreshold) || definition.RiverThreshold <= 0f)
@@ -243,8 +243,6 @@ public sealed class WorldStorage
 			Version = CurrentVersion,
 			Name = name,
 			Parameters = SavedParameters.From(map.Parameters),
-			Width = map.Width,
-			Height = map.Height,
 			RiverThreshold = map.RiverThreshold,
 			TileData = CompressTiles(map)
 		};
@@ -423,8 +421,6 @@ public sealed class WorldStorage
 		public int Version { get; set; }
 		public string Name { get; set; } = string.Empty;
 		public SavedParameters? Parameters { get; set; }
-		public int Width { get; set; }
-		public int Height { get; set; }
 		public float RiverThreshold { get; set; }
 		public List<SavedWaterBody> WaterBodies { get; set; } = [];
 		public List<SavedRegion> Regions { get; set; } = [];

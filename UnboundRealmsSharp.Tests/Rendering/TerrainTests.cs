@@ -45,20 +45,20 @@ public class TerrainTests
 		Assert.Equal((32, 32, 64, 64), (p3.SampleX1, p3.SampleZ1, p3.SampleX2, p3.SampleZ2));
 		Assert.Equal(3, p3.Index);
 
-		// Non-divisible map sizes produce a partial edge patch rather than a gap.
-		var partialMap = new WorldMap(new WorldParameters { Seed = 1, Size = 2 }, 40, 20);
-		var partialTerrain = new Terrain(partialMap, patchSize: 32);
-		Assert.Equal(2, partialTerrain.Patches.Count);
-		Assert.Equal((0, 0, 32, 19), (
-			partialTerrain.Patches[0].SampleX1,
-			partialTerrain.Patches[0].SampleZ1,
-			partialTerrain.Patches[0].SampleX2,
-			partialTerrain.Patches[0].SampleZ2));
-		Assert.Equal((32, 0, 39, 19), (
+		// Non-divisible patch sizes produce partial edge patches rather than gaps.
+		var partialMap = new WorldMap(new WorldParameters { Seed = 1, Size = 2 });
+		var partialTerrain = new Terrain(partialMap, patchSize: 20);
+		Assert.Equal(4, partialTerrain.Patches.Count);
+		Assert.Equal((20, 0, 32, 20), (
 			partialTerrain.Patches[1].SampleX1,
 			partialTerrain.Patches[1].SampleZ1,
 			partialTerrain.Patches[1].SampleX2,
 			partialTerrain.Patches[1].SampleZ2));
+		Assert.Equal((0, 20, 20, 32), (
+			partialTerrain.Patches[2].SampleX1,
+			partialTerrain.Patches[2].SampleZ1,
+			partialTerrain.Patches[2].SampleX2,
+			partialTerrain.Patches[2].SampleZ2));
 	}
 
 	[Fact]
@@ -109,7 +109,7 @@ public class TerrainTests
 	public void GetHeight_BilinearlyInterpolatesWithinCells()
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 1, Elevation = 100f };
-		var map = new WorldMap(parameters, 5, 4);
+		var map = new WorldMap(parameters);
 		for (var z = 0; z < map.Height; z++)
 		for (var x = 0; x < map.Width; x++)
 			map[x, z].Height = 0.1f + 0.1f * x + 0.05f * z;
@@ -129,22 +129,25 @@ public class TerrainTests
 	public void GetHeight_ClampsToMapBounds()
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 1, Elevation = 100f };
-		var map = new WorldMap(parameters, 5, 4);
+		var map = new WorldMap(parameters);
 		for (var z = 0; z < map.Height; z++)
 		for (var x = 0; x < map.Width; x++)
 			map[x, z].Height = 0.1f + 0.1f * x + 0.05f * z;
 
 		var terrain = new Terrain(map);
 
-		Assert.Equal(0.1f * parameters.Elevation, terrain.GetHeight(-1000f, -1000f), 3);
-		Assert.Equal((0.1f + 0.4f + 0.15f) * parameters.Elevation, terrain.GetHeight(100000f, 100000f), 3);
+		Assert.Equal(map[0, 0].Height * parameters.Elevation, terrain.GetHeight(-1000f, -1000f), 3);
+		Assert.Equal(
+			map[map.Width - 1, map.Height - 1].Height * parameters.Elevation,
+			terrain.GetHeight(100000f, 100000f),
+			3);
 	}
 
 	[Fact]
 	public void GetHeight_FlatMapReturnsSurfaceHeight()
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 1, Elevation = 80f };
-		var map = WorldTestHelpers.CreateFlatMap(parameters, 17, 17, 0.25f);
+		var map = WorldTestHelpers.CreateFlatMap(parameters, 0.25f);
 		var terrain = new Terrain(map);
 
 		Assert.Equal(0.25f * parameters.Elevation, terrain.GetHeight(33f, 47f), 4);
@@ -293,7 +296,7 @@ public class TerrainTests
 	public void SelectLod_PatchInsideCameraReturnsFinestLevel()
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 1, Elevation = 100f };
-		var map = WorldTestHelpers.CreateFlatMap(parameters, 17, 17, 0.5f);
+		var map = WorldTestHelpers.CreateFlatMap(parameters, 0.5f);
 		var terrain = new Terrain(map);
 		var patch = terrain.Patches[0];
 		var camera = new Camera
