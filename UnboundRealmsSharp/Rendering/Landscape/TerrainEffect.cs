@@ -15,6 +15,18 @@ public sealed class TerrainEffect : BaseEffect
 	private readonly Texture2D _rockTexture;
 	private readonly Texture2D _snowTexture;
 	private readonly Texture2D _sandTexture;
+	private readonly EffectParameter _viewProjectionParameter;
+	private readonly EffectParameter _sunDirectionParameter;
+	private readonly EffectParameter _sunColorParameter;
+	private readonly EffectParameter _ambientColorParameter;
+	private readonly EffectParameter _splatParamsParameter;
+	private readonly EffectParameter _detailTilingParameter;
+	private readonly EffectParameter _tintParameter;
+	private readonly EffectParameter _splatMapParameter;
+	private readonly EffectParameter _grassMapParameter;
+	private readonly EffectParameter _rockMapParameter;
+	private readonly EffectParameter _snowMapParameter;
+	private readonly EffectParameter _sandMapParameter;
 
 	private Vector3 _sunDirection = Vector3.Normalize(new Vector3(-0.35f, 0.85f, -0.4f));
 	private Vector3 _sunColor = new(0.95f, 0.9f, 0.8f);
@@ -92,11 +104,24 @@ public sealed class TerrainEffect : BaseEffect
 		_rockTexture = TextureAssetLoader.LoadFromFile("Assets/Textures/terrain_rock.png");
 		_snowTexture = TextureAssetLoader.LoadFromFile("Assets/Textures/terrain_snow.png");
 		_sandTexture = TextureAssetLoader.LoadFromFile("Assets/Textures/terrain_sand.png");
+
+		_viewProjectionParameter = GetParameter("cViewProjection");
+		_sunDirectionParameter = GetParameter("cSunDirection");
+		_sunColorParameter = GetParameter("cSunColor");
+		_ambientColorParameter = GetParameter("cAmbientColor");
+		_splatParamsParameter = GetParameter("cSplatParams");
+		_detailTilingParameter = GetParameter("cDetailTiling");
+		_tintParameter = GetParameter("cTint");
+		_splatMapParameter = GetParameter("SplatMap");
+		_grassMapParameter = GetParameter("GrassMap");
+		_rockMapParameter = GetParameter("RockMap");
+		_snowMapParameter = GetParameter("SnowMap");
+		_sandMapParameter = GetParameter("SandMap");
 	}
 
 	protected override void UpdateMatrixParameters()
 	{
-		GetParameter("cViewProjection").SetValue(ViewProjection);
+		_viewProjectionParameter.SetValue(ViewProjection);
 	}
 
 	protected override void OnApply()
@@ -112,21 +137,21 @@ public sealed class TerrainEffect : BaseEffect
 
 	private void UpdateTerrainParameters()
 	{
-		GetParameter("cSunDirection").SetValue(_sunDirection);
-		GetParameter("cSunColor").SetValue(_sunColor);
-		GetParameter("cAmbientColor").SetValue(_ambientColor);
-		GetParameter("cSplatParams").SetValue(new Vector4(
+		_sunDirectionParameter.SetValue(_sunDirection);
+		_sunColorParameter.SetValue(_sunColor);
+		_ambientColorParameter.SetValue(_ambientColor);
+		_splatParamsParameter.SetValue(new Vector4(
 			1f / (_map.Width * _map.SpacingMeters),
 			1f / (_map.Height * _map.SpacingMeters),
 			0.5f / _map.Width,
 			0.5f / _map.Height));
-		GetParameter("cDetailTiling").SetValue(new Vector2(_detailTiling, _detailTiling));
-		GetParameter("cTint").SetValue(_tint);
-		GetParameter("SplatMap").SetValue(_splatTexture);
-		GetParameter("GrassMap").SetValue(_grassTexture);
-		GetParameter("RockMap").SetValue(_rockTexture);
-		GetParameter("SnowMap").SetValue(_snowTexture);
-		GetParameter("SandMap").SetValue(_sandTexture);
+		_detailTilingParameter.SetValue(new Vector2(_detailTiling, _detailTiling));
+		_tintParameter.SetValue(_tint);
+		_splatMapParameter.SetValue(_splatTexture);
+		_grassMapParameter.SetValue(_grassTexture);
+		_rockMapParameter.SetValue(_rockTexture);
+		_snowMapParameter.SetValue(_snowTexture);
+		_sandMapParameter.SetValue(_sandTexture);
 	}
 
 	protected override void Dispose(bool disposing)

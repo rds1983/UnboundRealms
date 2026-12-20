@@ -41,7 +41,7 @@ XNAssets / DigitalRiseModel.
 ```bash
 dotnet tool restore                # restore efscriptgen local tool
 dotnet efscriptgen UnboundRealmsSharp/Effects
-UnboundRealmsSharp\Effects\MonoGameOGL\compile_Terrain.bat
+UnboundRealmsSharp\Effects\MonoGameOGL\compile_all.bat
 cd UnboundRealmsSharp\Ui && myra-export DebugOverlay.xmmp
 cd ..\..
 dotnet build UnboundRealmsSharp.slnx

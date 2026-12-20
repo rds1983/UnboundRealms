@@ -114,6 +114,14 @@ using clamped bilinear interpolation between neighbouring heightfield samples (a
 GPlayEngine's `Terrain::getHeight` / `HeightField::getHeight`). Map-click travel currently
 still places the camera from exact tile heights, which match this sampling at sample positions.
 
+## Sky and Sun
+
+`SkyEffect` (`Rendering/Sky/SkyEffect.cs`) renders a full-screen procedural sky before the
+terrain (`Renderer.DrawFullScreen`) with a vertical zenith-to-horizon gradient, ground fade below
+the horizon, horizon haze, sun halo, and soft sun disc. `Scene` shares its `SunDirection` and
+`SunColor` with `TerrainEffect` so terrain lighting matches the visible sun; `AmbientColor` and
+sky colors are configurable through `Scene` / `SkyEffect`. See [rendering.md](rendering.md).
+
 ## Terrain Shader
 
 `UnboundRealmsSharp/Effects/Terrain.fx` is compiled for MonoGame OpenGL with `efscriptgen` +
@@ -121,10 +129,10 @@ still places the camera from exact tile heights, which match this sampling at sa
 
 ```bash
 dotnet efscriptgen UnboundRealmsSharp/Effects
-UnboundRealmsSharp\Effects\MonoGameOGL\compile_Terrain.bat
+UnboundRealmsSharp\Effects\MonoGameOGL\compile_all.bat
 ```
 
-This produces `Effects/MonoGameOGL/bin/Terrain.efb`, copied to the build output by the csproj.
+This produces `Effects/MonoGameOGL/bin/Terrain.efb` (and `Sky.efb`), copied to the build output by the csproj.
 Generated `Effects/MonoGameOGL/`, `Effects/MonoGameDX11/`, and `Effects/FNA/` folders are
 git-ignored.
 
@@ -172,8 +180,9 @@ effect, owns the splat texture and the four material textures, and updates all t
 parameters on demand in `OnApply` (with `cViewProjection` updated when its matrices change);
 `CompiledEffectLoader` loads `Effects/MonoGameOGL/bin/Terrain.efb`.
 
-`Scene` (`Rendering/Scene.cs`) is the high-level scene renderer (currently terrain-only; later
-visual objects are added here). It owns the `TerrainEffect`, calls `Terrain.GenerateLods` on
+`Scene` (`Rendering/Scene.cs`) is the high-level scene renderer (currently sky and terrain; later
+visual objects are added here). It owns the `SkyEffect` and `TerrainEffect`, draws the sky before
+the terrain, calls `Terrain.GenerateLods` on
 startup so each `TerrainPatch` generates its array of GPU `DrModelMeshPart` LOD levels (vertex
 buffer, 32-bit index buffer, triangle-list primitive type, bounding sphere from the patch base
 bounds excluding skirts), then each frame asks each patch for its camera-selected part

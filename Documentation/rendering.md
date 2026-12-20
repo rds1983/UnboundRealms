@@ -27,6 +27,10 @@ Responsibilities:
   `Projection` matrices from the transform and frame camera, applies the effect's passes
   (switching effects as needed), binds the vertex/index buffers, and calls
   `DrawIndexedPrimitives` with the part's `VertexOffset`, `StartIndex`, and `PrimitiveCount`.
+- **Full-screen passes** — `DrawFullScreen(effect)` draws a clip-space full-screen triangle
+  (created lazily on the GPU) with depth testing and culling disabled, then restores the
+  previous device states. Used by the sky; the effect receives the frame camera's
+  view/projection and the identity world matrix, and counts as one draw call.
 - **Debug bounding spheres** — when `DebugSettings.DrawBoundingSphere` is true,
   `DrawMeshPart` draws the mesh's transformed bounding sphere right after the mesh using
   `DrawBoundingSphere`: an ordinary MonoGame `BasicEffect` plus a unit wireframe sphere
@@ -69,6 +73,19 @@ world splat texture and the four material textures, exposes `SunDirection`, `Sun
 `AmbientColor`, and `DetailTiling` properties with dirty tracking, pushes `cViewProjection` in
 `UpdateMatrixParameters`, and pushes the terrain uniforms/textures in `OnApply` when dirty.
 
+`SkyEffect : BaseEffect` (`Rendering/Sky/SkyEffect.cs`) loads `Effects/MonoGameOGL/bin/Sky.efb`
+and renders a procedural sky and sun atmosphere: a zenith-to-horizon vertical gradient, ground
+fade below the horizon, horizon haze, a warm scattering glow around the sun, and a soft sun disc
+(`SunSize` angular radius in radians). `UpdateMatrixParameters` derives
+`cInverseViewProjection` and `cCameraPosition` from the current camera matrices so the pixel
+shader reconstructs view rays for every pixel; exposed color/atmosphere properties are pushed when
+dirty. `Scene` owns the `SkyEffect` and the `TerrainEffect`, keeps their sun direction/color in
+sync (and exposes `Scene.SunDirection`, `Scene.SunColor`, `Scene.AmbientColor`, and `Scene.Sky`),
+and draws the sky first via `renderer.DrawFullScreen(_skyEffect)` before the terrain patches.
+
+Both effects resolve their `EffectParameter` references once in the constructor and store them in
+fields, so applying a pass never performs linear name lookups through `Effect.Parameters`.
+
 `CompiledEffectLoader.LoadBytes(name)` reads `Effects/MonoGameOGL/bin/<name>.efb` and gives a
 clear error when the effect has not been compiled.
 
@@ -77,10 +94,11 @@ clear error when the effect has not been compiled.
 Scene renderers are high-level helpers: they own scene data, GPU meshes, culling/LOD selection,
 and effects, while all device state and draw calls go through `Renderer`.
 
-`Scene` (`Rendering/Scene.cs`) is the high-level scene renderer; it currently draws the terrain,
-and additional visual objects will be rendered from it as the scene grows:
+`Scene` (`Rendering/Scene.cs`) is the high-level scene renderer; it currently draws the sky and
+terrain, and additional visual objects will be rendered from it as the scene grows:
 
-- Owns the `TerrainEffect` and the `Terrain` patch model. On construction it calls
+- Owns the `SkyEffect`, `TerrainEffect`, and the `Terrain` patch model. Each frame it first draws
+  the full-screen sky, then draws the terrain. On construction it calls
   `Terrain.GenerateLods`, so every `TerrainPatch` builds its own array of LOD levels, each
   holding a GPU `DrModelMeshPart` (vertex/index buffers and a bounding sphere from the patch's
   base-LOD bounds; skirts excluded).
@@ -90,8 +108,8 @@ and additional visual objects will be rendered from it as the scene grows:
   `renderer.DrawMeshPart(part, Matrix.Identity, _effect)`. `Dispose` releases all patch LOD
   buffers and the effect.
 
-`UnboundRealmsGame` wraps terrain rendering in `renderer.BeginFrame(camera)` →
-`renderer.Clear(skyColor)` → `scene.Draw(camera)` → `renderer.EndFrame()`. After the
+`UnboundRealmsGame` wraps 3D rendering in `renderer.BeginFrame(camera)` →
+`renderer.Clear(skyColor)` → `scene.Draw(camera)` (sky + terrain) → `renderer.EndFrame()`. After the
 world frame, the Myra `Desktop` renders the UI on top: the map view shows the map widget and
 legend, while the 3D view shows the debug overlay. The saved/restored device state keeps the
 world and UI from interfering across frames.

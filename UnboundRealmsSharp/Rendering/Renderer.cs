@@ -16,6 +16,7 @@ public sealed class Renderer : IDisposable
 	private readonly BoundingFrustum _frustum = new(Matrix.Identity);
 	private BasicEffect? _boundingSphereEffect;
 	private DrModelMeshPart? _boundingSphereMesh;
+	private VertexBuffer? _fullScreenVertexBuffer;
 
 	private bool _frameBegin;
 	private Camera? _camera;
@@ -127,6 +128,65 @@ public sealed class Renderer : IDisposable
 	}
 
 	/// <summary>
+	/// Draws a full-screen pass through a <see cref="BaseEffect"/> (used for the sky). The
+	/// effect receives the frame camera's view/projection and the identity world matrix; the
+	/// pass runs with depth and culling disabled and the previous device states restored after.
+	/// </summary>
+	public void DrawFullScreen(BaseEffect effect)
+	{
+		EnsureFrameOpen(nameof(DrawFullScreen));
+
+		if (effect is null)
+			throw new ArgumentNullException(nameof(effect));
+
+		var device = UR.GraphicsDevice;
+		EnsureFullScreenResources(device);
+
+		effect.World = Matrix.Identity;
+		effect.View = _camera!.View;
+		effect.Projection = _camera.Projection;
+
+		var passes = effect.CurrentTechnique.Passes;
+		for (var i = 0; i < passes.Count; i++)
+			passes[i].Apply();
+
+		var previousDepthStencilState = device.DepthStencilState;
+		var previousRasterizerState = device.RasterizerState;
+		var previousIndices = device.Indices;
+		device.DepthStencilState = DepthStencilState.None;
+		device.RasterizerState = RasterizerState.CullNone;
+		device.SetVertexBuffer(_fullScreenVertexBuffer);
+		device.Indices = null;
+		device.DrawPrimitives(PrimitiveType.TriangleList, 0, 1);
+		device.DepthStencilState = previousDepthStencilState;
+		device.RasterizerState = previousRasterizerState;
+		device.Indices = previousIndices;
+
+		DrawCalls++;
+		Triangles++;
+	}
+
+	private void EnsureFullScreenResources(GraphicsDevice device)
+	{
+		if (_fullScreenVertexBuffer is not null)
+			return;
+
+		// Oversized clip-space triangle covering the whole viewport; ScreenNdc mirrors clip-space
+		// XY so the pixel shader can unproject each pixel's view ray.
+		_fullScreenVertexBuffer = new VertexBuffer(
+			device,
+			VertexPositionTexture.VertexDeclaration,
+			3,
+			BufferUsage.WriteOnly);
+		_fullScreenVertexBuffer.SetData(new[]
+		{
+			new VertexPositionTexture(new Vector3(-1f, -1f, 0f), new Vector2(-1f, -1f)),
+			new VertexPositionTexture(new Vector3(3f, -1f, 0f), new Vector2(3f, -1f)),
+			new VertexPositionTexture(new Vector3(-1f, 3f, 0f), new Vector2(-1f, 3f))
+		});
+	}
+
+	/// <summary>
 	/// Draws a wireframe bounding sphere using an ordinary <see cref="BasicEffect"/> and a
 	/// line-list sphere mesh created with DigitalRiseModel's <see cref="MeshPrimitives"/>.
 	/// The unit sphere is scaled by the radius and translated to the sphere center each draw.
@@ -183,6 +243,8 @@ public sealed class Renderer : IDisposable
 		_boundingSphereEffect?.Dispose();
 		_boundingSphereMesh = null;
 		_boundingSphereEffect = null;
+		_fullScreenVertexBuffer?.Dispose();
+		_fullScreenVertexBuffer = null;
 	}
 
 	private static bool IsDrawable(DrModelMeshPart part) =>
