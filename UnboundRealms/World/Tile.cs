@@ -16,9 +16,12 @@ public sealed class Tile
 	/// <summary>Normalized 0..1 surface height.</summary>
 	public float Height { get; set; }
 
+	/// <summary>Normalized 0..1 temperature (0 = polar cold, 1 = equatorial heat).</summary>
+	public float Temperature { get; set; } = 0.5f;
+
 	public BiomeType Biome { get; set; }
 
-	/// <summary>Owning ocean, lake, pond, or ice body, or null for dry terrain.</summary>
+	/// <summary>Owning ocean, lake, or pond body, or null for dry terrain.</summary>
 	public WaterBody? WaterBody { get; set; }
 	public Region? Region { get; set; }
 	public MapTileType MapTile { get; set; }

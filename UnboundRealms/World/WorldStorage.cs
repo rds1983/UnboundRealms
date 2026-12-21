@@ -17,7 +17,7 @@ public sealed class WorldStorage
 	public const string FileExtension = ".json";
 	public const int MaxNameLength = 100;
 
-	private const int CurrentVersion = 5;
+	private const int CurrentVersion = 7;
 
 	private static readonly JsonSerializerOptions JsonOptions = new()
 	{
@@ -278,6 +278,7 @@ public sealed class WorldStorage
 			{
 				var tile = map.Tiles[i];
 				writer.Write(tile.Height);
+				writer.Write(tile.Temperature);
 				writer.Write(tile.WaterBody?.Id ?? -1);
 				writer.Write(tile.Region?.Id ?? -1);
 				writer.Write((byte)tile.Biome);
@@ -342,6 +343,7 @@ public sealed class WorldStorage
 		{
 			var tile = map.Tiles[i];
 			tile.Height = reader.ReadSingle();
+			tile.Temperature = reader.ReadSingle();
 			var waterBodyId = reader.ReadInt32();
 			var regionId = reader.ReadInt32();
 			var biomeValue = reader.ReadByte();

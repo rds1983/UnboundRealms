@@ -73,13 +73,13 @@ existing world.
 
 The JSON contains:
 
-- `version` (5), `name`
+- `version` (7), `name`
 - `parameters` — `seed`, `size`, `elevation`, `waterLevel`
-- `waterBodies` — id, kind (`Lake`/`Pond`/`Ocean`/`Ice`), surface level, sample count, bounds, name
+- `waterBodies` — id, kind (`Lake`/`Pond`/`Ocean`), surface level, sample count, bounds, name
 - `regions` — id, size, name
-- `tileData` — all row-major `Tile` records packed into a fixed 14-byte binary record
-  (height, water body id, region id, biome, map tile), gzip-compressed and base64-encoded by the
-  JSON serializer
+- `tileData` — all row-major `Tile` records packed into a fixed 18-byte binary record
+  (height, temperature, water body id, region id, biome, map tile), gzip-compressed and
+  base64-encoded by the JSON serializer
 
 Loading deserializes the JSON and unpacks the tile records directly into a new `WorldMap`,
 reconnecting each `Tile.WaterBody` and `Tile.Region` by id. No world regeneration is performed.

@@ -5,10 +5,10 @@ using UnboundRealms.World;
 namespace UnboundRealms.Rendering.Landscape;
 
 /// <summary>
-/// Builds per-patch terrain splat weights (R = grass, G = rock, B = snow, A = sand) from
-/// <see cref="MapTileType"/> painting. Each patch evaluates tile weights bilinearly at its own
-/// high resolution and adds noise-driven variation (accent patches and channel modulation), so
-/// transitions are smooth and every heightfield tile still has variation inside it.
+/// Builds per-patch terrain splat weights (R = grass, G = rock, B = snow, A = sand) from the
+/// tile's height, slope, biome, water body kind, and map tile classification. Weights are
+/// computed per heightfield tile, smoothed across a 3x3 tile neighborhood to avoid abrupt
+/// material jumps, and bilinearly sampled at each patch texel; noise adds natural variation.
 /// </summary>
 public static class TerrainSplatMapBuilder
 {
@@ -16,6 +16,10 @@ public static class TerrainSplatMapBuilder
 	private const float DetailNoiseFrequency = 1f / 6f;
 	private const float MacroNoiseWeight = 0.3f;
 	private const float DetailNoiseWeight = 0.7f;
+
+	private static readonly Vector4 GrassAxis = new(1f, 0f, 0f, 0f);
+	private static readonly Vector4 SnowAxis = new(0f, 0f, 1f, 0f);
+	private static readonly Vector4 SandAxis = new(0f, 0f, 0f, 1f);
 
 	/// <summary>
 	/// Builds an RGBA splat texture covering the heightfield sample rectangle
@@ -40,12 +44,13 @@ public static class TerrainSplatMapBuilder
 		if (sampleZ1 < 0 || sampleZ2 >= map.Height || sampleZ1 >= sampleZ2)
 			throw new ArgumentOutOfRangeException(nameof(sampleZ1), sampleZ1, "Sample Z range is invalid.");
 
-		var spacing = Constants.TileSizeMeters;
+		var mapping = BuildTileWeights(map, sampleX1, sampleZ1, sampleX2, sampleZ2);
 		var context = new SplatContext(map);
 		var colors = new Color[resolution * resolution];
 		var spanX = sampleX2 - sampleX1;
 		var spanZ = sampleZ2 - sampleZ1;
 		var last = resolution - 1;
+		var spacing = Constants.TileSizeMeters;
 
 		for (var row = 0; row < resolution; row++)
 		{
@@ -53,7 +58,7 @@ public static class TerrainSplatMapBuilder
 			for (var column = 0; column < resolution; column++)
 			{
 				var worldX = (sampleX1 + spanX * (column / (float)last)) * spacing;
-				var weights = context.ComputeWeights(worldX, worldZ);
+				var weights = context.ComputeWeights(worldX, worldZ, mapping);
 				colors[row * resolution + column] = Pack(weights);
 			}
 		}
@@ -61,19 +66,201 @@ public static class TerrainSplatMapBuilder
 		return colors;
 	}
 
-	private static Vector4 TileWeights(MapTileType tile) => tile switch
+	/// <summary>
+	/// Computes raw material weights for every tile in the patch plus one tile of surrounding
+	/// context, then smooths them with a 3x3 kernel so material boundaries transition gradually.
+	/// </summary>
+	private static WeightMapping BuildTileWeights(
+		WorldMap map,
+		int sampleX1,
+		int sampleZ1,
+		int sampleX2,
+		int sampleZ2)
 	{
-		MapTileType.Forest or MapTileType.Grassland => new Vector4(1f, 0f, 0f, 0f),
-		MapTileType.Hill => new Vector4(0.5f, 0.5f, 0f, 0f),
-		MapTileType.Mountain => new Vector4(0f, 1f, 0f, 0f),
-		MapTileType.Snow or MapTileType.Ice => new Vector4(0f, 0f, 1f, 0f),
-		MapTileType.Desert => new Vector4(0f, 0f, 0f, 1f),
-		MapTileType.Tundra => new Vector4(0.6f, 0f, 0f, 0.4f),
-		_ => new Vector4(0f, 0f, 0f, 1f)
-	};
+		var rawMinX = Math.Max(0, sampleX1 - 1);
+		var rawMinZ = Math.Max(0, sampleZ1 - 1);
+		var rawMaxX = Math.Min(map.Width - 1, sampleX2 + 1);
+		var rawMaxZ = Math.Min(map.Height - 1, sampleZ2 + 1);
+		var rawWidth = rawMaxX - rawMinX + 1;
+		var rawHeight = rawMaxZ - rawMinZ + 1;
 
-	private static bool IsWaterSurface(MapTileType tile) => tile is
-		MapTileType.DeepWater or MapTileType.Water or MapTileType.Lake;
+		var raw = new Vector4[rawWidth * rawHeight];
+		var rawLand = new float[rawWidth * rawHeight];
+		for (var z = rawMinZ; z <= rawMaxZ; z++)
+		{
+			for (var x = rawMinX; x <= rawMaxX; x++)
+			{
+				var index = (z - rawMinZ) * rawWidth + (x - rawMinX);
+				raw[index] = ComputeRawTileWeights(map, x, z);
+				rawLand[index] = IsWaterSurface(map[x, z]) ? 0f : 1f;
+			}
+		}
+
+		var spanX = sampleX2 - sampleX1;
+		var spanZ = sampleZ2 - sampleZ1;
+		var width = spanX + 1;
+		var height = spanZ + 1;
+		var smoothed = new Vector4[width * height];
+		var smoothedLand = new float[width * height];
+
+		for (var localZ = 0; localZ <= spanZ; localZ++)
+		{
+			var globalZ = sampleZ1 + localZ;
+			for (var localX = 0; localX <= spanX; localX++)
+			{
+				var globalX = sampleX1 + localX;
+				var sum = Vector4.Zero;
+				var landSum = 0f;
+				var weightSum = 0f;
+
+				for (var dz = -1; dz <= 1; dz++)
+				{
+					var sampleZ = Math.Clamp(globalZ + dz, rawMinZ, rawMaxZ);
+					for (var dx = -1; dx <= 1; dx++)
+					{
+						var sampleX = Math.Clamp(globalX + dx, rawMinX, rawMaxX);
+						var weight = (dx == 0 ? 2f : 1f) * (dz == 0 ? 2f : 1f);
+						var rawIndex = (sampleZ - rawMinZ) * rawWidth + (sampleX - rawMinX);
+						sum += raw[rawIndex] * weight;
+						landSum += rawLand[rawIndex] * weight;
+						weightSum += weight;
+					}
+				}
+
+				var smoothIndex = localZ * width + localX;
+				smoothed[smoothIndex] = sum / weightSum;
+				smoothedLand[smoothIndex] = landSum / weightSum;
+			}
+		}
+
+		return new WeightMapping(sampleX1, sampleZ1, spanX, spanZ, width, smoothed, smoothedLand);
+	}
+
+	/// <summary>
+	/// Derives a tile's unsmoothed material weights from all tile data:
+	/// height above water (shore sand and altitude snow), slope (exposed rock), biome, water body
+	/// kind (frozen ice vs open water), and the map tile classification.
+	/// </summary>
+	private static Vector4 ComputeRawTileWeights(WorldMap map, int x, int z)
+	{
+		var tile = map[x, z];
+		var kind = tile.WaterBodyKind;
+		var mapTile = tile.MapTile;
+		var biome = tile.Biome;
+
+		var isWater = IsWaterSurface(tile);
+		if (biome == BiomeType.Ice || mapTile is MapTileType.Ice or MapTileType.Snow ||
+			(isWater && tile.Temperature < Constants.FreezingTemperature))
+		{
+			var frozen = isWater ? SnowAxis : new Vector4(0f, 0.10f, 0.90f, 0f);
+			if (!isWater)
+				ApplySlope(map, x, z, ref frozen);
+			return Normalize(ApplyTemperature(frozen, tile.Temperature));
+		}
+
+		if (isWater)
+		{
+			return Normalize(ApplyTemperature(SandAxis, tile.Temperature));
+		}
+
+		var weights = biome switch
+		{
+			BiomeType.Desert => new Vector4(0.05f, 0.05f, 0f, 0.90f),
+			BiomeType.Savanna => new Vector4(0.40f, 0.05f, 0f, 0.55f),
+			BiomeType.Tundra => new Vector4(0.50f, 0.05f, 0.15f, 0.30f),
+			BiomeType.Ice => new Vector4(0f, 0.10f, 0.90f, 0f),
+			BiomeType.Grassland => new Vector4(0.85f, 0.10f, 0f, 0.05f),
+			BiomeType.Woodland or BiomeType.SeasonalForest or
+				BiomeType.TemperateRainforest or BiomeType.TropicalRainforest =>
+				new Vector4(0.85f, 0.10f, 0f, 0.05f),
+			BiomeType.BorealForest => new Vector4(0.75f, 0.10f, 0.15f, 0f),
+			_ => new Vector4(0.05f, 0.05f, 0f, 0.90f)
+		};
+
+		weights = mapTile switch
+		{
+			MapTileType.Forest or MapTileType.Grassland => Vector4.Lerp(weights, GrassAxis, 0.6f),
+			MapTileType.Hill => Vector4.Lerp(weights, new Vector4(0.40f, 0.50f, 0f, 0.10f), 0.55f),
+			MapTileType.Mountain => Vector4.Lerp(weights, new Vector4(0f, 0.90f, 0.10f, 0f), 0.8f),
+			MapTileType.Desert => Vector4.Lerp(weights, new Vector4(0f, 0.05f, 0f, 0.95f), 0.6f),
+			MapTileType.Tundra => Vector4.Lerp(weights, new Vector4(0.50f, 0.05f, 0.15f, 0.30f), 0.6f),
+			_ => weights
+		};
+
+		var altitude = Math.Clamp(
+			(tile.Height - map.Parameters.WaterLevel) / MathF.Max(1f - map.Parameters.WaterLevel, 0.0001f),
+			0f,
+			1f);
+
+		// Low shoreline blends toward sand; cold high ground blends toward snow.
+		var shore = (1f - SmoothStep(0.01f, 0.12f, altitude)) * 0.6f;
+		weights = Vector4.Lerp(weights, SandAxis, shore);
+
+		var coldness = 1f - SmoothStep(0.10f, 0.90f, tile.Temperature);
+		var snowLine = SmoothStep(0.35f, 0.92f, altitude) * coldness * 0.85f;
+		weights = Vector4.Lerp(weights, SnowAxis, snowLine);
+
+		// Steep slopes expose rock last so cliffs stay rocky even near the shore or snow line.
+		ApplySlope(map, x, z, ref weights);
+		return Normalize(ApplyTemperature(weights, tile.Temperature));
+	}
+
+	/// <summary>
+	/// Polar temperatures force snow cover regardless of height, slope, or biome; warmer areas
+	/// blend out of the forced snow toward their normal material mix.
+	/// </summary>
+	private static Vector4 ApplyTemperature(Vector4 weights, float temperature)
+	{
+		var polarSnow = 1f - SmoothStep(0.08f, 0.28f, temperature);
+		return polarSnow > 0f ? Vector4.Lerp(weights, SnowAxis, polarSnow) : weights;
+	}
+
+	/// <summary>Shifts material weights toward rock according to the heightfield slope.</summary>
+	private static void ApplySlope(WorldMap map, int x, int z, ref Vector4 weights)
+	{
+		var slope = ComputeSlope(map, x, z);
+		var rockShift = SmoothStep(0.12f, 0.55f, slope) * 0.85f;
+		if (rockShift <= 0f)
+			return;
+
+		var nonRock = weights.X + weights.Y + weights.Z + weights.W - weights.Y;
+		var keep = 1f - rockShift;
+		weights.X *= keep;
+		weights.Y = weights.Y * keep + nonRock * rockShift;
+		weights.Z *= keep;
+		weights.W *= keep;
+	}
+
+	/// <summary>Heightfield gradient magnitude in meters per meter at a tile.</summary>
+	private static float ComputeSlope(WorldMap map, int x, int z)
+	{
+		var spacing = Constants.TileSizeMeters;
+		var elevation = map.Parameters.Elevation;
+		var leftX = Math.Max(0, x - 1);
+		var rightX = Math.Min(map.Width - 1, x + 1);
+		var upZ = Math.Max(0, z - 1);
+		var downZ = Math.Min(map.Height - 1, z + 1);
+
+		var dx = (map[rightX, z].Height - map[leftX, z].Height) * elevation /
+			MathF.Max((rightX - leftX) * spacing, spacing);
+		var dz = (map[x, downZ].Height - map[x, upZ].Height) * elevation /
+			MathF.Max((downZ - upZ) * spacing, spacing);
+		return MathF.Sqrt(dx * dx + dz * dz);
+	}
+
+	private static Vector4 Normalize(Vector4 weights)
+	{
+		weights.X = MathF.Max(0f, weights.X);
+		weights.Y = MathF.Max(0f, weights.Y);
+		weights.Z = MathF.Max(0f, weights.Z);
+		weights.W = MathF.Max(0f, weights.W);
+		var sum = weights.X + weights.Y + weights.Z + weights.W;
+		return sum > 0f ? weights / sum : GrassAxis;
+	}
+
+	private static bool IsWaterSurface(Tile tile) =>
+		tile.WaterBodyKind is WaterBodyKind.Ocean or WaterBodyKind.Lake or WaterBodyKind.Pond ||
+		tile.MapTile is MapTileType.DeepWater or MapTileType.Water or MapTileType.Lake;
 
 	private static Color Pack(Vector4 weights) => new(
 		ToByte(weights.X),
@@ -90,22 +277,68 @@ public static class TerrainSplatMapBuilder
 		return t * t * (3f - 2f * t);
 	}
 
-	private static float Bilinear(float v00, float v10, float v01, float v11, float fx, float fz)
+	private sealed class WeightMapping
 	{
-		var top = v00 + (v10 - v00) * fx;
-		var bottom = v01 + (v11 - v01) * fx;
-		return top + (bottom - top) * fz;
+		private readonly int _sampleX1;
+		private readonly int _sampleZ1;
+		private readonly int _spanX;
+		private readonly int _spanZ;
+		private readonly int _width;
+		private readonly Vector4[] _weights;
+		private readonly float[] _land;
+
+		public WeightMapping(
+			int sampleX1,
+			int sampleZ1,
+			int spanX,
+			int spanZ,
+			int width,
+			Vector4[] weights,
+			float[] land)
+		{
+			_sampleX1 = sampleX1;
+			_sampleZ1 = sampleZ1;
+			_spanX = spanX;
+			_spanZ = spanZ;
+			_width = width;
+			_weights = weights;
+			_land = land;
+		}
+
+		public void Sample(float worldX, float worldZ, out Vector4 weights, out float land)
+		{
+			var spacing = Constants.TileSizeMeters;
+			var column = Math.Clamp(worldX / spacing - _sampleX1, 0f, _spanX);
+			var row = Math.Clamp(worldZ / spacing - _sampleZ1, 0f, _spanZ);
+			var x1 = Math.Min((int)column, _spanX - 1);
+			var z1 = Math.Min((int)row, _spanZ - 1);
+			var x2 = x1 + 1;
+			var z2 = z1 + 1;
+			var fx = column - x1;
+			var fz = row - z1;
+
+			var i00 = z1 * _width + x1;
+			var i10 = z1 * _width + x2;
+			var i01 = z2 * _width + x1;
+			var i11 = z2 * _width + x2;
+
+			var top = Vector4.Lerp(_weights[i00], _weights[i10], fx);
+			var bottom = Vector4.Lerp(_weights[i01], _weights[i11], fx);
+			weights = Vector4.Lerp(top, bottom, fz);
+
+			var topLand = _land[i00] + (_land[i10] - _land[i00]) * fx;
+			var bottomLand = _land[i01] + (_land[i11] - _land[i01]) * fx;
+			land = topLand + (bottomLand - topLand) * fz;
+		}
 	}
 
 	private sealed class SplatContext
 	{
-		private readonly WorldMap _map;
 		private readonly ImplicitFractal _macroNoise;
 		private readonly ImplicitFractal _detailNoise;
 
 		public SplatContext(WorldMap map)
 		{
-			_map = map;
 			_macroNoise = CreateNoise(unchecked(map.Parameters.Seed + 911), MacroNoiseFrequency);
 			_detailNoise = CreateNoise(unchecked(map.Parameters.Seed + 1013), DetailNoiseFrequency);
 		}
@@ -118,33 +351,13 @@ public static class TerrainSplatMapBuilder
 				Seed = seed
 			};
 
-		public Vector4 ComputeWeights(float worldX, float worldZ)
+		public Vector4 ComputeWeights(float worldX, float worldZ, WeightMapping mapping)
 		{
-			var spacing = Constants.TileSizeMeters;
-			var column = Math.Clamp(worldX / spacing, 0f, _map.Width - 1);
-			var row = Math.Clamp(worldZ / spacing, 0f, _map.Height - 1);
-			var x1 = (int)column;
-			var z1 = (int)row;
-			var x2 = Math.Min(x1 + 1, _map.Width - 1);
-			var z2 = Math.Min(z1 + 1, _map.Height - 1);
-			var fx = column - x1;
-			var fz = row - z1;
-
-			var w00 = TileWeights(_map[x1, z1].MapTile);
-			var w10 = TileWeights(_map[x2, z1].MapTile);
-			var w01 = TileWeights(_map[x1, z2].MapTile);
-			var w11 = TileWeights(_map[x2, z2].MapTile);
-			var baseGrass = Bilinear(w00.X, w10.X, w01.X, w11.X, fx, fz);
-			var baseRock = Bilinear(w00.Y, w10.Y, w01.Y, w11.Y, fx, fz);
-			var baseSnow = Bilinear(w00.Z, w10.Z, w01.Z, w11.Z, fx, fz);
-			var baseSand = Bilinear(w00.W, w10.W, w01.W, w11.W, fx, fz);
-			var land = Bilinear(
-				IsWaterSurface(_map[x1, z1].MapTile) ? 0f : 1f,
-				IsWaterSurface(_map[x2, z1].MapTile) ? 0f : 1f,
-				IsWaterSurface(_map[x1, z2].MapTile) ? 0f : 1f,
-				IsWaterSurface(_map[x2, z2].MapTile) ? 0f : 1f,
-				fx,
-				fz);
+			mapping.Sample(worldX, worldZ, out var baseWeights, out var land);
+			var baseGrass = baseWeights.X;
+			var baseRock = baseWeights.Y;
+			var baseSnow = baseWeights.Z;
+			var baseSand = baseWeights.W;
 
 			var macro = (float)_macroNoise.Get(worldX, worldZ) * 0.5f + 0.5f;
 			var detail = (float)_detailNoise.Get(worldX, worldZ) * 0.5f + 0.5f;
@@ -162,15 +375,7 @@ public static class TerrainSplatMapBuilder
 			grass += accent * land * 0.12f * baseRock;
 			rock += accent * land * 0.15f * baseSnow;
 
-			grass = MathF.Max(0f, grass);
-			rock = MathF.Max(0f, rock);
-			snow = MathF.Max(0f, snow);
-			sand = MathF.Max(0f, sand);
-
-			var sum = grass + rock + snow + sand;
-			return sum > 0f
-				? new Vector4(grass / sum, rock / sum, snow / sum, sand / sum)
-				: new Vector4(1f, 0f, 0f, 0f);
+			return Normalize(new Vector4(grass, rock, snow, sand));
 		}
 	}
 }

@@ -165,20 +165,26 @@ texture UV; and `Scene` binds the patch's splat through `TerrainEffect.SetSplat`
 it. Patch texels sample continuous world positions with
 edge texels exactly on the patch borders, so adjacent patches match along shared edges.
 
-Weights are driven by `MapTileType` painting:
+Weights combine all tile data rather than a single tile-type lookup:
 
-| Map tile | Grass | Rock | Snow | Sand |
-|---|---|---|---|---|
-| Forest, Grassland | 1 | 0 | 0 | 0 |
-| Hill | 0.5 | 0.5 | 0 | 0 |
-| Mountain | 0 | 1 | 0 | 0 |
-| Snow, Ice | 0 | 0 | 1 | 0 |
-| Tundra | 0.6 | 0 | 0 | 0.4 |
-| Desert | 0 | 0 | 0 | 1 |
-| DeepWater, Water, Lake | 0 | 0 | 0 | 1 |
+- **Water bodies** — frozen water (`Tile.Temperature < Constants.FreezingTemperature`), `BiomeType.Ice`,
+  and `Snow`/`Ice` map tiles paint frozen snow; `Ocean`/`Lake`/`Pond` bodies and
+  `DeepWater`/`Water`/`Lake` tiles otherwise paint sand beds.
+- **Biome** — provides the land material base: forests/grassland favor grass, desert favors
+  sand, savanna mixes grass/sand, tundra mixes grass/sand/snow, and boreal/ice biomes shift
+  toward snow; the map tile classification (`Forest`, `Grassland`, `Hill`, `Mountain`,
+  `Desert`, `Tundra`) further refines that base.
+- **Height** — low land near `WaterLevel` blends toward shoreline sand, while high altitude
+  blends toward snow with an amount scaled by how cold the tile is.
+- **Temperature** — `Tile.Temperature` is used directly: polar temperatures blend every surface
+  (low, high, sloped, or water bed) toward snow, while warmer areas scale out of forced snow.
+- **Slope** — the heightfield gradient (meters/meter) exposes rock on steep terrain last, so
+  cliffs stay rocky even near the shore or snow line.
+- **Smoothing** — raw per-tile weights are blended across a 3×3 tile neighborhood before each
+  patch evaluates them bilinearly in world space, producing gradual multi-tile transitions
+  instead of one-cell material jumps. Adjacent patches still share identical edge values.
 
-Each patch evaluates these tile weights bilinearly in world space (so boundaries between
-different tile types blend smoothly across the 4 m grid) and modulates them with seeded noise:
+The sampled weights are modulated with seeded noise:
 
 - **Multiplicative modulation**: macro (~40 m) and detail (~6 m) noise shifts the channel
   balance (favoring grass/snow or rock/sand) inside each tile.

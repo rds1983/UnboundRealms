@@ -12,7 +12,7 @@ public sealed partial class WorldGenerator
 	private const int HeatOctaves = 4;
 	private const double HeatFrequency = 3.0;
 	private const float ColdestValue = 0.05f;
-	private const float ColderValue = 0.18f;
+	private const float ColderValue = Constants.FreezingTemperature;
 	private const float ColdValue = 0.4f;
 	private const float WarmValue = 0.6f;
 	private const float WarmerValue = 0.8f;
@@ -27,7 +27,7 @@ public sealed partial class WorldGenerator
 	private const float WettestValue = 0.9f;
 
 	private ImplicitFractal HeightMap = null!;
-	private ImplicitCombiner HeatMap = null!;
+	private ImplicitFractal HeatMap = null!;
 	private ImplicitFractal MoistureMap = null!;
 
 	private MapData HeightData = null!;
@@ -44,18 +44,13 @@ public sealed partial class WorldGenerator
 			Seed = Seed
 		};
 
-		// Heat Map
-		var gradient = new ImplicitGradient(1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1);
-		var heatFractal = new ImplicitFractal(FractalType.Multi, BasisType.Simplex, InterpolationType.Quintic)
+		// Heat Map: latitude bands (cold poles, warm equator) perturbed by wrapped noise.
+		HeatMap = new ImplicitFractal(FractalType.Multi, BasisType.Simplex, InterpolationType.Quintic)
 		{
 			Octaves = HeatOctaves,
 			Frequency = HeatFrequency,
 			Seed = Seed
 		};
-
-		HeatMap = new ImplicitCombiner(CombinerType.Multiply);
-		HeatMap.AddSource(gradient);
-		HeatMap.AddSource(heatFractal);
 
 		// Moisture Map
 		MoistureMap = new ImplicitFractal(FractalType.Multi, BasisType.Simplex, InterpolationType.Quintic)
@@ -114,6 +109,26 @@ public sealed partial class WorldGenerator
 				MoistureData.Data[x, y] = moistureValue;
 			}
 		}
+
+		// Convert raw heat noise to temperature: 0 at both poles (top/bottom rows), 1 at the
+		// equator (middle rows), with deterministic noise breaking up the latitude bands.
+		var heatRange = MathF.Max(HeatData.Max - HeatData.Min, 0.0001f);
+		var heightSpan = MathF.Max(Height - 1, 1);
+		for (var x = 0; x < Width; x++)
+		{
+			for (var y = 0; y < Height; y++)
+			{
+				var normalizedNoise = (HeatData.Data[x, y] - HeatData.Min) / heatRange;
+				var noise = normalizedNoise * 2f - 1f;
+				var latitude = y / heightSpan;
+				var equatorial = MathF.Max(0f, MathF.Sin(latitude * MathF.PI));
+				var baseTemperature = 0.05f + 0.85f * MathF.Pow(equatorial, 2f);
+				HeatData.Data[x, y] = Math.Clamp(baseTemperature + noise * 0.12f, 0f, 1f);
+			}
+		}
+
+		HeatData.Min = 0f;
+		HeatData.Max = 1f;
 	}
 
 	private sealed class MapData

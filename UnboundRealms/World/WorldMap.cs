@@ -24,7 +24,7 @@ public sealed class WorldMap
 	/// <summary>Row-major tile array (Width * Height).</summary>
 	public IReadOnlyList<Tile> Tiles => _tiles;
 
-	/// <summary>All generated ocean, lake, pond, and ice bodies in id order.</summary>
+	/// <summary>All generated ocean, lake, and pond bodies in id order.</summary>
 	public IReadOnlyList<WaterBody> WaterBodies => _waterBodies;
 
 	/// <summary>Contiguous land regions in id order.</summary>

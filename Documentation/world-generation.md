@@ -17,7 +17,7 @@ creates a `WorldMap` and runs the passes, reporting each stage to the progress c
 3. `WorldGenerator` — **Biomes**: maps each collidable tile's moisture/heat pair through the 6×6
    climate biome table.
 4. `WorldGenerator` — **Water bodies**: creates one Ocean `WaterBody` at the waterline for all
-   unfrozen DeepWater/ShallowWater tiles and one Ice body per connected frozen water patch.
+   DeepWater/ShallowWater tiles, including frozen polar water.
 5. `MapTileClassifier` — **Map tiles**: sets `Tile.MapTile` for the 2D map viewer/splat mapping.
 6. `RegionPartitioner` — **Regions**: splits land into balanced, contiguous holds.
 7. `WorldNaming` — **Naming**: assigns region names (choosing a naming style from each region's
@@ -73,8 +73,9 @@ passes it to every generator.
 |---|---|
 | `X`, `Y` | Sample grid coordinates |
 | `Height` | Normalized `0..1` surface height |
+| `Temperature` | Normalized `0..1` temperature (0 = pole, 1 = equator) |
 | `Biome` | `BiomeType` assigned directly from the wrapped climate biome table |
-| `WaterBody` | Owning ocean/lake/pond/ice body reference, or `null` for land |
+| `WaterBody` | Owning ocean/lake/pond body reference, or `null` for land |
 | `WaterBodyKind` | Convenience accessor for `WaterBody?.Kind` |
 | `Region` | The tile's `Region` reference (`null` for water) |
 | `MapTile` | `MapTileType` for the 2D map viewer |
@@ -85,13 +86,13 @@ passes it to every generator.
 computes a style locally from each region's tile composition and passes it to `NameGenerator`,
 without storing it on `Region` or in saves.
 
-`WaterBody` (`UnboundRealms/World/WaterBody.cs`) represents one lake, pond, ocean, or ice patch:
-`Id`, `Kind` (`WaterBodyKind.Lake` / `Pond` / `Ocean` / `Ice`),
+`WaterBody` (`UnboundRealms/World/WaterBody.cs`) represents one lake, pond, or ocean:
+`Id`, `Kind` (`WaterBodyKind.Lake` / `Pond` / `Ocean`),
 `SurfaceLevel` (normalized 0..1), `SampleCount`, inclusive sample bounds `MinX/MinY/MaxX/MaxY`,
 and `Name`/`HasName` for lakes. Tiles point to their body through `Tile.WaterBody`;
 `WaterBody.Contains(tile)` checks reference equality. The Wrapped generator creates a single
-Ocean body for unfrozen water tiles and one Ice body per connected frozen water patch at
-`WaterLevel`; lake/pond kinds remain supported for saved and synthetic maps.
+Ocean body covering all water tiles at `WaterLevel`; lake/pond kinds remain supported for saved
+and synthetic maps.
 
 ## Noise
 
@@ -115,19 +116,21 @@ reproducible randomness: `NextInt(min, max)`, `NextFloat()` (`0..1`), `NextBool(
 periodically across the first and last samples. The three maps are sampled at those coordinates:
 
 - **Height** — `ImplicitFractal(Multi, Simplex, Quintic)`, 6 octaves, frequency 1.25.
-- **Heat** — `ImplicitCombiner(Multiply)` of an `ImplicitGradient(1,1,0,1,1,1,...)` and a
-  multi-fractal, 4 octaves, frequency 3.0.
+- **Temperature** — latitude bands: `0.05 + 0.85 * pow(max(0, sin(π·y/(Height-1))), 2)`
+  (broad cold caps at the top/bottom poles, warm at the equatorial middle band), perturbed by a
+  wrapped 4-octave `ImplicitFractal(Multi, Simplex, Quintic)` noise map (±0.12), clamped to
+  `0..1`.
 - **Moisture** — `ImplicitFractal(Multi, Simplex, Quintic)`, 4 octaves, frequency 3.0.
 
-Raw height/heat/moisture values are min/max-normalized to `0..1` per world. Height thresholds
+Raw height and moisture values are min/max-normalized to `0..1` per world. Height thresholds
 are adapted so `ShallowWater = WaterLevel` and `DeepWater = WaterLevel * 0.5` (WorldGeneratorFinal's
 0.4/0.2 ratio); the remaining height bands match the original: `Sand = 0.5`, `Grass = 0.7`,
 `Forest = 0.8`, `Rock = 0.9`, else `Snow`. During tile loading:
 
 - Water tiles (`DeepWater`, `ShallowWater`) add `8`/`3` × height to moisture; `Sand` adds
   `0.2` × height.
-- `Forest`/`Rock`/`Snow` subtract `0.1`/`0.25`/`0.4` × height from heat; other tiles add
-  `0.01` × height.
+- `Forest`/`Rock`/`Snow` subtract `0.1`/`0.25`/`0.4` × height from temperature; other tiles add
+  `0.01` × height. The clamped result is stored in `Tile.Temperature`.
 - Moisture bands use thresholds `0.27/0.4/0.6/0.8/0.9`; heat bands use
   `0.05/0.18/0.4/0.6/0.8`.
 
@@ -147,15 +150,17 @@ The climate biome table indexes `[MoistureType, HeatType]` (6×6):
 The table values are `BiomeType` members directly (`Ice`, `Tundra`, `Desert`, `Grassland`,
 `Savanna`, `Woodland`, `BorealForest`, `SeasonalForest`, `TemperateRainforest`,
 `TropicalRainforest`). Only collidable tiles are assigned from the table; water tiles get
-`BiomeType.Ocean`, and water tiles with `HeatType.Coldest` or `Colder` are grouped into Ice bodies.
+`BiomeType.Ocean`, and water tiles with `Temperature < Constants.FreezingTemperature` are frozen
+(`MapTileType.Ice` and pure white terrain).
 
 ## Map Tiles
 
 `MapTileClassifier.Classify(WorldMap)` sets `Tile.MapTile` (`MapTileType`), checked in order:
 
-1. **Water bodies** — `WaterBodyKind.Ice` becomes `Ice`; `Lake` and `Pond` become `Lake`.
-2. **Water** — `Tile.Height <= WaterLevel`: `DeepWater` when
-   `Height < WaterLevel * 0.5`; otherwise `Water`.
+1. **Frozen water** — `Tile.Height <= WaterLevel` and
+   `Tile.Temperature < Constants.FreezingTemperature` becomes `Ice`.
+2. **Water bodies** — `Lake` and `Pond` become `Lake`; otherwise water becomes `DeepWater` when
+   `Height < WaterLevel * 0.5`, else `Water`.
 3. **Land** — `Snow` when `Biome` is `Ice`; `Mountain` when normalized altitude above
    water `>= 0.62`; `Hill` when `>= 0.32`; otherwise by biome: forest/woodland variants →
    `Forest`, `Desert`, `Tundra`, `Grassland`/`Savanna` → `Grassland` (Ocean fallback →

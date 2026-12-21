@@ -3,13 +3,12 @@ namespace UnboundRealms.World;
 public sealed partial class WorldGenerator
 {
 	/// <summary>
-	/// Creates the Ocean water body for unfrozen water tiles and one Ice body per connected
-	/// frozen water patch, assigning each to its tiles.
+	/// Creates the single Ocean water body at the waterline and assigns it to every
+	/// DeepWater/ShallowWater tile, including frozen polar water.
 	/// </summary>
 	private void GenerateWaterBody()
 	{
 		GenerateOceanWaterBody();
-		GenerateIceWaterBodies();
 	}
 
 	private void GenerateOceanWaterBody()
@@ -26,7 +25,7 @@ public sealed partial class WorldGenerator
 			{
 				Tile tile = Tiles[x, y];
 				TileInfo info = Info(tile);
-				if (!IsWaterTile(info) || IsFrozenWaterTile(info))
+				if (!IsWaterTile(info))
 					continue;
 
 				count++;
@@ -55,92 +54,12 @@ public sealed partial class WorldGenerator
 			{
 				Tile tile = Tiles[x, y];
 				TileInfo info = Info(tile);
-				if (IsWaterTile(info) && !IsFrozenWaterTile(info))
+				if (IsWaterTile(info))
 					tile.WaterBody = ocean;
 			}
 		}
 	}
 
-	private void GenerateIceWaterBodies()
-	{
-		GenerateComponentWaterBodies(WaterBodyKind.Ice, IsFrozenWaterTile, ShallowWater);
-	}
-
 	private static bool IsWaterTile(TileInfo info) =>
 		info.HeightType is HeightType.DeepWater or HeightType.ShallowWater;
-
-	private static bool IsFrozenWaterTile(TileInfo info) =>
-		IsWaterTile(info) && (info.HeatType is HeatType.Coldest or HeatType.Colder);
-
-	private void GenerateComponentWaterBodies(
-		WaterBodyKind kind,
-		Func<TileInfo, bool> containsTile,
-		float surfaceLevel)
-	{
-		var tileCount = Width * Height;
-		var visited = new bool[tileCount];
-		var component = new List<int>();
-		var queue = new Queue<int>();
-
-		for (var start = 0; start < tileCount; start++)
-		{
-			var startX = start % Width;
-			var startY = start / Width;
-			if (visited[start] || !containsTile(Info(Tiles[startX, startY])))
-				continue;
-
-			component.Clear();
-			visited[start] = true;
-			queue.Enqueue(start);
-
-			var minX = startX;
-			var minY = startY;
-			var maxX = startX;
-			var maxY = startY;
-
-			while (queue.Count > 0)
-			{
-				var index = queue.Dequeue();
-				component.Add(index);
-				var x = index % Width;
-				var y = index / Width;
-
-				if (x < minX) minX = x;
-				if (y < minY) minY = y;
-				if (x > maxX) maxX = x;
-				if (y > maxY) maxY = y;
-
-				for (var d = 0; d < WorldMap.Directions.Length; d++)
-				{
-					var (dx, dy) = WorldMap.Directions[d];
-					var nx = x + dx;
-					var ny = y + dy;
-					if (nx < 0 || nx >= Width || ny < 0 || ny >= Height)
-						continue;
-
-					var neighborIndex = ny * Width + nx;
-					if (visited[neighborIndex] || !containsTile(Info(Tiles[nx, ny])))
-						continue;
-
-					visited[neighborIndex] = true;
-					queue.Enqueue(neighborIndex);
-				}
-			}
-
-			var body = _map.AddWaterBody(
-				kind,
-				surfaceLevel,
-				component.Count,
-				minX,
-				minY,
-				maxX,
-				maxY);
-
-			for (var i = 0; i < component.Count; i++)
-			{
-				var index = component[i];
-				Tiles[index % Width, index / Width].WaterBody = body;
-			}
-		}
-	}
 }

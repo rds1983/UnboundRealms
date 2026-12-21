@@ -31,6 +31,7 @@ public sealed partial class WorldGenerator
 				info.HeatType = HeatType.Coldest;
 				info.MoistureType = MoistureType.Dryest;
 				t.Biome = default;
+				t.Temperature = 0.5f;
 				t.WaterBody = null;
 				t.Region = null;
 
@@ -95,19 +96,20 @@ public sealed partial class WorldGenerator
 				else if (moistureValue < WettestValue) info.MoistureType = MoistureType.Wetter;
 				else info.MoistureType = MoistureType.Wettest;
 
-				// Adjust Heat Map based on Height - Higher == colder
-				if (info.HeightType == HeightType.Forest)
-					HeatData.Data[t.X, t.Y] -= 0.1f * t.Height;
-				else if (info.HeightType == HeightType.Rock)
-					HeatData.Data[t.X, t.Y] -= 0.25f * t.Height;
-				else if (info.HeightType == HeightType.Snow)
-					HeatData.Data[t.X, t.Y] -= 0.4f * t.Height;
-				else
-					HeatData.Data[t.X, t.Y] += 0.01f * t.Height;
-
-				// Set heat value
+				// Adjust temperature based on height - higher == colder.
 				var heatValue = HeatData.Data[x, y];
-				heatValue = (heatValue - HeatData.Min) / (HeatData.Max - HeatData.Min);
+				if (info.HeightType == HeightType.Forest)
+					heatValue -= 0.1f * t.Height;
+				else if (info.HeightType == HeightType.Rock)
+					heatValue -= 0.25f * t.Height;
+				else if (info.HeightType == HeightType.Snow)
+					heatValue -= 0.4f * t.Height;
+				else
+					heatValue += 0.01f * t.Height;
+
+				heatValue = Math.Clamp(heatValue, 0f, 1f);
+				HeatData.Data[x, y] = heatValue;
+				t.Temperature = heatValue;
 
 				// set heat type
 				if (heatValue < ColdestValue) info.HeatType = HeatType.Coldest;

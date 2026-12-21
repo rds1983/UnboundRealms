@@ -8,28 +8,29 @@ world it displays the world as a color-coded 2D map using a custom Myra widget.
 `WorldGenerator.Generate(WorldParameters)` (`UnboundRealms/World/WorldGenerator.cs`)
 creates a `WorldMap` and runs each pass on it:
 
-1. `WorldGenerator` **Climate maps** — samples wrapped 4D height, heat, and moisture maps.
+1. `WorldGenerator` **Climate maps** — samples wrapped 4D height and moisture noise plus a
+   latitude-based temperature map (cold poles, warm equator).
 2. `WorldGenerator` **Tiles** — normalizes the maps and classifies height/moisture/heat
    types (see [world-generation.md](world-generation.md)).
 3. `WorldGenerator` **Biomes** — assigns climate biomes from the
    moisture/heat biome table.
-4. `WorldGenerator` **Water bodies** — creates one Ocean body for unfrozen water tiles and
-   one Ice body per connected frozen water patch at `WaterLevel`.
+4. `WorldGenerator` **Water bodies** — creates one Ocean body at `WaterLevel` for all
+   DeepWater/ShallowWater tiles, including frozen water.
 5. `MapTileClassifier.Classify(map)` — sets `Tile.MapTile`.
 6. `RegionPartitioner.Generate(map)` — creates `Region` objects and sets `Tile.Region` for
    contiguous land regions.
 7. `WorldNaming.Assign(map)` — sets `Region.Name` (deriving a naming style locally from the
    region's tile composition) and names lakes when present (`WaterBody.Name`; ponds stay
-   unnamed). Wrapped-generated worlds contain ocean and ice, not lakes.
+   unnamed). Wrapped-generated worlds contain ocean, not lakes.
 
 ## Map Tile Classification
 
 `MapTileClassifier` maps each tile to `Tile.MapTile` (`MapTileType`), checked in this order:
 
-1. **Water bodies** — `WaterBodyKind.Ice` maps to **Ice**; `WaterBodyKind.Lake` and
-   `WaterBodyKind.Pond` map to **Lake**.
-2. **Water** — `Tile.Height <= WaterLevel`: **DeepWater** when height < `WaterLevel * 0.5`;
-   otherwise **Water**.
+1. **Frozen water** — `Tile.Height <= WaterLevel` and
+   `Tile.Temperature < Constants.FreezingTemperature` maps to **Ice**.
+2. **Water bodies** — `WaterBodyKind.Lake` and `WaterBodyKind.Pond` map to **Lake**;
+   otherwise water is **DeepWater** when `Height < WaterLevel * 0.5`, else **Water**.
 3. **Land**:
    - **Snow** when `Tile.Biome` is `Ice`;
    - **Mountain** when normalized altitude above water >= 0.62;

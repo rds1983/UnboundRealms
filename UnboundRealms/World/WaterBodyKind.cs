@@ -5,6 +5,5 @@ public enum WaterBodyKind
 {
 	Ocean,
 	Lake,
-	Pond,
-	Ice
+	Pond
 }

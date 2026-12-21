@@ -19,8 +19,8 @@ public class MapTileClassifierTests
 		map[0, 0].Biome = BiomeType.Ocean;
 		map[1, 0].Biome = BiomeType.Ocean;
 		map[0, 1].Biome = BiomeType.Ocean;
+		map[0, 1].Temperature = 0.1f;
 		map[1, 1].Biome = BiomeType.Woodland;
-		WorldTestHelpers.CreateIce(map, map.Parameters.WaterLevel, (0, 1));
 
 		new MapTileClassifier().Classify(map);
 
@@ -80,7 +80,7 @@ public class MapTileClassifierTests
 	}
 
 	[Fact]
-	public void WaterBodyKinds_MapToTileTypes()
+	public void WaterAndFrozenWater_MapToTileTypes()
 	{
 		var map = CreateMap();
 		for (var y = 0; y < 2; y++)
@@ -91,28 +91,38 @@ public class MapTileClassifierTests
 		}
 
 		WorldTestHelpers.CreateLake(map, 0.6f, (0, 0));
-		WorldTestHelpers.CreateIce(map, 0.35f, (1, 1));
+		map[1, 0].Height = 0.2f;
+		map[1, 0].Biome = BiomeType.Ocean;
+		map[0, 1].Height = 0.2f;
+		map[0, 1].Biome = BiomeType.Ocean;
+		map[0, 1].Temperature = 0.1f;
 
 		new MapTileClassifier().Classify(map);
 
 		Assert.Equal(MapTileType.Lake, map[0, 0].MapTile);
-		Assert.Equal(MapTileType.Ice, map[1, 1].MapTile);
+		Assert.Equal(MapTileType.Water, map[1, 0].MapTile);
+		Assert.Equal(MapTileType.Ice, map[0, 1].MapTile);
 	}
 
 	[Fact]
-	public void IceBody_MapsToIceRegardlessOfDepth()
+	public void FrozenWater_MapsToIceRegardlessOfDepth()
 	{
 		var map = CreateMap();
-		map[0, 0].Height = 0.3f;
-		map[1, 0].Height = 0.5f;
+		map[0, 0].Height = 0.2f;
+		map[1, 0].Height = 0.34f;
+		map[2, 0].Height = 0.5f;
 		map[0, 0].Biome = BiomeType.Ocean;
-		map[1, 0].Biome = BiomeType.Woodland;
-		WorldTestHelpers.CreateIce(map, map.Parameters.WaterLevel, (0, 0), (1, 0));
+		map[1, 0].Biome = BiomeType.Ocean;
+		map[2, 0].Biome = BiomeType.Ice;
+		map[0, 0].Temperature = 0.1f;
+		map[1, 0].Temperature = 0.1f;
+		map[2, 0].Temperature = 0.1f;
 
 		new MapTileClassifier().Classify(map);
 
 		Assert.Equal(MapTileType.Ice, map[0, 0].MapTile);
 		Assert.Equal(MapTileType.Ice, map[1, 0].MapTile);
+		Assert.Equal(MapTileType.Snow, map[2, 0].MapTile);
 	}
 
 	[Fact]

@@ -35,10 +35,6 @@ public class WorldGeneratorMapTests
 				waterTiles++;
 				Assert.Equal(BiomeType.Ocean, tile.Biome);
 			}
-			else if (tile.WaterBodyKind == WaterBodyKind.Ice)
-			{
-				Assert.Equal(BiomeType.Ocean, tile.Biome);
-			}
 			else
 			{
 				Assert.Null(tile.WaterBody);
@@ -47,6 +43,44 @@ public class WorldGeneratorMapTests
 
 		Assert.Equal(waterTiles, ocean.SampleCount);
 		Assert.True(waterTiles > 0);
+	}
+
+	[Fact]
+	public void Generate_CreatesColdPolesAndWarmEquator()
+	{
+		var map = Generate();
+
+		var poleBand = Math.Max(1, map.Height / 10);
+		var topTotal = 0f;
+		var bottomTotal = 0f;
+		var equatorTotal = 0f;
+		var equatorCount = 0;
+		for (var y = 0; y < map.Height; y++)
+		{
+			for (var x = 0; x < map.Width; x++)
+			{
+				var temperature = map[x, y].Temperature;
+				if (y < poleBand)
+					topTotal += temperature;
+				else if (y >= map.Height - poleBand)
+					bottomTotal += temperature;
+
+				if (Math.Abs(y - map.Height / 2) <= poleBand)
+				{
+					equatorTotal += temperature;
+					equatorCount++;
+				}
+			}
+		}
+
+		var topAverage = topTotal / (poleBand * map.Width);
+		var bottomAverage = bottomTotal / (poleBand * map.Width);
+		var equatorAverage = equatorTotal / equatorCount;
+
+		Assert.True(topAverage < equatorAverage * 0.6f, $"Expected cold north pole: {topAverage} vs equator {equatorAverage}.");
+		Assert.True(bottomAverage < equatorAverage * 0.6f, $"Expected cold south pole: {bottomAverage} vs equator {equatorAverage}.");
+		Assert.True(topAverage < 0.2f, $"Expected broad frozen north pole: {topAverage}.");
+		Assert.True(bottomAverage < 0.2f, $"Expected broad frozen south pole: {bottomAverage}.");
 	}
 
 	[Fact]
@@ -89,6 +123,7 @@ public class WorldGeneratorMapTests
 		for (var i = 0; i < a.Tiles.Count; i++)
 		{
 			Assert.Equal(a.Tiles[i].Height, b.Tiles[i].Height);
+			Assert.Equal(a.Tiles[i].Temperature, b.Tiles[i].Temperature);
 			Assert.Equal(a.Tiles[i].Biome, b.Tiles[i].Biome);
 			Assert.Equal(a.Tiles[i].MapTile, b.Tiles[i].MapTile);
 			Assert.Equal(a.Tiles[i].WaterBodyKind, b.Tiles[i].WaterBodyKind);
@@ -127,10 +162,10 @@ public class WorldGeneratorMapTests
 		var wet = Generate(waterLevel: 0.5f);
 
 		var dryWater = dry.WaterBodies
-			.Where(body => body.Kind is WaterBodyKind.Ocean or WaterBodyKind.Ice)
+			.Where(body => body.Kind == WaterBodyKind.Ocean)
 			.Sum(body => body.SampleCount);
 		var wetWater = wet.WaterBodies
-			.Where(body => body.Kind is WaterBodyKind.Ocean or WaterBodyKind.Ice)
+			.Where(body => body.Kind == WaterBodyKind.Ocean)
 			.Sum(body => body.SampleCount);
 
 		Assert.True(wetWater > dryWater);

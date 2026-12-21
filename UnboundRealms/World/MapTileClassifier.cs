@@ -25,7 +25,7 @@ public sealed class MapTileClassifier
 				var waterBodyKind = tile.WaterBodyKind;
 				MapTileType mapTile;
 
-				if (waterBodyKind == WaterBodyKind.Ice)
+				if (tile.Height <= waterLevel && tile.Temperature < Constants.FreezingTemperature)
 				{
 					mapTile = MapTileType.Ice;
 				}

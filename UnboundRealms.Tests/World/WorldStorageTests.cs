@@ -51,7 +51,7 @@ public class WorldStorageTests : IDisposable
 		var json = File.ReadAllText(expectedPath);
 		using var document = JsonDocument.Parse(json);
 		var root = document.RootElement;
-		Assert.Equal(5, root.GetProperty("version").GetInt32());
+		Assert.Equal(7, root.GetProperty("version").GetInt32());
 		Assert.Equal("Skyrim", root.GetProperty("name").GetString());
 		var savedParameters = root.GetProperty("parameters");
 		Assert.Equal(12345, savedParameters.GetProperty("seed").GetInt32());
@@ -153,6 +153,7 @@ public class WorldStorageTests : IDisposable
 			var a = expected.Tiles[i];
 			var b = actual.Tiles[i];
 			Assert.Equal(a.Height, b.Height);
+			Assert.Equal(a.Temperature, b.Temperature);
 			Assert.Equal(a.Biome, b.Biome);
 			Assert.Equal(a.WaterBodyKind, b.WaterBodyKind);
 			Assert.Equal(a.MapTile, b.MapTile);
@@ -163,22 +164,6 @@ public class WorldStorageTests : IDisposable
 			if (b.Region is not null)
 				Assert.Same(actual.GetRegion(b.Region.Id), b.Region);
 		}
-	}
-
-	[Fact]
-	public void Load_RestoresIceBodies()
-	{
-		var map = new WorldMap(CreateParameters());
-		var ice = map.AddWaterBody(WaterBodyKind.Ice, 0.4f, 1, 1, 0, 1, 0);
-		map[1, 0].WaterBody = ice;
-		_storage.Save("Kinds", map);
-
-		var actual = _storage.Load("Kinds");
-
-		Assert.Equal(1, actual.WaterBodyCount);
-		var restoredIce = actual.GetWaterBody(0);
-		Assert.Equal(WaterBodyKind.Ice, restoredIce.Kind);
-		Assert.Equal(WaterBodyKind.Ice, actual[1, 0].WaterBodyKind);
 	}
 
 	[Fact]

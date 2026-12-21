@@ -11,9 +11,20 @@ public class TerrainSplatMapBuilderTests
 	{
 		var parameters = new WorldParameters { Seed = 1, Size = 17, Elevation = 100f, WaterLevel = 0.35f };
 		var map = new WorldMap(parameters);
+		var biome = tileType switch
+		{
+			MapTileType.Desert => BiomeType.Desert,
+			MapTileType.Tundra => BiomeType.Tundra,
+			MapTileType.Snow or MapTileType.Ice => BiomeType.Ice,
+			MapTileType.Forest => BiomeType.Woodland,
+			MapTileType.Grassland or MapTileType.Hill or MapTileType.Mountain => BiomeType.Grassland,
+			_ => BiomeType.Ocean
+		};
 		foreach (var tile in map.Tiles)
 		{
 			tile.Height = height;
+			tile.Temperature = 0.6f;
+			tile.Biome = biome;
 			tile.MapTile = tileType;
 		}
 		return map;
@@ -126,18 +137,70 @@ public class TerrainSplatMapBuilderTests
 	}
 
 	[Fact]
-	public void TileType_IgnoresHeightAndSlope()
+	public void Height_AddsShoreSandAndHighAltitudeSnow()
 	{
-		var flat = CreateMap(MapTileType.Forest);
-		var sloped = CreateMap(MapTileType.Forest);
-		for (var y = 0; y < sloped.Height; y++)
-			for (var x = 0; x < sloped.Width; x++)
-				sloped[x, y].Height = 0.1f + 0.05f * x + 0.02f * y;
+		var low = SampleAt(CreateMap(MapTileType.Grassland, 0.36f), 8, 8);
+		var high = SampleAt(CreateMap(MapTileType.Grassland, 0.95f), 8, 8);
 
-		var flatColors = TerrainSplatMapBuilder.BuildPatchColors(flat, 0, 0, 16, 16, 17);
-		var slopedColors = TerrainSplatMapBuilder.BuildPatchColors(sloped, 0, 0, 16, 16, 17);
+		Assert.True(low.W > 0.15f, $"Expected shoreline sand on low terrain, got {low}.");
+		Assert.True(high.Z > 0.15f, $"Expected snow on high altitude terrain, got {high}.");
+		Assert.True(high.Z > low.Z);
+	}
 
-		Assert.Equal(flatColors, slopedColors);
+	[Fact]
+	public void Slope_AddsRockToSteepTerrain()
+	{
+		var flat = CreateMap(MapTileType.Forest, 0.5f);
+		var steep = CreateMap(MapTileType.Forest, 0.5f);
+		for (var y = 0; y < steep.Height; y++)
+			for (var x = 0; x < steep.Width; x++)
+				steep[x, y].Height = 0.2f + 0.04f * x;
+
+		var flatWeights = SampleAt(flat, 8, 8);
+		var steepWeights = SampleAt(steep, 8, 8);
+
+		Assert.True(steepWeights.Y > flatWeights.Y + 0.2f, $"Expected exposed rock on slope, got {steepWeights} vs {flatWeights}.");
+		Assert.True(steepWeights.X < flatWeights.X);
+	}
+
+	[Fact]
+	public void Biome_ChangesMaterialForSameMapTile()
+	{
+		var grassland = CreateMap(MapTileType.Grassland, 0.5f);
+		var desert = CreateMap(MapTileType.Grassland, 0.5f);
+		foreach (var tile in desert.Tiles)
+			tile.Biome = BiomeType.Desert;
+
+		var grassWeights = SampleAt(grassland, 8, 8);
+		var desertWeights = SampleAt(desert, 8, 8);
+
+		Assert.True(desertWeights.W > grassWeights.W, $"Expected more sand in desert biome, got {desertWeights} vs {grassWeights}.");
+		Assert.True(grassWeights.X > desertWeights.X);
+	}
+
+	[Fact]
+	public void PolarTemperature_PaintsSnowRegardlessOfHeightAndBiome()
+	{
+		var map = CreateMap(MapTileType.Grassland, 0.36f);
+		foreach (var tile in map.Tiles)
+			tile.Temperature = 0.03f;
+
+		var weights = SampleAt(map, 8, 8);
+
+		Assert.True(weights.Z > 0.7f, $"Expected polar temperature to paint snow, got {weights}.");
+		Assert.True(weights.W < 0.15f, $"Expected polar surface to avoid sand, got {weights}.");
+	}
+
+	[Fact]
+	public void FrozenWater_PaintsPureSnow()
+	{
+		var map = CreateMap(MapTileType.Water, 0.25f);
+		foreach (var tile in map.Tiles)
+			tile.Temperature = 0.1f;
+
+		var iceWeights = SampleAt(map, 8, 8);
+
+		Assert.True(iceWeights.Z > 0.99f, $"Expected frozen water terrain to be pure snow, got {iceWeights}.");
 	}
 
 	[Fact]

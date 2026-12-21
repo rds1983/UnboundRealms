@@ -32,6 +32,8 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Tile-based world data store (world partitioned into tiles)
 - [x] World size defined in 4 m tiles with an exact Size×Size grid; removed WorldChunk view layer
 - [x] Centralized meter-scale dimensions in Constants and removed WorldMap.SpacingMeters
+- [x] Latitude-based temperature climate (cold poles, warm equator) and terrain splatting from height, slope, temperature, biome, water body, and map tile
+- [x] Removed Ice water body kind; frozen water uses Ocean with pure white terrain
 - [x] Removed unfinished terrain water features and simplified generation passes
 - [x] Unit tests for determinism, wrapped generation, biomes, regions, and names
 
@@ -52,7 +54,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Water normal map: tileable generated normal texture sampled in `Water.fx` (two scrolling layers, Fresnel/reflection input)
 - [x] Per-water-body water surfaces: one DigitalRiseModel plane per body at its surface level (`Tile.WaterBody` references, per-body settings and lake/ocean normal maps)
 - [ ] Foliage/vegetation: procedural trees, grass, snow cover
-- [ ] Ice rendering
+- [ ] Icebergs
 - [ ] Fog / distance culling
 
 ## Phase 3 — Assets

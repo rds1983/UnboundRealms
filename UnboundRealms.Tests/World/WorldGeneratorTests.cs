@@ -23,6 +23,7 @@ public class WorldGeneratorTests
 			var ta = a.Tiles[i];
 			var tb = b.Tiles[i];
 			Assert.Equal(ta.Height, tb.Height);
+			Assert.Equal(ta.Temperature, tb.Temperature);
 			Assert.Equal(ta.Biome, tb.Biome);
 			Assert.Equal(ta.WaterBodyKind, tb.WaterBodyKind);
 			Assert.Equal(ta.WaterBody?.Id, tb.WaterBody?.Id);

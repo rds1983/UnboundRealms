@@ -1,7 +1,7 @@
 namespace UnboundRealms.World;
 
 /// <summary>
-/// One water body (ocean, lake, pond, or ice): its surface height, sample footprint bounds,
+/// One water body (ocean, lake, or pond): its surface height, sample footprint bounds,
 /// and optional lake name. Tiles point back to the body through <see cref="Tile.WaterBody"/>.
 /// </summary>
 public sealed class WaterBody

@@ -34,11 +34,6 @@ internal static class WorldTestHelpers
 		return CreateWaterBody(map, WaterBodyKind.Lake, surfaceLevel, cells);
 	}
 
-	public static WaterBody CreateIce(WorldMap map, float surfaceLevel, params (int X, int Y)[] cells)
-	{
-		return CreateWaterBody(map, WaterBodyKind.Ice, surfaceLevel, cells);
-	}
-
 	private static WaterBody CreateWaterBody(
 		WorldMap map,
 		WaterBodyKind kind,
