@@ -50,7 +50,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Water transparency and murkiness: ScreenMap refraction pass with depth-based absorption into deep water color (Skyrim-style opaque deep water)
 - [x] Debug render types: Depth Buffer and off-screen Screen Buffer visualisation (`--depth-buffer`, `--screen-buffer`)
 - [x] Water normal map: tileable generated normal texture sampled in `Water.fx` (two scrolling layers, Fresnel/reflection input)
-- [x] Per-water-body water surfaces: one mesh per lake at its surface level plus ocean at global water level (`Tile.WaterBody` references, per-body settings and lake/ocean normal maps)
+- [x] Per-water-body water surfaces: one DigitalRiseModel plane per body at its surface level (`Tile.WaterBody` references, per-body settings and lake/ocean normal maps)
 - [ ] Foliage/vegetation: procedural trees, grass, snow cover
 - [ ] Ice rendering
 - [ ] Fog / distance culling

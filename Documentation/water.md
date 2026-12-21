@@ -27,19 +27,12 @@ inclusive sample bounds (`MinX/MinY/MaxX/MaxY`), and an optional `Name` for lake
 ## Surface Geometry
 
 `WaterSurface` (`Rendering/Water/WaterSurface.cs`) represents one water body at
-`Body.SurfaceLevel * Elevation`. On `GenerateMesh` it calls `WaterMeshBuilder.Build(map, body)`,
-which produces world-space `VertexPositionNormalTexture` vertices and 32-bit indices for a flat
-mesh at the body's surface height, then uploads a `DrModelMeshPart` with a bounding sphere for
-frustum culling. `Scene` draws the mesh with `Matrix.Identity`.
-
-`WaterMeshBuilder` (`Rendering/Water/WaterMeshBuilder.cs`) walks grid cells in the body's bounds
-expanded by one cell; a cell belongs to the body if any of its four corner samples satisfies
-`body.Contains(tile)` (reference equality with `Tile.WaterBody`). Consecutive cells in each row
-are merged into spans and emitted as one flat quad per span with the same winding as terrain
-(`TL, TR, BR, BL`), normal `+Y`. Extending one cell past the body's samples lets the terrain
-depth buffer hide water outside the basin, while the depth-based shoreline fade shapes the
-visible edge. Because lake and ocean samples are never 8-adjacent, bodies do not share cells
-and their meshes do not overlap, even when lakes sit at different surface levels.
+`Body.SurfaceLevel * Elevation`. Each body is rendered as a single flat DigitalRiseModel plane
+created with `MeshPrimitives.CreatePlane(UR.GraphicsDevice, width, depth, 1, 1, false)`. The
+plane is centered over the body's bounds expanded by one border cell (clamped to the map) and is
+positioned at the body's surface height by `WaterSurface.Transform`; `Scene` draws it with
+`renderer.DrawMeshPart(surface.MeshPart, surface.Transform, _waterEffect)`. Terrain depth testing
+hides the plane over land and shapes the visible shoreline through the depth-based fade.
 
 ## Water Body Settings
 

@@ -198,7 +198,7 @@ public sealed class Scene : IDisposable
 		{
 			var surface = _waterSurfaces[i];
 			_waterEffect.ApplySettings(surface.Settings);
-			_renderer.DrawMeshPart(surface.MeshPart, Matrix.Identity, _waterEffect);
+			_renderer.DrawMeshPart(surface.MeshPart, surface.Transform, _waterEffect);
 		}
 		_renderer.EndRenderTargetPass();
 

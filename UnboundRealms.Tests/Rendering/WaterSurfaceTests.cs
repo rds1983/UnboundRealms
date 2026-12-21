@@ -37,6 +37,50 @@ public class WaterSurfaceTests
 	}
 
 	[Fact]
+	public void Plane_CoversBodyBoundsWithBorderCellAndSurfaceHeight()
+	{
+		var parameters = new WorldParameters { Seed = 2, Size = 17, Elevation = 120f };
+		var map = new WorldMap(parameters);
+		var lakeBody = map.AddWaterBody(WaterBodyKind.Lake, 0.5f, 2, 1, 1, 2, 1);
+		var surface = new WaterSurface(map, lakeBody, WaterBodySettings.CreateDefault(map, lakeBody));
+		var spacing = Constants.TileSizeMeters;
+
+		Assert.Equal(3f * spacing, surface.PlaneWidth, 4);
+		Assert.Equal(2f * spacing, surface.PlaneDepth, 4);
+		Assert.Equal(1.5f * spacing, surface.Transform.M41, 4);
+		Assert.Equal(60f, surface.Transform.M42, 4);
+		Assert.Equal(1f * spacing, surface.Transform.M43, 4);
+	}
+
+	[Fact]
+	public void Plane_AtMapEdge_StaysWithinTerrain()
+	{
+		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 17, Elevation = 100f });
+		var lakeBody = map.AddWaterBody(WaterBodyKind.Lake, 0.5f, 1, 0, 0, 0, 0);
+		var surface = new WaterSurface(map, lakeBody, WaterBodySettings.CreateDefault(map, lakeBody));
+		var spacing = Constants.TileSizeMeters;
+
+		Assert.Equal(spacing, surface.PlaneWidth, 4);
+		Assert.Equal(spacing, surface.PlaneDepth, 4);
+		Assert.Equal(0.5f * spacing, surface.Transform.M41, 4);
+		Assert.Equal(0.5f * spacing, surface.Transform.M43, 4);
+	}
+
+	[Fact]
+	public void SeparateBodies_UseTheirOwnSurfaceHeights()
+	{
+		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 17, Elevation = 100f });
+		var lowBody = map.AddWaterBody(WaterBodyKind.Lake, 0.5f, 1, 1, 1, 1, 1);
+		var highBody = map.AddWaterBody(WaterBodyKind.Lake, 0.8f, 1, 4, 4, 4, 4);
+
+		var low = new WaterSurface(map, lowBody, WaterBodySettings.CreateDefault(map, lowBody));
+		var high = new WaterSurface(map, highBody, WaterBodySettings.CreateDefault(map, highBody));
+
+		Assert.Equal(50f, low.Transform.M42, 4);
+		Assert.Equal(80f, high.Transform.M42, 4);
+	}
+
+	[Fact]
 	public void MeshPart_ThrowsBeforeGenerateMesh()
 	{
 		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 17 });
