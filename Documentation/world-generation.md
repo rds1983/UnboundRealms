@@ -37,14 +37,14 @@ for generating a world.
 | Parameter | Type | Default | Validation |
 |---|---|---|---|
 | `Seed` | `int` | `1` | Any seed; deterministic generator seed |
-| `Size` | `int` | `64` | `1..256` chunks per side (~4 km default world) |
+| `Size` | `int` | `1024` | `1..4096` tiles per side (~4 km default world) |
 | `Elevation` | `float` | `120` | Positive finite meters of vertical relief |
 | `WaterLevel` | `float` | `0.35` | `0..1`, normalized height threshold for water |
 
 The generator uses WorldGeneratorFinal's fixed climate thresholds.
 
-Each chunk is `WorldParameters.ChunkSizeMeters` (64 m) on a side, so `WorldSizeMeters` is
-`Size * ChunkSizeMeters`.
+Each tile is `WorldParameters.TileSizeMeters` (4 m) on a side, so `WorldSizeMeters` is
+`Size * TileSizeMeters`.
 
 `WorldParameters.Validate()` throws `ArgumentOutOfRangeException` / `ArgumentException` on
 invalid values.
@@ -55,9 +55,9 @@ All world state lives in one mutable `WorldMap` (`UnboundRealms/World/WorldMap.c
 holding a row-major `Tile[]`. `WorldGenerator.Generate(WorldParameters)` creates the map and
 passes it to every generator.
 
-- Grid size: `Width = Height = Size * WorldMap.SamplesPerChunk + 1` (`SamplesPerChunk = 16`);
-  dimensions are determined solely by `WorldParameters.Size`.
-- `SpacingMeters = WorldSizeMeters / (Width - 1)` (4 m per sample for 16 samples per 64 m chunk).
+- Grid size: `Width = Height = Size + 1`; dimensions are determined solely by
+  `WorldParameters.Size`.
+- `SpacingMeters = WorldSizeMeters / (Width - 1)` (4 m per tile).
 
 `WorldMap` members:
 
@@ -224,21 +224,3 @@ Results are stored as `Region` objects on the map (`WorldMap.Regions`, `GetRegio
 pass sets `Region.Name`; it derives the naming style locally from the region's tile composition
 (Frozen for ≥50% ice, Arid for ≥50% desert, Woodland for ≥35% forest biomes/tiles, else Mixed) and does
 not persist that style.
-
-## Chunks
-
-`WorldMap` partitions itself into `WorldChunk` views on construction:
-
-- `ChunksPerRow = ceil((Width - 1) / SamplesPerChunk)`, `ChunksPerColumn` likewise for `Height`.
-- Each chunk covers `SamplesPerChunk × SamplesPerChunk` cells and `(SamplesPerChunk + 1)²`
-  tile samples (17×17), including border samples shared with neighboring chunks.
-- Chunks reference the same `Tile` objects as the map (no tile data duplication).
-
-`WorldMap` chunk API: `Chunks` (`IReadOnlyList<WorldChunk>`), `ChunkCount`, `ChunksPerRow`,
-`ChunksPerColumn`, `GetChunk(chunkX, chunkY)` (bounds-checked), and `GetChunkAt(x, y)` (returns
-the chunk owning a sample coordinate).
-
-`WorldChunk` API: `ChunkX`, `ChunkY`, `OriginX`/`OriginY` (sample coordinates), `Width`/`Height`
-(sample counts, including shared borders), `SampleCount`, `OriginWorldX`/`OriginWorldY`
-(meters), `WorldWidthMeters`/`WorldHeightMeters`, `World` (parent map), `this[localX, localY]`
-(bounds-checked), `Tiles` (row-major enumeration), and `ContainsSample(x, y)`.

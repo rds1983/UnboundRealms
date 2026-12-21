@@ -1,12 +1,11 @@
 namespace UnboundRealms.World;
 
 /// <summary>
-/// Complete mutable world state: row-major heightfield tiles, chunk views, water bodies (including
+/// Complete mutable world state: row-major heightfield tiles, water bodies (including
 /// rivers), and regions. Generators populate it in-place and renderers query it.
 /// </summary>
 public sealed class WorldMap
 {
-	public const int SamplesPerChunk = 16;
 	public const float DefaultRiverThreshold = 96f;
 
 	internal static readonly (int Dx, int Dy)[] Directions =
@@ -17,23 +16,17 @@ public sealed class WorldMap
 	];
 
 	private readonly Tile[] _tiles;
-	private readonly WorldChunk[] _chunks;
 	private readonly List<WaterBody> _waterBodies = [];
 	private readonly List<Region> _regions = [];
 
 	public WorldParameters Parameters { get; }
 	public int Width { get; }
 	public int Height { get; }
-	public int ChunksPerRow { get; }
-	public int ChunksPerColumn { get; }
 	public float SpacingMeters { get; }
 	public float RiverThreshold { get; internal set; } = DefaultRiverThreshold;
 
 	/// <summary>Row-major tile array (Width * Height).</summary>
 	public IReadOnlyList<Tile> Tiles => _tiles;
-
-	/// <summary>Chunk views partitioning the map into <see cref="SamplesPerChunk"/>-cell blocks.</summary>
-	public IReadOnlyList<WorldChunk> Chunks => _chunks;
 
 	/// <summary>All generated ocean, lake, pond, and river bodies in id order.</summary>
 	public IReadOnlyList<WaterBody> WaterBodies => _waterBodies;
@@ -42,7 +35,6 @@ public sealed class WorldMap
 	public IReadOnlyList<Region> Regions => _regions;
 
 	public int WaterBodyCount => _waterBodies.Count;
-	public int ChunkCount => _chunks.Length;
 	public int LakeCount
 	{
 		get
@@ -85,7 +77,7 @@ public sealed class WorldMap
 		ValidateParameters(parameters);
 
 		Parameters = parameters;
-		var width = parameters.Size * SamplesPerChunk + 1;
+		var width = parameters.Size + 1;
 		var height = width;
 		Width = width;
 		Height = height;
@@ -100,48 +92,10 @@ public sealed class WorldMap
 				Y = i / width
 			};
 		}
-
-		ChunksPerRow = ((width - 1) + SamplesPerChunk - 1) / SamplesPerChunk;
-		ChunksPerColumn = ((height - 1) + SamplesPerChunk - 1) / SamplesPerChunk;
-		_chunks = new WorldChunk[ChunksPerRow * ChunksPerColumn];
-
-		for (var chunkY = 0; chunkY < ChunksPerColumn; chunkY++)
-		{
-			var originY = chunkY * SamplesPerChunk;
-			var chunkHeight = Math.Min(SamplesPerChunk + 1, height - originY);
-
-			for (var chunkX = 0; chunkX < ChunksPerRow; chunkX++)
-			{
-				var originX = chunkX * SamplesPerChunk;
-				var chunkWidth = Math.Min(SamplesPerChunk + 1, width - originX);
-				_chunks[chunkY * ChunksPerRow + chunkX] = new WorldChunk(
-					this, chunkX, chunkY, originX, originY, chunkWidth, chunkHeight);
-			}
-		}
 	}
 
 	/// <summary>Returns true when the sample coordinate is inside the map bounds.</summary>
 	public bool InBounds(int x, int y) => x >= 0 && x < Width && y >= 0 && y < Height;
-
-	public WorldChunk GetChunk(int chunkX, int chunkY)
-	{
-		if (chunkX < 0 || chunkX >= ChunksPerRow)
-			throw new ArgumentOutOfRangeException(nameof(chunkX), chunkX, "Chunk X is out of range.");
-		if (chunkY < 0 || chunkY >= ChunksPerColumn)
-			throw new ArgumentOutOfRangeException(nameof(chunkY), chunkY, "Chunk Y is out of range.");
-
-		return _chunks[chunkY * ChunksPerRow + chunkX];
-	}
-
-	public WorldChunk GetChunkAt(int x, int y)
-	{
-		if (!InBounds(x, y))
-			throw new ArgumentOutOfRangeException(nameof(x), x, $"Sample ({x}, {y}) is out of bounds.");
-
-		var chunkX = Math.Min(x / SamplesPerChunk, ChunksPerRow - 1);
-		var chunkY = Math.Min(y / SamplesPerChunk, ChunksPerColumn - 1);
-		return GetChunk(chunkX, chunkY);
-	}
 
 	public int Count(MapTileType type)
 	{

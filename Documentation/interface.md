@@ -12,7 +12,7 @@ the main menu. CLI modes:
   3D terrain view with the camera at the given world-space position (meters). Optional yaw/pitch
   are degrees (yaw 0 looks toward -Z; positive yaw turns right, positive pitch looks up).
 - `--terrain` — development shortcut: generates the default 4 km world (`Seed = 1234`,
-  `Size = 64`) before creating the game and starts directly in the 3D terrain view. Without
+  `Size = 1024`) before creating the game and starts directly in the 3D terrain view. Without
   `--world`, this still works standalone; with both flags `--world` supplies the loaded world.
 
 `UnboundRealmsGame` is a minimal shell: it owns the Myra `Desktop`, the viewer-rendering state
@@ -34,8 +34,8 @@ All layouts are authored in `.xmmp` files and exported with `myra-export <Form>.
   **Load Existing World**, **Quit**. The load item is disabled when `Worlds/` contains no saved
   worlds. `MainMenu.Refresh` checks the storage folder whenever the menu is shown.
 - **`NewWorld`** — fields: world name (must be unique, valid file name), seed (pre-filled random
-  with a **Random** re-roll button), world size combo (**Small 2x2 km** → `Size = 32`,
-  **Normal 4x4 km** → `Size = 64`, **Large 8x8 km** → `Size = 128`), elevation (meters), and water
+  with a **Random** re-roll button), world size combo (**Small 2x2 km** → `Size = 512`,
+  **Normal 4x4 km** → `Size = 1024`, **Large 8x8 km** → `Size = 2048`), elevation (meters), and water
   level (0..1). Inline validation errors appear in a red label; **Back** returns to the menu.
 - **`LoadWorld`** — list of saved world names with **Load**, **Delete**, and **Back** buttons.
   **Delete** opens a confirmation dialog before deleting the JSON file. **Load** and **Delete**

@@ -22,6 +22,7 @@ Follow these steps for every task, in order.
 - Keep all license documents in `Licenses/`, including a document tracking every used asset and library along with its license.
 - Don't write code that allocates on every frame (e.g. per-frame arrays, LINQ, string formatting, boxing/enumerators over interfaces). Reuse buffers/fields or use allocation-free alternatives; if an allocation genuinely cannot be avoided, ask the developer for confirmation first.
 - Don't keep code that is only used by tests; remove it along with those tests.
+- Don't write unit tests that only assert the default values of newly constructed classes; test behavior instead.
 
 ## Command Line Arguments
 

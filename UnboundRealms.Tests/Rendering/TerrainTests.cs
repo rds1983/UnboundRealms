@@ -19,7 +19,7 @@ public class TerrainTests
 	[Fact]
 	public void Terrain_PartitionsMapIntoPatches()
 	{
-		var parameters = new WorldParameters { Seed = 1234, Size = 4 };
+		var parameters = new WorldParameters { Seed = 1234, Size = 64 };
 		var map = new WorldMap(parameters);
 		WorldTestHelpers.FillHeights(map);
 		var terrain = new Terrain(map);
@@ -46,7 +46,7 @@ public class TerrainTests
 		Assert.Equal(3, p3.Index);
 
 		// Non-divisible patch sizes produce partial edge patches rather than gaps.
-		var partialMap = new WorldMap(new WorldParameters { Seed = 1, Size = 2 });
+		var partialMap = new WorldMap(new WorldParameters { Seed = 1, Size = 32 });
 		var partialTerrain = new Terrain(partialMap, patchSize: 20);
 		Assert.Equal(4, partialTerrain.Patches.Count);
 		Assert.Equal((20, 0, 32, 20), (
@@ -64,7 +64,7 @@ public class TerrainTests
 	[Fact]
 	public void Terrain_Bounds_ExcludeSkirtsAndCoverMap()
 	{
-		var parameters = new WorldParameters { Seed = 1234, Size = 4, Elevation = 100f };
+		var parameters = new WorldParameters { Seed = 1234, Size = 64, Elevation = 100f };
 		var map = new WorldMap(parameters);
 		WorldTestHelpers.FillHeights(map);
 		var terrain = new Terrain(map);
@@ -108,7 +108,7 @@ public class TerrainTests
 	[Fact]
 	public void GetHeight_BilinearlyInterpolatesWithinCells()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 1, Elevation = 100f };
+		var parameters = new WorldParameters { Seed = 1, Size = 16, Elevation = 100f };
 		var map = new WorldMap(parameters);
 		for (var z = 0; z < map.Height; z++)
 		for (var x = 0; x < map.Width; x++)
@@ -128,7 +128,7 @@ public class TerrainTests
 	[Fact]
 	public void GetHeight_ClampsToMapBounds()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 1, Elevation = 100f };
+		var parameters = new WorldParameters { Seed = 1, Size = 16, Elevation = 100f };
 		var map = new WorldMap(parameters);
 		for (var z = 0; z < map.Height; z++)
 		for (var x = 0; x < map.Width; x++)
@@ -146,7 +146,7 @@ public class TerrainTests
 	[Fact]
 	public void GetHeight_FlatMapReturnsSurfaceHeight()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 1, Elevation = 80f };
+		var parameters = new WorldParameters { Seed = 1, Size = 16, Elevation = 80f };
 		var map = WorldTestHelpers.CreateFlatMap(parameters, 0.25f);
 		var terrain = new Terrain(map);
 
@@ -156,7 +156,7 @@ public class TerrainTests
 	[Fact]
 	public void SkirtDepth_CoversLodInterpolationError()
 	{
-		var parameters = new WorldParameters { Seed = 1234, Size = 16 };
+		var parameters = new WorldParameters { Seed = 1234, Size = 256 };
 		var map = new WorldMap(parameters);
 		WorldTestHelpers.FillHeights(map);
 		var terrain = new Terrain(map);
@@ -267,7 +267,7 @@ public class TerrainTests
 	[Fact]
 	public void SelectLod_CameraOverload_RefinesNearPatches()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 4, Elevation = 100f };
+		var parameters = new WorldParameters { Seed = 1, Size = 64, Elevation = 100f };
 		var map = new WorldMap(parameters);
 		for (var z = 0; z < map.Height; z++)
 		for (var x = 0; x < map.Width; x++)
@@ -295,7 +295,7 @@ public class TerrainTests
 	[Fact]
 	public void SelectLod_PatchInsideCameraReturnsFinestLevel()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 1, Elevation = 100f };
+		var parameters = new WorldParameters { Seed = 1, Size = 16, Elevation = 100f };
 		var map = WorldTestHelpers.CreateFlatMap(parameters, 0.5f);
 		var terrain = new Terrain(map);
 		var patch = terrain.Patches[0];
@@ -312,7 +312,7 @@ public class TerrainTests
 	[Fact]
 	public void TerrainPatch_Lods_AreGeneratedBeforeUse()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 1 };
+		var parameters = new WorldParameters { Seed = 1, Size = 16 };
 		var map = new WorldMap(parameters);
 		WorldTestHelpers.FillHeights(map);
 		var terrain = new Terrain(map);

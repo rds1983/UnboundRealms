@@ -35,22 +35,6 @@ public class CameraTests
 	}
 
 	[Fact]
-	public void Defaults_AreSensible()
-	{
-		var camera = new Camera();
-
-		Assert.Equal(CameraMode.FreeFly, camera.Mode);
-		Assert.Equal(Vector3.Zero, camera.Position);
-		Assert.Equal(0f, camera.Yaw, 4);
-		Assert.Equal(0f, camera.Pitch, 4);
-		Assert.Equal(MathHelper.PiOver4, camera.FieldOfView, 4);
-		Assert.Equal(0.1f, camera.NearPlane, 4);
-		Assert.Equal(5000f, camera.FarPlane, 4);
-		Assert.Equal(16f / 9f, camera.AspectRatio, 4);
-		Assert.Equal(1.7f, camera.EyeHeight, 4);
-	}
-
-	[Fact]
 	public void BasisVectors_AreOrthonormalAndFollowYawAndPitch()
 	{
 		var camera = new Camera();

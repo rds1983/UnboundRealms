@@ -25,7 +25,7 @@ public class WorldNamingTests
 
 	private static WorldMap CreateNamingMap(int seed)
 	{
-		var map = new WorldMap(new WorldParameters { Seed = seed, Size = 1 });
+		var map = new WorldMap(new WorldParameters { Seed = seed, Size = 16 });
 		WorldTestHelpers.CreateRiver(map, 0.5f, (0, 0), (1, 0), (0, 1));
 		WorldTestHelpers.CreateRiver(map, 0.5f, (8, 8));
 		map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 0, 0, 0, 0);
@@ -38,7 +38,7 @@ public class WorldNamingTests
 	[Fact]
 	public void RegionNames_AreAssigned()
 	{
-		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 1 });
+		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 16 });
 		var region0 = map.AddRegion(1);
 		var region1 = map.AddRegion(1);
 		var region2 = map.AddRegion(1);
@@ -70,7 +70,7 @@ public class WorldNamingTests
 	[Fact]
 	public void SnowDominantRegion_UsesFrozenNameTheme()
 	{
-		var map = new WorldMap(new WorldParameters { Seed = 7, Size = 1 });
+		var map = new WorldMap(new WorldParameters { Seed = 7, Size = 16 });
 		var region = map.AddRegion(map.Tiles.Count);
 		foreach (var tile in map.Tiles)
 		{
@@ -88,7 +88,7 @@ public class WorldNamingTests
 	[Fact]
 	public void DesertDominantRegion_UsesAridNameTheme()
 	{
-		var map = new WorldMap(new WorldParameters { Seed = 7, Size = 1 });
+		var map = new WorldMap(new WorldParameters { Seed = 7, Size = 16 });
 		var region = map.AddRegion(map.Tiles.Count);
 		foreach (var tile in map.Tiles)
 		{
@@ -106,7 +106,7 @@ public class WorldNamingTests
 	[Fact]
 	public void WoodlandDominantRegion_UsesWoodlandNameTheme()
 	{
-		var map = new WorldMap(new WorldParameters { Seed = 7, Size = 1 });
+		var map = new WorldMap(new WorldParameters { Seed = 7, Size = 16 });
 		var region = map.AddRegion(map.Tiles.Count);
 		foreach (var tile in map.Tiles)
 		{
@@ -123,7 +123,7 @@ public class WorldNamingTests
 	[Fact]
 	public void HalfFrozenRegion_UsesFrozenNameTheme()
 	{
-		var map = new WorldMap(new WorldParameters { Seed = 7, Size = 1 });
+		var map = new WorldMap(new WorldParameters { Seed = 7, Size = 16 });
 		var region = map.AddRegion(map.Tiles.Count);
 		for (var y = 0; y < map.Height; y++)
 		for (var x = 0; x < map.Width; x++)
@@ -150,7 +150,7 @@ public class WorldNamingTests
 	[Fact]
 	public void RiverComponents_AreLabeledAndNamed()
 	{
-		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 1 });
+		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 16 });
 		WorldTestHelpers.CreateRiver(map, 0.5f, (0, 0), (1, 0), (0, 1));
 		WorldTestHelpers.CreateRiver(map, 0.5f, (4, 4), (5, 4), (6, 4));
 		WorldTestHelpers.CreateRiver(map, 0.5f, (10, 10));
@@ -183,7 +183,7 @@ public class WorldNamingTests
 	[Fact]
 	public void LakeNames_AreAssignedPerLake()
 	{
-		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 1 });
+		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 16 });
 		var first = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 0, 0, 0, 0);
 		var second = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 1, 1, 1, 1);
 		var ocean = map.AddWaterBody(WaterBodyKind.Ocean, 0.35f, 1, 0, 1, 0, 1);
@@ -251,7 +251,7 @@ public class WorldNamingTests
 	[Fact]
 	public void GeneratedWorld_AssignsRegionLakeAndRiverNames()
 	{
-		var map = new WorldGenerator().Generate(new WorldParameters { Seed = 1234, Size = 32 });
+		var map = new WorldGenerator().Generate(new WorldParameters { Seed = 1234, Size = 512 });
 
 		Assert.Equal(map.RegionCount, map.Regions.Count);
 		Assert.Equal(map.RegionCount, map.Regions.Count(r => r.HasName));

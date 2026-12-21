@@ -59,7 +59,7 @@ if (worldName is not null)
 }
 else if (startTerrain)
 {
-	startWorld = new WorldGenerator().Generate(new WorldParameters { Seed = 1234, Size = 64 });
+	startWorld = new WorldGenerator().Generate(new WorldParameters { Seed = 1234, Size = 1024 });
 }
 
 var startInTerrain = startTerrain || startCamera is not null;

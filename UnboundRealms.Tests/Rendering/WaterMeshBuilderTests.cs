@@ -7,7 +7,7 @@ namespace UnboundRealms.Tests.Rendering;
 
 public class WaterMeshBuilderTests
 {
-	private static WorldParameters Parameters => new() { Seed = 1, Size = 1, Elevation = 100f, WaterLevel = 0.35f };
+	private static WorldParameters Parameters => new() { Seed = 1, Size = 16, Elevation = 100f, WaterLevel = 0.35f };
 
 	[Fact]
 	public void LakeMesh_CoversFootprintPlusBorderRing()

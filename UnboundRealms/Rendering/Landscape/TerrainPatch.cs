@@ -19,6 +19,7 @@ public sealed class TerrainPatch : IDisposable
 
 	// Per-patch splat texture density and resolution bounds (~1 m per texel for a full patch,
 	// capped at 128 so a 4 km world's 1024 patches stay within a reasonable GPU memory budget).
+	public const float TexturePeriodMeters = 64f;
 	public const float SplatTexelsPerMeter = 1f;
 	public const int MinSplatResolution = 32;
 	public const int MaxSplatResolution = 128;
@@ -179,7 +180,7 @@ public sealed class TerrainPatch : IDisposable
 		var spacing = map.SpacingMeters;
 		var elevation = map.Parameters.Elevation;
 		var skirtDepth = SkirtScale * elevation;
-		var chunkSizeMeters = WorldParameters.ChunkSizeMeters;
+		var texturePeriodMeters = TexturePeriodMeters;
 
 		// Emit row-major vertices. For every z the loop walks x1 -> x2 emitting a lowered
 		// skirt copy before x1 and after x2 when skirts are enabled; the same duplicated
@@ -205,7 +206,7 @@ public sealed class TerrainPatch : IDisposable
 				vertices[vertexIndex++] = new VertexPositionNormalTexture(
 					new Vector3(worldX, worldY, worldZ),
 					ComputeNormal(map, x, z, elevation, spacing),
-					new Vector2(worldX / chunkSizeMeters, worldZ / chunkSizeMeters));
+					new Vector2(worldX / texturePeriodMeters, worldZ / texturePeriodMeters));
 
 				// Advance along X: emit the trailing skirt duplicate at x2, then stop;
 				// otherwise emit the leading skirt duplicate at x1 before stepping.

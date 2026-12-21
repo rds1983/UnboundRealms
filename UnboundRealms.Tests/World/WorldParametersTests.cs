@@ -4,20 +4,6 @@ namespace UnboundRealms.Tests.World;
 
 public class WorldParametersTests
 {
-	[Fact]
-	public void Defaults_AreValid()
-	{
-		var parameters = new WorldParameters();
-
-		parameters.Validate();
-
-		Assert.Equal(1, parameters.Seed);
-		Assert.Equal(64, parameters.Size);
-		Assert.Equal(120f, parameters.Elevation);
-		Assert.Equal(0.35f, parameters.WaterLevel);
-		Assert.Equal(64 * WorldParameters.ChunkSizeMeters, parameters.WorldSizeMeters);
-	}
-
 	[Theory]
 	[InlineData(WorldParameters.MinSize)]
 	[InlineData(WorldParameters.MaxSize)]

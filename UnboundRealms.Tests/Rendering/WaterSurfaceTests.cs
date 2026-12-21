@@ -9,7 +9,7 @@ public class WaterSurfaceTests
 	[Fact]
 	public void Constructor_ValidatesInputs()
 	{
-		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 1 });
+		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 16 });
 		var body = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 1, 1, 1, 1);
 		var settings = WaterBodySettings.CreateDefault(map, body);
 
@@ -21,7 +21,7 @@ public class WaterSurfaceTests
 	[Fact]
 	public void WaterHeight_MatchesBodySurfaceAndElevation()
 	{
-		var parameters = new WorldParameters { Seed = 2, Size = 1, Elevation = 120f };
+		var parameters = new WorldParameters { Seed = 2, Size = 16, Elevation = 120f };
 		var map = new WorldMap(parameters);
 		var lakeBody = map.AddWaterBody(WaterBodyKind.Lake, 0.5f, 1, 1, 1, 1, 1);
 		var oceanBody = map.AddWaterBody(WaterBodyKind.Ocean, 0.35f, 1, 0, 0, 0, 0);
@@ -39,7 +39,7 @@ public class WaterSurfaceTests
 	[Fact]
 	public void MeshPart_ThrowsBeforeGenerateMesh()
 	{
-		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 1 });
+		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 16 });
 		var body = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 1, 1, 1, 1);
 		var surface = new WaterSurface(map, body, WaterBodySettings.CreateDefault(map, body));
 
@@ -49,7 +49,7 @@ public class WaterSurfaceTests
 	[Fact]
 	public void SettingsPresets_DifferByKindAndAreIndependent()
 	{
-		var map = new WorldMap(new WorldParameters { Seed = 7, Size = 1 });
+		var map = new WorldMap(new WorldParameters { Seed = 7, Size = 16 });
 		var lakeBody = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 1, 1, 1, 1);
 		var oceanBody = map.AddWaterBody(WaterBodyKind.Ocean, 0.35f, 1, 0, 0, 0, 0);
 
@@ -67,10 +67,10 @@ public class WaterSurfaceTests
 	[Fact]
 	public void LakeVariation_IsDeterministicAndDiffersPerLake()
 	{
-		var mapA = new WorldMap(new WorldParameters { Seed = 42, Size = 1 });
+		var mapA = new WorldMap(new WorldParameters { Seed = 42, Size = 16 });
 		var lakeA = mapA.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 0, 0, 0, 0);
 		var lakeB = mapA.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 1, 1, 1, 1);
-		var mapB = new WorldMap(new WorldParameters { Seed = 42, Size = 1 });
+		var mapB = new WorldMap(new WorldParameters { Seed = 42, Size = 16 });
 		var lakeC = mapB.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 0, 0, 0, 0);
 
 		var a = WaterBodySettings.CreateDefault(mapA, lakeA);
@@ -94,7 +94,7 @@ public class WaterSurfaceTests
 	[Fact]
 	public void OceanVariation_IsFixed()
 	{
-		var map = new WorldMap(new WorldParameters { Seed = 9, Size = 1 });
+		var map = new WorldMap(new WorldParameters { Seed = 9, Size = 16 });
 		var first = map.AddWaterBody(WaterBodyKind.Ocean, 0.35f, 1, 0, 0, 0, 0);
 		var second = map.AddWaterBody(WaterBodyKind.Ocean, 0.35f, 1, 1, 1, 1, 1);
 

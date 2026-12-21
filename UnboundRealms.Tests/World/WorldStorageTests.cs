@@ -30,7 +30,7 @@ public class WorldStorageTests : IDisposable
 	private static WorldParameters CreateParameters(int seed = 77) => new()
 	{
 		Seed = seed,
-		Size = 2,
+		Size = 32,
 		Elevation = 90f,
 		WaterLevel = 0.4f
 	};
@@ -56,7 +56,7 @@ public class WorldStorageTests : IDisposable
 		Assert.Equal(map.RiverThreshold, root.GetProperty("riverThreshold").GetSingle());
 		var savedParameters = root.GetProperty("parameters");
 		Assert.Equal(12345, savedParameters.GetProperty("seed").GetInt32());
-		Assert.Equal(2, savedParameters.GetProperty("size").GetInt32());
+		Assert.Equal(32, savedParameters.GetProperty("size").GetInt32());
 		Assert.Equal(90f, savedParameters.GetProperty("elevation").GetSingle());
 		Assert.Equal(0.4f, savedParameters.GetProperty("waterLevel").GetSingle());
 		Assert.Equal(map.WaterBodyCount, root.GetProperty("waterBodies").GetArrayLength());

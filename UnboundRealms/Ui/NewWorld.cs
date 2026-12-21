@@ -11,7 +11,7 @@ namespace UnboundRealms.Ui
 	public partial class NewWorld
 	{
 		/// <summary>World sizes mapped from the size combo (2x2, 4x4, 8x8 km).</summary>
-		public static readonly int[] WorldSizeValues = [32, 64, 128];
+		public static readonly int[] WorldSizeValues = [512, 1024, 2048];
 
 		private readonly WorldStorage _storage = new();
 		private bool _busy;

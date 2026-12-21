@@ -4,13 +4,13 @@ namespace UnboundRealms.World;
 public sealed class WorldParameters
 {
 	public const int MinSize = 1;
-	public const int MaxSize = 256;
-	public const float ChunkSizeMeters = 64f;
+	public const int MaxSize = 4096;
+	public const float TileSizeMeters = 4f;
 
 	public int Seed { get; set; } = 1;
 
-	/// <summary>Chunks per side; <see cref="WorldSizeMeters"/> = Size * 64 m (default 64 → 4 km).</summary>
-	public int Size { get; set; } = 64;
+	/// <summary>Tiles per side; <see cref="WorldSizeMeters"/> = Size * 4 m (default 1024 → 4 km).</summary>
+	public int Size { get; set; } = 1024;
 
 	/// <summary>Vertical relief in meters; normalized heights 0..1 are multiplied by this.</summary>
 	public float Elevation { get; set; } = 120f;
@@ -19,7 +19,7 @@ public sealed class WorldParameters
 	public float WaterLevel { get; set; } = 0.35f;
 
 	/// <summary>Full world edge length in meters.</summary>
-	public float WorldSizeMeters => Size * ChunkSizeMeters;
+	public float WorldSizeMeters => Size * TileSizeMeters;
 
 	/// <summary>Validates size, elevation, and water level ranges.</summary>
 	public void Validate()

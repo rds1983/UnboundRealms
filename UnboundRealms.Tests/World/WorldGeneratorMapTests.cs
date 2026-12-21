@@ -4,7 +4,7 @@ namespace UnboundRealms.Tests.World;
 
 public class WorldGeneratorMapTests
 {
-	private static WorldMap Generate(int seed = 1234, int size = 8, float waterLevel = 0.35f)
+	private static WorldMap Generate(int seed = 1234, int size = 128, float waterLevel = 0.35f)
 	{
 		var parameters = new WorldParameters { Seed = seed, Size = size, WaterLevel = waterLevel };
 		return new WorldGenerator().Generate(parameters);
@@ -56,7 +56,7 @@ public class WorldGeneratorMapTests
 	[Fact]
 	public void Generate_GrowsAndDigsRivers()
 	{
-		var map = Generate(size: 16);
+		var map = Generate(size: 256);
 
 		Assert.Contains(map.Tiles, tile => tile.WaterBodyKind == WaterBodyKind.River);
 		Assert.All(map.Tiles, tile =>
@@ -129,7 +129,7 @@ public class WorldGeneratorMapTests
 	{
 		var stages = new List<WorldGenerationProgress>();
 
-		new WorldGenerator().Generate(new WorldParameters { Seed = 5, Size = 4 }, stages.Add);
+		new WorldGenerator().Generate(new WorldParameters { Seed = 5, Size = 64 }, stages.Add);
 
 		Assert.Equal(8, stages.Count);
 		Assert.Equal(

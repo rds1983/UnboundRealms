@@ -15,7 +15,7 @@ For heightfield sample `(sampleX, sampleZ)`:
 - `X = sampleX * WorldMap.SpacingMeters` (4 m for standard maps)
 - `Z = sampleZ * WorldMap.SpacingMeters`
 - `Y = Tile.Height * WorldParameters.Elevation` (meters)
-- `UV = (X / ChunkSizeMeters, Z / ChunkSizeMeters)` (world-tiled texture coordinates, 64 m period)
+- `UV = (X / TerrainPatch.TexturePeriodMeters, Z / TerrainPatch.TexturePeriodMeters)` (world-tiled texture coordinates, 64 m period)
 
 ## Patches
 

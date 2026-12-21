@@ -21,7 +21,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Replace world generation with WorldGeneratorFinal's Wrapped generator: wrapped 4D height, heat, and moisture maps; height/heat/moisture tile bands
 - [x] Wrapped river pipeline: downhill river tracing, intersection groups, size-class digging, river moisture adjustment
 - [x] Climate biome table (moisture x heat) mapped to game biomes, ocean water body, and sea ice on frozen water
-- [x] Retain region partitioning, naming, and chunk storage on top of the Wrapped generator
+- [x] Retain region partitioning, naming, and tile storage on top of the Wrapped generator
 - [ ] Restore inland lakes/ponds on the Wrapped heightmap if desired
 - [ ] Restore waterfall detection on wrapped rivers
 - [x] High-fantasy (Skyrim-like) name generator for regions, lakes, and rivers
@@ -31,13 +31,14 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Region naming
 - [x] Biome-themed region naming (Frozen/Woodland/Arid naming styles from tile composition; Region class exposed via Tile.Region)
 - [x] Keep RegionTheme naming-only (computed locally in WorldNaming); remove stored Region.Theme and saved region theme
-- [x] Chunked world data store (world partitioned into tiles)
+- [x] Tile-based world data store (world partitioned into tiles)
+- [x] World size defined in 4 m tiles and removed WorldChunk view layer
 - [x] Unit tests for determinism, wrapped generation, biomes, rivers, regions, and names
 
 ## Phase 2 — Rendering (Forward)
 
 - [x] Camera system (free-fly + first/third-person)
-- [x] Terrain mesh generation per chunk with LOD
+- [x] Terrain mesh generation per patch with LOD
 - [x] Terrain shader (efscriptgen) with splat/height-blended materials (grass, rock, snow, sand)
 - [x] Low-level Renderer service (BaseEffect effects, DrModelMeshPart drawing, frame state and statistics)
 - [x] Patch-based terrain with shared-sample LOD and skirts (GPlayEngine-adapted, Nursia LOD selection, indexed triangle lists)
@@ -69,7 +70,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [ ] Player controller (walk, run, jump, gravity)
 - [ ] Terrain collision / height sampling
 - [ ] Water interaction (swim, buoyancy) if in scope
-- [ ] Streaming chunks around the player
+- [ ] Streaming terrain around the player
 
 ## Phase 5 — UI & World Map (Myra)
 
@@ -88,7 +89,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 
 ## Phase 6 — Polish
 
-- [ ] Performance profiling and chunk generation budget
+- [ ] Performance profiling and terrain generation budget
 - [ ] Day/night cycle (optional)
 - [ ] Weather/particles (snow, rain — optional)
 - [ ] Save/load world seed & player position
