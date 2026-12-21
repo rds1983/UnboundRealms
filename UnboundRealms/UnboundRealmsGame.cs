@@ -160,6 +160,11 @@ public class UnboundRealmsGame : Game
 
 		_scene = new Scene(_renderer!, world);
 
+		// Walking lands and follows the terrain surface, never sinking below the water level.
+		var terrain = _scene.Terrain;
+		var waterLevel = world.Parameters.WaterLevel * world.Parameters.Elevation;
+		_cameraController!.GroundSampler = (x, z) => MathF.Max(terrain.GetHeight(x, z), waterLevel);
+
 		var root = new Panel
 		{
 			HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -195,6 +200,8 @@ public class UnboundRealmsGame : Game
 
 	private void DisposeViewerWorld()
 	{
+		if (_cameraController is not null)
+			_cameraController.GroundSampler = null;
 		_scene?.Dispose();
 		_scene = null;
 		_mapTexture?.Dispose();

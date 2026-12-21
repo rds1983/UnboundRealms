@@ -7,7 +7,7 @@
     <Label Id="_labelFast" Text="Shift - Fast move" TextColor="#E8E8E8" />
     <Label Id="_labelRotate" Text="Arrows - Rotate camera" TextColor="#E8E8E8" />
     <Label Id="_labelMouseLook" Text="Right mouse - Look" TextColor="#E8E8E8" />
-    <Label Id="_labelCameraMode" Text="F1 - Camera mode" TextColor="#E8E8E8" />
+    <Label Id="_labelCameraMode" Text="F1 - Free fly / Walking" TextColor="#E8E8E8" />
     <Label Id="_labelDebugOverlay" Text="F2 - Toggle debug overlay" TextColor="#E8E8E8" />
     <Label Id="_labelViews" Text="Tab - Toggle map / 3D" TextColor="#E8E8E8" />
     <Label Id="_labelMap" Text="M - Return to map" TextColor="#E8E8E8" />

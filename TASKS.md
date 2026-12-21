@@ -65,6 +65,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 
 ## Phase 4 — Traversal & Gameplay
 
+- [x] Walking camera mode: F1 toggles free fly / walking, lands on terrain at the current point, and follows the surface height
 - [ ] Player controller (walk, run, jump, gravity)
 - [ ] Terrain collision / height sampling
 - [ ] Water interaction (swim, buoyancy) if in scope

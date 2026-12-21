@@ -48,7 +48,6 @@ public class CameraTests
 		Assert.Equal(5000f, camera.FarPlane, 4);
 		Assert.Equal(16f / 9f, camera.AspectRatio, 4);
 		Assert.Equal(1.7f, camera.EyeHeight, 4);
-		Assert.Equal(8f, camera.ThirdPersonDistance, 4);
 	}
 
 	[Fact]
@@ -105,21 +104,12 @@ public class CameraTests
 			Matrix.CreateLookAt(camera.Position, camera.Position + camera.Forward, Vector3.Up),
 			camera.View);
 
-		camera.Mode = CameraMode.FirstPerson;
+		camera.Mode = CameraMode.Walking;
 		var eyePosition = camera.Position + Vector3.Up * camera.EyeHeight;
 		AssertVectorNearlyEqual(eyePosition, camera.ViewPosition);
 		AssertVectorNearlyEqual(eyePosition + camera.Forward, camera.ViewTarget);
 		AssertMatrixNearlyEqual(
 			Matrix.CreateLookAt(eyePosition, eyePosition + camera.Forward, Vector3.Up),
-			camera.View);
-
-		camera.Mode = CameraMode.ThirdPerson;
-		var pivot = camera.Position + Vector3.Up * camera.EyeHeight;
-		var thirdPersonPosition = pivot - camera.Forward * camera.ThirdPersonDistance;
-		AssertVectorNearlyEqual(thirdPersonPosition, camera.ViewPosition);
-		AssertVectorNearlyEqual(pivot, camera.ViewTarget);
-		AssertMatrixNearlyEqual(
-			Matrix.CreateLookAt(thirdPersonPosition, pivot, Vector3.Up),
 			camera.View);
 	}
 
@@ -194,10 +184,9 @@ public class CameraTests
 		Assert.NotEqual(originalInverseProjection, camera.InverseProjection);
 		AssertMatrixNearlyEqual(Matrix.Identity, camera.Projection * camera.InverseProjection);
 
-		camera.Mode = CameraMode.ThirdPerson;
-		var expectedThirdPerson = camera.Position + Vector3.Up * camera.EyeHeight -
-			camera.Forward * camera.ThirdPersonDistance;
-		AssertVectorNearlyEqual(expectedThirdPerson, camera.ViewPosition);
+		camera.Mode = CameraMode.Walking;
+		var expectedWalking = camera.Position + Vector3.Up * camera.EyeHeight;
+		AssertVectorNearlyEqual(expectedWalking, camera.ViewPosition);
 		AssertMatrixNearlyEqual(Matrix.Identity, camera.View * camera.InverseView);
 		AssertMatrixNearlyEqual(Matrix.Identity, camera.ViewProjection * camera.InverseViewProjection);
 	}
@@ -248,7 +237,5 @@ public class CameraTests
 		Assert.Throws<ArgumentOutOfRangeException>(() => camera.AspectRatio = float.NaN);
 		Assert.Throws<ArgumentOutOfRangeException>(() => camera.EyeHeight = -1f);
 		Assert.Throws<ArgumentOutOfRangeException>(() => camera.EyeHeight = float.NaN);
-		Assert.Throws<ArgumentOutOfRangeException>(() => camera.ThirdPersonDistance = 0f);
-		Assert.Throws<ArgumentOutOfRangeException>(() => camera.ThirdPersonDistance = float.NaN);
 	}
 }

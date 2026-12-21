@@ -15,7 +15,6 @@ public sealed class Camera
 	private float _farPlane = 5000f;
 	private float _aspectRatio = 16f / 9f;
 	private float _eyeHeight = 1.7f;
-	private float _thirdPersonDistance = 8f;
 
 	private Vector3? _forward;
 	private Vector3? _right;
@@ -160,21 +159,6 @@ public sealed class Camera
 		}
 	}
 
-	public float ThirdPersonDistance
-	{
-		get => _thirdPersonDistance;
-		set
-		{
-			if (!float.IsFinite(value) || value <= 0f)
-				throw new ArgumentOutOfRangeException(nameof(value), value, "Third person distance must be a finite, positive number.");
-			if (_thirdPersonDistance == value)
-				return;
-
-			_thirdPersonDistance = value;
-			Invalidate();
-		}
-	}
-
 	public Vector3 Forward
 	{
 		get
@@ -214,12 +198,10 @@ public sealed class Camera
 	{
 		get
 		{
-			_viewPosition ??= _mode switch
-			{
-				CameraMode.FirstPerson => _position + Vector3.Up * _eyeHeight,
-				CameraMode.ThirdPerson => _position + Vector3.Up * _eyeHeight - Forward * _thirdPersonDistance,
-				_ => _position
-			};
+			// In Walking mode Position is the ground anchor; the eye sits EyeHeight above it.
+			_viewPosition ??= _mode == CameraMode.Walking
+				? _position + Vector3.Up * _eyeHeight
+				: _position;
 			return _viewPosition.Value;
 		}
 	}
@@ -228,9 +210,7 @@ public sealed class Camera
 	{
 		get
 		{
-			_viewTarget ??= _mode == CameraMode.ThirdPerson
-				? _position + Vector3.Up * _eyeHeight
-				: ViewPosition + Forward;
+			_viewTarget ??= ViewPosition + Forward;
 			return _viewTarget.Value;
 		}
 	}

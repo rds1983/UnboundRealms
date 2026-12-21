@@ -32,10 +32,10 @@ public class CameraControllerTests
 	}
 
 	[Fact]
-	public void GroundModes_MoveHorizontallyAndIgnoreVerticalInput()
+	public void Walking_MovesHorizontallyAtWalkSpeedAndIgnoresVerticalInput()
 	{
-		var camera = new Camera { Mode = CameraMode.FirstPerson };
-		var controller = new CameraController(camera) { MoveSpeed = 10f };
+		var camera = new Camera { Mode = CameraMode.Walking };
+		var controller = new CameraController(camera) { WalkSpeed = 10f };
 
 		controller.Update(1f, forward: 1f, right: 0f, up: 1f);
 		Assert.Equal(0f, camera.Position.X, 4);
@@ -43,11 +43,48 @@ public class CameraControllerTests
 		Assert.Equal(-10f, camera.Position.Z, 4);
 
 		camera.Position = Vector3.Zero;
-		camera.Mode = CameraMode.ThirdPerson;
 		controller.Update(1f, forward: 0f, right: 1f, up: -1f);
 		Assert.Equal(10f, camera.Position.X, 4);
 		Assert.Equal(0f, camera.Position.Y, 4);
 		Assert.Equal(0f, camera.Position.Z, 4);
+
+		camera.Position = Vector3.Zero;
+		controller.Update(1f, forward: 0f, right: 1f, up: 0f, fast: true);
+		Assert.Equal(40f, camera.Position.X, 4);
+	}
+
+	[Fact]
+	public void SetMode_Walking_LandsAtCurrentPointAndFollowsGround()
+	{
+		var camera = new Camera { Position = new Vector3(10f, 100f, 20f) };
+		var controller = new CameraController(camera)
+		{
+			WalkSpeed = 5f,
+			GroundSampler = (x, z) => x + z
+		};
+
+		controller.SetMode(CameraMode.Walking);
+		Assert.Equal(CameraMode.Walking, camera.Mode);
+		Assert.Equal(new Vector3(10f, 30f, 20f), camera.Position);
+
+		controller.Update(1f, forward: 1f, right: 0f, up: 0f);
+		Assert.Equal(10f, camera.Position.X, 4);
+		Assert.Equal(20f - 5f, camera.Position.Z, 4);
+		Assert.Equal(camera.Position.X + camera.Position.Z, camera.Position.Y, 4);
+
+		controller.SetMode(CameraMode.FreeFly);
+		Assert.Equal(CameraMode.FreeFly, camera.Mode);
+		Assert.Equal(camera.Position.X + camera.Position.Z + camera.EyeHeight, camera.Position.Y, 4);
+	}
+
+	[Fact]
+	public void SetMode_WithoutGroundSampler_DoesNotChangeHeight()
+	{
+		var camera = new Camera { Position = new Vector3(1f, 50f, 2f) };
+		var controller = new CameraController(camera);
+
+		controller.SetMode(CameraMode.Walking);
+		Assert.Equal(new Vector3(1f, 50f, 2f), camera.Position);
 	}
 
 	[Fact]
@@ -90,7 +127,7 @@ public class CameraControllerTests
 	}
 
 	[Fact]
-	public void CycleMode_CyclesThroughAllModes()
+	public void CycleMode_TogglesFreeFlyAndWalking()
 	{
 		var camera = new Camera();
 		var controller = new CameraController(camera);
@@ -98,16 +135,13 @@ public class CameraControllerTests
 		Assert.Equal(CameraMode.FreeFly, camera.Mode);
 
 		controller.CycleMode();
-		Assert.Equal(CameraMode.FirstPerson, camera.Mode);
-
-		controller.CycleMode();
-		Assert.Equal(CameraMode.ThirdPerson, camera.Mode);
+		Assert.Equal(CameraMode.Walking, camera.Mode);
 
 		controller.CycleMode();
 		Assert.Equal(CameraMode.FreeFly, camera.Mode);
 
-		controller.SetMode(CameraMode.ThirdPerson);
-		Assert.Equal(CameraMode.ThirdPerson, camera.Mode);
+		controller.SetMode(CameraMode.Walking);
+		Assert.Equal(CameraMode.Walking, camera.Mode);
 	}
 
 	[Fact]
@@ -120,6 +154,9 @@ public class CameraControllerTests
 		Assert.Throws<ArgumentOutOfRangeException>(() => controller.MoveSpeed = 0f);
 		Assert.Throws<ArgumentOutOfRangeException>(() => controller.MoveSpeed = -1f);
 		Assert.Throws<ArgumentOutOfRangeException>(() => controller.MoveSpeed = float.NaN);
+		Assert.Throws<ArgumentOutOfRangeException>(() => controller.WalkSpeed = 0f);
+		Assert.Throws<ArgumentOutOfRangeException>(() => controller.WalkSpeed = -1f);
+		Assert.Throws<ArgumentOutOfRangeException>(() => controller.WalkSpeed = float.NaN);
 		Assert.Throws<ArgumentOutOfRangeException>(() => controller.FastMoveMultiplier = 0f);
 		Assert.Throws<ArgumentOutOfRangeException>(() => controller.FastMoveMultiplier = float.NaN);
 		Assert.Throws<ArgumentOutOfRangeException>(() => controller.LookSensitivity = 0f);
