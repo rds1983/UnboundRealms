@@ -37,7 +37,7 @@ for generating a world.
 | Parameter | Type | Default | Validation |
 |---|---|---|---|
 | `Seed` | `int` | `1` | Any seed; deterministic generator seed |
-| `Size` | `int` | `1024` | `1..4096` tiles per side (~4 km default world) |
+| `Size` | `int` | `1024` | `2..4096` tiles per side (~4 km default world) |
 | `Elevation` | `float` | `120` | Positive finite meters of vertical relief |
 | `WaterLevel` | `float` | `0.35` | `0..1`, normalized height threshold for water |
 
@@ -55,9 +55,9 @@ All world state lives in one mutable `WorldMap` (`UnboundRealms/World/WorldMap.c
 holding a row-major `Tile[]`. `WorldGenerator.Generate(WorldParameters)` creates the map and
 passes it to every generator.
 
-- Grid size: `Width = Height = Size + 1`; dimensions are determined solely by
+- Grid size: `Width = Height = Size`; dimensions are determined solely by
   `WorldParameters.Size`.
-- `SpacingMeters = WorldSizeMeters / (Width - 1)` (4 m per tile).
+- `SpacingMeters = WorldSizeMeters / (Width - 1)` (~4 m per tile).
 
 `WorldMap` members:
 
@@ -129,8 +129,8 @@ reproducible randomness: `NextInt(min, max)`, `NextFloat()` (`0..1`), `NextBool(
 
 `WorldGenerator` assigns a 4D toroidal coordinate to each grid sample:
 `nx = cos(s·2π)·dx/2π`, `nz = sin(s·2π)·dx/2π`, `ny = cos(t·2π)·dy/2π`,
-`nw = sin(t·2π)·dy/2π`, where `s = x / (Width - 1)` and `t = y / (Height - 1)` so the first
-and last samples close the torus exactly. The three maps are sampled at those coordinates:
+`nw = sin(t·2π)·dy/2π`, where `s = x / Width` and `t = y / Height` so the grid wraps
+periodically across the first and last samples. The three maps are sampled at those coordinates:
 
 - **Height** — `ImplicitFractal(Multi, Simplex, Quintic)`, 6 octaves, frequency 1.25.
 - **Heat** — `ImplicitCombiner(Multiply)` of an `ImplicitGradient(1,1,0,1,1,1,...)` and a
@@ -164,8 +164,7 @@ are adapted so `ShallowWater = WaterLevel` and `DeepWater = WaterLevel * 0.5` (W
    sets `HeightType = River` and marks all painted tiles `IsRiver = true` while preserving their
    original `Height` for terrain rendering.
 4. **Moisture** — `AdjustMoistureMap` adds `0.025 / distance` moisture in a radius of 60 tiles
-   around every river tile using wrapped (toroidal) distance, updating `MoistureType` (the
-   duplicated closing grid border mirrors its origin row/column).
+   around every river tile using wrapped (toroidal) distance, updating `MoistureType`.
 5. `Tile.RiverFlow` stores `max(1, RiverSize)` on river tiles and `0` elsewhere.
 
 ## Biomes

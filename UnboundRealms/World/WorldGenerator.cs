@@ -95,7 +95,6 @@ public sealed partial class WorldGenerator
 		BuildRiverGroups();
 		DigRiverGroups();
 		AdjustMoistureMap();
-		SyncWrappedMoistureEdges();
 		UpdateRiverTiles();
 
 		reportStage?.Invoke("Biomes");

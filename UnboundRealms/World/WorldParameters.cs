@@ -3,7 +3,7 @@ namespace UnboundRealms.World;
 /// <summary>User-facing seed and shape settings used to generate a deterministic world.</summary>
 public sealed class WorldParameters
 {
-	public const int MinSize = 1;
+	public const int MinSize = 2;
 	public const int MaxSize = 4096;
 	public const float TileSizeMeters = 4f;
 

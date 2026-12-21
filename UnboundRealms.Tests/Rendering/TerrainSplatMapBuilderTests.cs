@@ -9,7 +9,7 @@ public class TerrainSplatMapBuilderTests
 {
 	private static WorldMap CreateMap(MapTileType tileType, float height = 0.5f)
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 16, Elevation = 100f, WaterLevel = 0.35f };
+		var parameters = new WorldParameters { Seed = 1, Size = 17, Elevation = 100f, WaterLevel = 0.35f };
 		var map = new WorldMap(parameters);
 		foreach (var tile in map.Tiles)
 		{
@@ -180,7 +180,7 @@ public class TerrainSplatMapBuilderTests
 	[Fact]
 	public void BuildPatchColors_IsDeterministic()
 	{
-		var parameters = new WorldParameters { Seed = 1234, Size = 64 };
+		var parameters = new WorldParameters { Seed = 1234, Size = 65 };
 		var first = new WorldGenerator().Generate(parameters);
 		var second = new WorldGenerator().Generate(parameters);
 
@@ -193,7 +193,7 @@ public class TerrainSplatMapBuilderTests
 	[Fact]
 	public void BuildPatchColors_ReturnsRequestedResolutionWithNormalizedWeights()
 	{
-		var map = new WorldGenerator().Generate(new WorldParameters { Seed = 1234, Size = 64 });
+		var map = new WorldGenerator().Generate(new WorldParameters { Seed = 1234, Size = 65 });
 
 		const int resolution = 33;
 		var colors = TerrainSplatMapBuilder.BuildPatchColors(map, 0, 0, 32, 32, resolution);

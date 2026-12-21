@@ -32,7 +32,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Biome-themed region naming (Frozen/Woodland/Arid naming styles from tile composition; Region class exposed via Tile.Region)
 - [x] Keep RegionTheme naming-only (computed locally in WorldNaming); remove stored Region.Theme and saved region theme
 - [x] Tile-based world data store (world partitioned into tiles)
-- [x] World size defined in 4 m tiles and removed WorldChunk view layer
+- [x] World size defined in 4 m tiles with an exact Size×Size grid; removed WorldChunk view layer
 - [x] Unit tests for determinism, wrapped generation, biomes, rivers, regions, and names
 
 ## Phase 2 — Rendering (Forward)

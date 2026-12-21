@@ -7,11 +7,11 @@ public class WorldMapTests
 	[Fact]
 	public void DefaultConstructor_CreatesExpectedDimensions()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 64 };
+		var parameters = new WorldParameters { Seed = 1, Size = 65 };
 
 		var map = new WorldMap(parameters);
 
-		var expected = parameters.Size + 1;
+		var expected = parameters.Size;
 		Assert.Equal(expected, map.Width);
 		Assert.Equal(expected, map.Height);
 		Assert.Same(parameters, map.Parameters);
@@ -23,7 +23,7 @@ public class WorldMapTests
 	[Fact]
 	public void Indexer_MatchesRowMajorTiles()
 	{
-		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 16 });
+		var map = new WorldMap(new WorldParameters { Seed = 1, Size = 17 });
 
 		for (var y = 0; y < map.Height; y++)
 		for (var x = 0; x < map.Width; x++)
@@ -43,7 +43,7 @@ public class WorldMapTests
 	[Fact]
 	public void InBounds_ChecksMapExtent()
 	{
-		var map = new WorldMap(new WorldParameters { Size = 16 });
+		var map = new WorldMap(new WorldParameters { Size = 17 });
 		var last = map.Width - 1;
 
 		Assert.True(map.InBounds(0, 0));
@@ -55,7 +55,7 @@ public class WorldMapTests
 	[Fact]
 	public void WaterBodyMetadata_IsTracked()
 	{
-		var map = new WorldMap(new WorldParameters { Size = 16 });
+		var map = new WorldMap(new WorldParameters { Size = 17 });
 
 		Assert.Equal(0, map.WaterBodyCount);
 		Assert.Equal(0, map.LakeCount);
@@ -111,7 +111,7 @@ public class WorldMapTests
 	[Fact]
 	public void RegionMetadata_IsTracked()
 	{
-		var map = new WorldMap(new WorldParameters { Size = 16 });
+		var map = new WorldMap(new WorldParameters { Size = 17 });
 
 		Assert.Equal(0, map.RegionCount);
 		Assert.Empty(map.Regions);
@@ -137,7 +137,7 @@ public class WorldMapTests
 	[Fact]
 	public void RegionName_IsSetOnRegionAndAccessibleFromTile()
 	{
-		var map = new WorldMap(new WorldParameters { Size = 16 });
+		var map = new WorldMap(new WorldParameters { Size = 17 });
 		var region = map.AddRegion(1);
 
 		Assert.False(region.HasName);
@@ -157,7 +157,7 @@ public class WorldMapTests
 	[Fact]
 	public void NamesAndWaterBodyState_AreTracked()
 	{
-		var map = new WorldMap(new WorldParameters { Size = 16 });
+		var map = new WorldMap(new WorldParameters { Size = 17 });
 		var lake = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 1, 1, 1, 1, 1);
 		map[1, 1].WaterBody = lake;
 
@@ -192,7 +192,7 @@ public class WorldMapTests
 	[Fact]
 	public void MapTileCount_Work()
 	{
-		var map = new WorldMap(new WorldParameters { Size = 16 });
+		var map = new WorldMap(new WorldParameters { Size = 17 });
 
 		map[0, 0].MapTile = MapTileType.River;
 		map[1, 0].MapTile = MapTileType.River;

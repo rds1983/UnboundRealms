@@ -34,7 +34,7 @@ public static class WorldMapLegend
 
 		panel.Widgets.Add(new Label
 		{
-			Text = $"{parameters.Size}x{parameters.Size} tiles - {map.Width}x{map.Height} samples",
+			Text = $"{parameters.Size}x{parameters.Size} tiles",
 			TextColor = new Color(190, 200, 214),
 			Margin = new Thickness(0, 0, 0, 2)
 		});

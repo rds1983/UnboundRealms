@@ -30,7 +30,7 @@ public class TerrainPatchTests
 	[Fact]
 	public void LodLevels_ProduceExpectedTopology()
 	{
-		var parameters = new WorldParameters { Seed = 1234, Size = 16 };
+		var parameters = new WorldParameters { Seed = 1234, Size = 17 };
 		var map = new WorldMap(parameters);
 		WorldTestHelpers.FillHeights(map);
 		var terrain = new Terrain(map);
@@ -72,7 +72,7 @@ public class TerrainPatchTests
 	[InlineData(2)]
 	public void VertexPositions_MatchHeightmapAndWorldCoordinates(int level)
 	{
-		var parameters = new WorldParameters { Seed = 1234, Size = 32 };
+		var parameters = new WorldParameters { Seed = 1234, Size = 33 };
 		var map = new WorldMap(parameters);
 		WorldTestHelpers.FillHeights(map);
 		var terrain = new Terrain(map);
@@ -112,7 +112,7 @@ public class TerrainPatchTests
 	[Fact]
 	public void Normals_MatchPlanarHeightfieldGradient()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 16 };
+		var parameters = new WorldParameters { Seed = 1, Size = 17 };
 		var map = CreatePlanarMap(parameters);
 		var expectedNormal = Vector3.Normalize(new Vector3(
 			-SlopeX * parameters.Elevation / map.SpacingMeters,
@@ -137,7 +137,7 @@ public class TerrainPatchTests
 	[Fact]
 	public void Indices_AreValidWithUpwardWinding()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 16 };
+		var parameters = new WorldParameters { Seed = 1, Size = 17 };
 		var map = CreatePlanarMap(parameters);
 		var terrain = new Terrain(map, detailLevels: 3, skirtScale: 0f);
 		var mesh = terrain.Patches[0].GenerateMeshData(map, 0);
@@ -166,7 +166,7 @@ public class TerrainPatchTests
 	[Fact]
 	public void Skirts_ExtendBelowEdgesAndFaceOutward()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 16, Elevation = 100f };
+		var parameters = new WorldParameters { Seed = 1, Size = 17, Elevation = 100f };
 		var map = WorldTestHelpers.CreateFlatMap(parameters, 0.5f);
 		var terrain = new Terrain(map);
 		var patch = terrain.Patches[0];
@@ -217,7 +217,7 @@ public class TerrainPatchTests
 	[Fact]
 	public void PartialPatch_ClampsFinalEdges()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 16 };
+		var parameters = new WorldParameters { Seed = 1, Size = 17 };
 		var map = new WorldMap(parameters);
 		WorldTestHelpers.FillHeights(map);
 		var terrain = new Terrain(map, patchSize: 10, detailLevels: 3);
@@ -263,7 +263,7 @@ public class TerrainPatchTests
 	[Fact]
 	public void Generate_ValidatesInput()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 16 };
+		var parameters = new WorldParameters { Seed = 1, Size = 17 };
 		var map = CreatePlanarMap(parameters);
 		var terrain = new Terrain(map);
 		var patch = terrain.Patches[0];
@@ -282,7 +282,7 @@ public class TerrainPatchTests
 	[Fact]
 	public void SplatParams_MapPatchBoundsToLocalUv()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 64 };
+		var parameters = new WorldParameters { Seed = 1, Size = 65 };
 		var map = new WorldMap(parameters);
 		var terrain = new Terrain(map);
 		var patch = terrain.Patches[0];
@@ -307,7 +307,7 @@ public class TerrainPatchTests
 	[Fact]
 	public void SplatResolution_UsesTexelDensityWithBounds()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 16 };
+		var parameters = new WorldParameters { Seed = 1, Size = 17 };
 		var map = new WorldMap(parameters);
 		var terrain = new Terrain(map, patchSize: 1);
 		var patch = terrain.Patches[0];

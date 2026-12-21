@@ -7,9 +7,9 @@ public class WorldGeneratorTests
 	[Fact]
 	public void SameSeed_ProducesIdenticalWorld()
 	{
-		var parameters = new WorldParameters { Seed = 1234, Size = 128 };
+		var parameters = new WorldParameters { Seed = 1234, Size = 129 };
 		var a = new WorldGenerator().Generate(parameters);
-		var b = new WorldGenerator().Generate(new WorldParameters { Seed = 1234, Size = 128 });
+		var b = new WorldGenerator().Generate(new WorldParameters { Seed = 1234, Size = 129 });
 
 		Assert.Equal(a.Width, b.Width);
 		Assert.Equal(a.Height, b.Height);
@@ -60,8 +60,8 @@ public class WorldGeneratorTests
 	[Fact]
 	public void DifferentSeed_ProducesDifferentWorld()
 	{
-		var a = new WorldGenerator().Generate(new WorldParameters { Seed = 1, Size = 128 });
-		var b = new WorldGenerator().Generate(new WorldParameters { Seed = 2, Size = 128 });
+		var a = new WorldGenerator().Generate(new WorldParameters { Seed = 1, Size = 129 });
+		var b = new WorldGenerator().Generate(new WorldParameters { Seed = 2, Size = 129 });
 
 		var anyDifferent = false;
 		for (var i = 0; i < a.Tiles.Count && !anyDifferent; i++)
@@ -80,7 +80,7 @@ public class WorldGeneratorTests
 		var updates = new List<WorldGenerationProgress>();
 
 		new WorldGenerator().Generate(
-			new WorldParameters { Seed = 77, Size = 32 },
+			new WorldParameters { Seed = 77, Size = 33 },
 			updates.Add);
 
 		Assert.NotEmpty(updates);

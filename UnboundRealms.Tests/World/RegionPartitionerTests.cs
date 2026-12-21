@@ -67,9 +67,9 @@ public class RegionPartitionerTests
 	[Fact]
 	public void SameSeed_ProducesIdenticalRegions()
 	{
-		var parameters = new WorldParameters { Seed = 1234, Size = 128 };
+		var parameters = new WorldParameters { Seed = 1234, Size = 129 };
 		var a = BuildWorldMap(parameters);
-		var b = BuildWorldMap(new WorldParameters { Seed = 1234, Size = 128 });
+		var b = BuildWorldMap(new WorldParameters { Seed = 1234, Size = 129 });
 		new RegionPartitioner().Generate(a);
 		new RegionPartitioner().Generate(b);
 
@@ -88,7 +88,7 @@ public class RegionPartitionerTests
 	[Fact]
 	public void GeneratedWorld_PartitionsAllLandIntoRegions()
 	{
-		var parameters = new WorldParameters { Seed = 1234, Size = 128 };
+		var parameters = new WorldParameters { Seed = 1234, Size = 129 };
 		var map = new WorldGenerator().Generate(parameters);
 
 		Assert.True(map.RegionCount > 0);
@@ -125,7 +125,7 @@ public class RegionPartitionerTests
 	[Fact]
 	public void DesiredRegionCount_IsRespectedOnConnectedLand()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 64, WaterLevel = 0.35f };
+		var parameters = new WorldParameters { Seed = 1, Size = 65, WaterLevel = 0.35f };
 
 		var map = WorldTestHelpers.CreateFlatMap(parameters, 0.5f);
 		new RegionPartitioner(5).Generate(map);
@@ -156,7 +156,7 @@ public class RegionPartitionerTests
 	[Fact]
 	public void BalancedRegions_HaveEqualSizesAndRemainConnected()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 64, WaterLevel = 0.35f };
+		var parameters = new WorldParameters { Seed = 1, Size = 65, WaterLevel = 0.35f };
 		var map = WorldTestHelpers.CreateFlatMap(parameters, 0.5f);
 
 		new RegionPartitioner(4).Generate(map);
@@ -176,7 +176,7 @@ public class RegionPartitionerTests
 	[Fact]
 	public void DisconnectedIslands_AreAttachedWhenOneRegionRequested()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 16, WaterLevel = 0.35f };
+		var parameters = new WorldParameters { Seed = 1, Size = 17, WaterLevel = 0.35f };
 		var map = WorldTestHelpers.CreateFlatMap(parameters, 0.1f);
 		map[0, 0].Height = 0.8f;
 		map[4, 4].Height = 0.8f;
@@ -194,7 +194,7 @@ public class RegionPartitionerTests
 	[Fact]
 	public void DisconnectedIslands_GetSeparateRegionsWhenRequested()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 16, WaterLevel = 0.35f };
+		var parameters = new WorldParameters { Seed = 1, Size = 17, WaterLevel = 0.35f };
 		var map = WorldTestHelpers.CreateFlatMap(parameters, 0.1f);
 		map[0, 0].Height = 0.8f;
 		map[4, 4].Height = 0.8f;
@@ -213,7 +213,7 @@ public class RegionPartitionerTests
 	[Fact]
 	public void NoLand_ProducesNoRegions()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 16, WaterLevel = 0.35f };
+		var parameters = new WorldParameters { Seed = 1, Size = 17, WaterLevel = 0.35f };
 		var map = WorldTestHelpers.CreateFlatMap(parameters, 0.1f);
 
 		new RegionPartitioner(3).Generate(map);
@@ -225,7 +225,7 @@ public class RegionPartitionerTests
 	[Fact]
 	public void LakeTiles_BelongToRegions()
 	{
-		var parameters = new WorldParameters { Seed = 1, Size = 16, WaterLevel = 0.35f };
+		var parameters = new WorldParameters { Seed = 1, Size = 17, WaterLevel = 0.35f };
 		var map = WorldTestHelpers.CreateFlatMap(parameters, 0.1f);
 		WorldTestHelpers.CreateLake(map, 0.5f, (1, 1));
 

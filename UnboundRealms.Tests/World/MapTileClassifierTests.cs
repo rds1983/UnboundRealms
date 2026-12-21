@@ -4,7 +4,7 @@ namespace UnboundRealms.Tests.World;
 
 public class MapTileClassifierTests
 {
-	private static WorldParameters Parameters => new() { Seed = 1, Size = 16, WaterLevel = 0.35f, Elevation = 120f };
+	private static WorldParameters Parameters => new() { Seed = 1, Size = 17, WaterLevel = 0.35f, Elevation = 120f };
 
 	private static WorldMap CreateMap() => new(Parameters);
 
@@ -166,11 +166,11 @@ public class MapTileClassifierTests
 	[Fact]
 	public void WorldGenerator_ProducesConsistentWorld()
 	{
-		var parameters = new WorldParameters { Seed = 1234, Size = 128 };
+		var parameters = new WorldParameters { Seed = 1234, Size = 129 };
 
 		var map = new WorldGenerator().Generate(parameters);
 
-		var expected = parameters.Size + 1;
+		var expected = parameters.Size;
 		Assert.Equal(expected, map.Width);
 		Assert.Equal(expected, map.Height);
 		Assert.Same(parameters, map.Parameters);
@@ -195,11 +195,11 @@ public class MapTileClassifierTests
 	public void WorldGenerator_IsDeterministicAndSeedSensitive()
 	{
 		var generator = new WorldGenerator();
-		var parameters = new WorldParameters { Seed = 77, Size = 64 };
+		var parameters = new WorldParameters { Seed = 77, Size = 65 };
 
 		var a = generator.Generate(parameters);
-		var b = generator.Generate(new WorldParameters { Seed = 77, Size = 64 });
-		var c = generator.Generate(new WorldParameters { Seed = 78, Size = 64 });
+		var b = generator.Generate(new WorldParameters { Seed = 77, Size = 65 });
+		var c = generator.Generate(new WorldParameters { Seed = 78, Size = 65 });
 
 		for (var i = 0; i < a.Tiles.Count; i++)
 		{

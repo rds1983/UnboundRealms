@@ -41,9 +41,9 @@ Agent workflow: [AGENTS.md](./AGENTS.md)
 | Project | Files | LOC | Size |
 |---------|-------|-----|------|
 | AccidentalNoiseLibrary | 13 | 4780 | 195.3 KB |
-| UnboundRealms | 68 | 8843 | 253.5 KB |
-| UnboundRealms.Tests | 21 | 3699 | 119.3 KB |
-| **Total** | **102** | **17322** | **568.1 KB** |
+| UnboundRealms | 68 | 8823 | 252.9 KB |
+| UnboundRealms.Tests | 21 | 3717 | 120.1 KB |
+| **Total** | **102** | **17320** | **568.3 KB** |
 
 Updated periodically as the project grows. Metrics cover C# source files only;
 `AccidentalNoiseLibrary` is the separate noise project at the repo root.

@@ -4,7 +4,7 @@ namespace UnboundRealms.Tests.World;
 
 public class MapLabelGeneratorTests
 {
-	private static WorldParameters Parameters => new() { Seed = 1, Size = 16 };
+	private static WorldParameters Parameters => new() { Seed = 1, Size = 17 };
 
 	[Fact]
 	public void RegionLabel_AnchorsNearCentroid()
@@ -120,7 +120,7 @@ public class MapLabelGeneratorTests
 	[Fact]
 	public void GeneratedWorld_ProducesOrderedLabelsForAllCategories()
 	{
-		var map = new WorldGenerator().Generate(new WorldParameters { Seed = 1234, Size = 256 });
+		var map = new WorldGenerator().Generate(new WorldParameters { Seed = 1234, Size = 257 });
 		var labels = new MapLabelGenerator().Generate(map);
 
 		Assert.NotEmpty(labels);

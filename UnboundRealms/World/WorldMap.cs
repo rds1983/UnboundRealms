@@ -77,7 +77,7 @@ public sealed class WorldMap
 		ValidateParameters(parameters);
 
 		Parameters = parameters;
-		var width = parameters.Size + 1;
+		var width = parameters.Size;
 		var height = width;
 		Width = width;
 		Height = height;

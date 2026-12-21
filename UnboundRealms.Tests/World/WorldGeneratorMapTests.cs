@@ -4,7 +4,7 @@ namespace UnboundRealms.Tests.World;
 
 public class WorldGeneratorMapTests
 {
-	private static WorldMap Generate(int seed = 1234, int size = 128, float waterLevel = 0.35f)
+	private static WorldMap Generate(int seed = 1234, int size = 129, float waterLevel = 0.35f)
 	{
 		var parameters = new WorldParameters { Seed = seed, Size = size, WaterLevel = waterLevel };
 		return new WorldGenerator().Generate(parameters);
@@ -56,7 +56,7 @@ public class WorldGeneratorMapTests
 	[Fact]
 	public void Generate_GrowsAndDigsRivers()
 	{
-		var map = Generate(size: 256);
+		var map = Generate(size: 257);
 
 		Assert.Contains(map.Tiles, tile => tile.WaterBodyKind == WaterBodyKind.River);
 		Assert.All(map.Tiles, tile =>
@@ -93,11 +93,29 @@ public class WorldGeneratorMapTests
 	{
 		var map = Generate();
 
+		// The grid is a torus: the wrap seam between the last and first sample must be as
+		// continuous as any interior neighbouring sample pair.
+		var maxInteriorDX = 0f;
+		var maxSeamDX = 0f;
 		for (var y = 0; y < map.Height; y++)
-			Assert.Equal(map[0, y].Height, map[map.Width - 1, y].Height, 3);
+		{
+			for (var x = 0; x < map.Width - 1; x++)
+				maxInteriorDX = MathF.Max(maxInteriorDX, MathF.Abs(map[x + 1, y].Height - map[x, y].Height));
+			maxSeamDX = MathF.Max(maxSeamDX, MathF.Abs(map[0, y].Height - map[map.Width - 1, y].Height));
+		}
 
+		Assert.True(maxSeamDX <= maxInteriorDX * 2f, $"Horizontal wrap seam jump {maxSeamDX} vs interior {maxInteriorDX}.");
+
+		var maxInteriorDY = 0f;
+		var maxSeamDY = 0f;
 		for (var x = 0; x < map.Width; x++)
-			Assert.Equal(map[x, 0].Height, map[x, map.Height - 1].Height, 3);
+		{
+			for (var y = 0; y < map.Height - 1; y++)
+				maxInteriorDY = MathF.Max(maxInteriorDY, MathF.Abs(map[x, y + 1].Height - map[x, y].Height));
+			maxSeamDY = MathF.Max(maxSeamDY, MathF.Abs(map[x, 0].Height - map[x, map.Height - 1].Height));
+		}
+
+		Assert.True(maxSeamDY <= maxInteriorDY * 2f, $"Vertical wrap seam jump {maxSeamDY} vs interior {maxInteriorDY}.");
 	}
 
 	[Fact]
@@ -129,7 +147,7 @@ public class WorldGeneratorMapTests
 	{
 		var stages = new List<WorldGenerationProgress>();
 
-		new WorldGenerator().Generate(new WorldParameters { Seed = 5, Size = 64 }, stages.Add);
+		new WorldGenerator().Generate(new WorldParameters { Seed = 5, Size = 65 }, stages.Add);
 
 		Assert.Equal(8, stages.Count);
 		Assert.Equal(

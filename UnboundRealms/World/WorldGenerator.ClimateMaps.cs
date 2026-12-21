@@ -85,9 +85,9 @@ public sealed partial class WorldGenerator
 				var dy = y2 - y1;
 
 				// Sample noise at smaller intervals.
-				// Width - 1 / Height - 1 closes the torus on the shared border sample.
-				var s = x / (float)(Width - 1);
-				var t = y / (float)(Height - 1);
+				// Dividing by Width/Height samples a full torus period without a duplicated border.
+				var s = x / (float)Width;
+				var t = y / (float)Height;
 
 				// Calculate our 4D coordinates
 				var nx = x1 + MathF.Cos(s * 2 * MathF.PI) * dx / (2 * MathF.PI);

@@ -512,9 +512,9 @@ public sealed partial class WorldGenerator
 	private float Distance(int x, int y, int otherX, int otherY)
 	{
 		var dx = Math.Abs(x - otherX);
-		dx = Math.Min(dx, (Width - 1) - dx);
+		dx = Math.Min(dx, Width - dx);
 		var dy = Math.Abs(y - otherY);
-		dy = Math.Min(dy, (Height - 1) - dy);
+		dy = Math.Min(dy, Height - dy);
 		return MathF.Sqrt(dx * dx + dy * dy);
 	}
 
@@ -533,25 +533,6 @@ public sealed partial class WorldGenerator
 		else if (info.MoistureValue < WetterValue) info.MoistureType = MoistureType.Wet;
 		else if (info.MoistureValue < WettestValue) info.MoistureType = MoistureType.Wetter;
 		else info.MoistureType = MoistureType.Wettest;
-	}
-
-	private void SyncWrappedMoistureEdges()
-	{
-		for (var y = 0; y < Height; y++)
-		{
-			var edge = Info(Tiles[Width - 1, y]);
-			var origin = Info(Tiles[0, y]);
-			edge.MoistureValue = origin.MoistureValue;
-			edge.MoistureType = origin.MoistureType;
-		}
-
-		for (var x = 0; x < Width; x++)
-		{
-			var edge = Info(Tiles[x, Height - 1]);
-			var origin = Info(Tiles[x, 0]);
-			edge.MoistureValue = origin.MoistureValue;
-			edge.MoistureType = origin.MoistureType;
-		}
 	}
 
 	private void UpdateRiverTiles()

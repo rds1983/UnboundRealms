@@ -96,8 +96,8 @@ are ordered by kind (regions, lakes, rivers) and by descending tile count within
   `UnboundRealmsGame` spawns the camera at the tile's 3D surface and switches to the terrain
   view. `M` returns from terrain to the map, and the Myra desktop only receives input while the
   map view is active.
-- `WorldMapLegend` is a Myra `VerticalStackPanel` overlay showing the title (seed, tile and
-  sample dimensions) and color swatches with `WorldMap.Count(...)` tile counts.
+- `WorldMapLegend` is a Myra `VerticalStackPanel` overlay showing the title (seed and tile
+  dimensions) and color swatches with `WorldMap.Count(...)` tile counts.
 - `UnboundRealmsGame` hosts the widgets in a Myra `Desktop` with a `Panel` root.
 
 Run with defaults (main menu; create/load a world, 1900x1200 window; `--terrain` quick-starts the
