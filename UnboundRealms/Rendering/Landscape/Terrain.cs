@@ -86,7 +86,7 @@ public sealed class Terrain : IDisposable
 	/// </summary>
 	public float GetHeight(float x, float z)
 	{
-		var spacing = Map.SpacingMeters;
+		var spacing = Constants.TileSizeMeters;
 		var column = Math.Clamp(x / spacing, 0f, Map.Width - 1);
 		var row = Math.Clamp(z / spacing, 0f, Map.Height - 1);
 

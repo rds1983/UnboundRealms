@@ -9,9 +9,6 @@ public sealed class RegionPartitioner
 {
 	public const int MaxAutoRegions = 16;
 
-	/// <summary>Target average land area per hold in square meters (~1.5 km² → 9 holds on the default 4 km world).</summary>
-	public const float DefaultTargetRegionArea = 1_500_000f;
-
 	private const int SeedSalt = 1009;
 
 	/// <summary>Explicit region count, or null to derive it from land area.</summary>
@@ -53,7 +50,7 @@ public sealed class RegionPartitioner
 		foreach (var component in components)
 			totalLand += component.Count;
 
-		var cellArea = map.SpacingMeters * map.SpacingMeters;
+		var cellArea = Constants.TileSizeMeters * Constants.TileSizeMeters;
 		var requested = DesiredRegionCount ?? ComputeAutoRegionCount(totalLand, cellArea);
 		var regionTarget = Math.Min(requested, totalLand);
 
@@ -133,7 +130,7 @@ public sealed class RegionPartitioner
 	private static int ComputeAutoRegionCount(int landCells, float cellArea)
 	{
 		var landArea = landCells * cellArea;
-		var count = (int)MathF.Round(landArea / DefaultTargetRegionArea);
+		var count = (int)MathF.Round(landArea / Constants.DefaultRegionAreaSquareMeters);
 		return Math.Clamp(count, 1, MaxAutoRegions);
 	}
 

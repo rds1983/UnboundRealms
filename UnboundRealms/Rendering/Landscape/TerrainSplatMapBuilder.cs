@@ -40,7 +40,7 @@ public static class TerrainSplatMapBuilder
 		if (sampleZ1 < 0 || sampleZ2 >= map.Height || sampleZ1 >= sampleZ2)
 			throw new ArgumentOutOfRangeException(nameof(sampleZ1), sampleZ1, "Sample Z range is invalid.");
 
-		var spacing = map.SpacingMeters;
+		var spacing = Constants.TileSizeMeters;
 		var context = new SplatContext(map);
 		var colors = new Color[resolution * resolution];
 		var spanX = sampleX2 - sampleX1;
@@ -121,7 +121,7 @@ public static class TerrainSplatMapBuilder
 
 		public Vector4 ComputeWeights(float worldX, float worldZ)
 		{
-			var spacing = _map.SpacingMeters;
+			var spacing = Constants.TileSizeMeters;
 			var column = Math.Clamp(worldX / spacing, 0f, _map.Width - 1);
 			var row = Math.Clamp(worldZ / spacing, 0f, _map.Height - 1);
 			var x1 = (int)column;

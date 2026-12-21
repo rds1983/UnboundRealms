@@ -43,8 +43,8 @@ for generating a world.
 
 The generator uses WorldGeneratorFinal's fixed climate thresholds.
 
-Each tile is `WorldParameters.TileSizeMeters` (4 m) on a side, so `WorldSizeMeters` is
-`Size * TileSizeMeters`.
+Each tile is `Constants.TileSizeMeters` (4 m) on a side, so `WorldSizeMeters` is
+`Size * Constants.TileSizeMeters`.
 
 `WorldParameters.Validate()` throws `ArgumentOutOfRangeException` / `ArgumentException` on
 invalid values.
@@ -57,11 +57,11 @@ passes it to every generator.
 
 - Grid size: `Width = Height = Size`; dimensions are determined solely by
   `WorldParameters.Size`.
-- `SpacingMeters = WorldSizeMeters / (Width - 1)` (~4 m per tile).
+- Adjacent tiles are `Constants.TileSizeMeters` apart.
 
 `WorldMap` members:
 
-- `Parameters`, `Width`, `Height`, `SpacingMeters`, `Tiles` (`IReadOnlyList<Tile>`), `X`/`Y` on
+- `Parameters`, `Width`, `Height`, `Tiles` (`IReadOnlyList<Tile>`), `X`/`Y` on
   each tile matching its grid position.
 - `this[x, y]` indexer; `InBounds(x, y)`.
 - `RiverThreshold` (default `WorldMap.DefaultRiverThreshold = 96`) and `RiverFlow` are retained
@@ -205,7 +205,7 @@ river tiles are skipped.
 into contiguous regions and sets `Tile.Region` (`null` for open water tiles):
 
 - **Desired count** — constructor `RegionPartitioner(int? desiredRegionCount = null)`;
-  when null, derived from total land area with `DefaultTargetRegionArea` (1.5 km² per hold,
+  when null, derived from total land area with `Constants.DefaultRegionAreaSquareMeters` (1.5 km² per hold,
   clamped `1..MaxAutoRegions = 16`).
 - **Land components** — 8-connected land components are found first. Components smaller than
   25% of an average hold are treated as minor islands and omitted from seed selection.

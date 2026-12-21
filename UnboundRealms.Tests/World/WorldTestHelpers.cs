@@ -18,8 +18,8 @@ internal static class WorldTestHelpers
 		{
 			for (var x = 0; x < map.Width; x++)
 			{
-				var worldX = x * map.SpacingMeters;
-				var worldY = y * map.SpacingMeters;
+				var worldX = x * Constants.TileSizeMeters;
+				var worldY = y * Constants.TileSizeMeters;
 				var height = 0.5f
 					+ 0.15f * MathF.Sin(worldX * 0.01f)
 					+ 0.15f * MathF.Cos(worldY * 0.013f)

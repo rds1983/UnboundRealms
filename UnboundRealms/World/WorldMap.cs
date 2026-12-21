@@ -22,7 +22,6 @@ public sealed class WorldMap
 	public WorldParameters Parameters { get; }
 	public int Width { get; }
 	public int Height { get; }
-	public float SpacingMeters { get; }
 	public float RiverThreshold { get; internal set; } = DefaultRiverThreshold;
 
 	/// <summary>Row-major tile array (Width * Height).</summary>
@@ -81,7 +80,6 @@ public sealed class WorldMap
 		var height = width;
 		Width = width;
 		Height = height;
-		SpacingMeters = parameters.WorldSizeMeters / (width - 1);
 
 		_tiles = new Tile[width * height];
 		for (var i = 0; i < _tiles.Length; i++)

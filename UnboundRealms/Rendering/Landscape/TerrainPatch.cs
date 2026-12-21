@@ -19,7 +19,6 @@ public sealed class TerrainPatch : IDisposable
 
 	// Per-patch splat texture density and resolution bounds (~1 m per texel for a full patch,
 	// capped at 128 so a 4 km world's 1024 patches stay within a reasonable GPU memory budget).
-	public const float TexturePeriodMeters = 64f;
 	public const float SplatTexelsPerMeter = 1f;
 	public const int MinSplatResolution = 32;
 	public const int MaxSplatResolution = 128;
@@ -81,7 +80,7 @@ public sealed class TerrainPatch : IDisposable
 
 		// Compute the patch AABB from the height samples so culling/LOD use the real surface
 		// extent and never include the vertical skirt.
-		var spacing = map.SpacingMeters;
+		var spacing = Constants.TileSizeMeters;
 		var elevation = map.Parameters.Elevation;
 		var minY = float.PositiveInfinity;
 		var maxY = float.NegativeInfinity;
@@ -177,10 +176,10 @@ public sealed class TerrainPatch : IDisposable
 		var columns = baseColumns + (hasSkirt ? 2 : 0);
 		var rows = baseRows + (hasSkirt ? 2 : 0);
 
-		var spacing = map.SpacingMeters;
+		var spacing = Constants.TileSizeMeters;
 		var elevation = map.Parameters.Elevation;
 		var skirtDepth = SkirtScale * elevation;
-		var texturePeriodMeters = TexturePeriodMeters;
+		var texturePeriodMeters = Constants.TexturePeriodMeters;
 
 		// Emit row-major vertices. For every z the loop walks x1 -> x2 emitting a lowered
 		// skirt copy before x1 and after x2 when skirts are enabled; the same duplicated

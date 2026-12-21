@@ -302,9 +302,9 @@ public class UnboundRealmsGame : Game
 		var eyeOffset = _camera.Mode == CameraMode.FreeFly ? _camera.EyeHeight : 0f;
 
 		_camera.Position = new Vector3(
-			tileX * _world.SpacingMeters,
+			tileX * Constants.TileSizeMeters,
 			surfaceHeight + eyeOffset,
-			tileY * _world.SpacingMeters);
+			tileY * Constants.TileSizeMeters);
 		_camera.Pitch = -0.2f;
 		_terrainView = true;
 		_previousMouse = Mouse.GetState();

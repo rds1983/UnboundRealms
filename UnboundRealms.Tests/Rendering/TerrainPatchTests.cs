@@ -95,14 +95,14 @@ public class TerrainPatchTests
 				if (onSkirtRing)
 					expectedY -= skirtDepth;
 				var expectedPosition = new Vector3(
-					sampleX * map.SpacingMeters,
+					sampleX * Constants.TileSizeMeters,
 					expectedY,
-					sampleZ * map.SpacingMeters);
+					sampleZ * Constants.TileSizeMeters);
 				var vertex = mesh.Vertices[row * mesh.Columns + col];
 
 				AssertVectorNearlyEqual(expectedPosition, vertex.Position);
-				Assert.Equal(expectedPosition.X / TerrainPatch.TexturePeriodMeters, vertex.TextureCoordinate.X, 4);
-				Assert.Equal(expectedPosition.Z / TerrainPatch.TexturePeriodMeters, vertex.TextureCoordinate.Y, 4);
+				Assert.Equal(expectedPosition.X / Constants.TexturePeriodMeters, vertex.TextureCoordinate.X, 4);
+				Assert.Equal(expectedPosition.Z / Constants.TexturePeriodMeters, vertex.TextureCoordinate.Y, 4);
 				Assert.Equal(1f, vertex.Normal.Length(), 4);
 				Assert.True(vertex.Normal.Y > 0f);
 			}
@@ -115,9 +115,9 @@ public class TerrainPatchTests
 		var parameters = new WorldParameters { Seed = 1, Size = 17 };
 		var map = CreatePlanarMap(parameters);
 		var expectedNormal = Vector3.Normalize(new Vector3(
-			-SlopeX * parameters.Elevation / map.SpacingMeters,
+			-SlopeX * parameters.Elevation / Constants.TileSizeMeters,
 			1f,
-			-SlopeZ * parameters.Elevation / map.SpacingMeters));
+			-SlopeZ * parameters.Elevation / Constants.TileSizeMeters));
 
 		var terrain = new Terrain(map);
 		var patch = terrain.Patches[0];
@@ -246,18 +246,18 @@ public class TerrainPatchTests
 				var sampleZ = patch.SampleZ1 + Math.Min(Math.Max(0, (row - 1) * step), spanZ);
 				var vertex = mesh.Vertices[row * mesh.Columns + col];
 
-				Assert.Equal(sampleX * map.SpacingMeters, vertex.Position.X, 4);
-				Assert.Equal(sampleZ * map.SpacingMeters, vertex.Position.Z, 4);
+				Assert.Equal(sampleX * Constants.TileSizeMeters, vertex.Position.X, 4);
+				Assert.Equal(sampleZ * Constants.TileSizeMeters, vertex.Position.Z, 4);
 			}
 		}
 
 		// Base sample offsets for the partial patch are 0, 4, 6 on X and 0, 4, 8, 10 on Z.
-		Assert.Equal(10 * map.SpacingMeters, mesh.Vertices[mesh.Columns + 1].Position.X, 4);
-		Assert.Equal(14 * map.SpacingMeters, mesh.Vertices[mesh.Columns + 2].Position.X, 4);
-		Assert.Equal(16 * map.SpacingMeters, mesh.Vertices[mesh.Columns + 3].Position.X, 4);
+		Assert.Equal(10 * Constants.TileSizeMeters, mesh.Vertices[mesh.Columns + 1].Position.X, 4);
+		Assert.Equal(14 * Constants.TileSizeMeters, mesh.Vertices[mesh.Columns + 2].Position.X, 4);
+		Assert.Equal(16 * Constants.TileSizeMeters, mesh.Vertices[mesh.Columns + 3].Position.X, 4);
 		var lastBaseVertex = mesh.Vertices[(mesh.Rows - 2) * mesh.Columns + 3];
-		Assert.Equal(16 * map.SpacingMeters, lastBaseVertex.Position.X, 4);
-		Assert.Equal(10 * map.SpacingMeters, lastBaseVertex.Position.Z, 4);
+		Assert.Equal(16 * Constants.TileSizeMeters, lastBaseVertex.Position.X, 4);
+		Assert.Equal(10 * Constants.TileSizeMeters, lastBaseVertex.Position.Z, 4);
 	}
 
 	[Fact]

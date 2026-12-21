@@ -27,7 +27,7 @@ internal static class WaterMeshBuilder
 		if (body is null)
 			throw new ArgumentNullException(nameof(body));
 
-		var spacing = map.SpacingMeters;
+		var spacing = Constants.TileSizeMeters;
 		var surfaceY = body.SurfaceLevel * map.Parameters.Elevation;
 		var cellMinX = Math.Max(0, body.MinX - 1);
 		var cellMinY = Math.Max(0, body.MinY - 1);

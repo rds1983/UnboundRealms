@@ -16,7 +16,6 @@ public class WorldMapTests
 		Assert.Equal(expected, map.Height);
 		Assert.Same(parameters, map.Parameters);
 		Assert.Equal(expected * expected, map.Tiles.Count);
-		Assert.Equal(parameters.WorldSizeMeters / (expected - 1), map.SpacingMeters);
 		Assert.All(map.Tiles, tile => Assert.NotNull(tile));
 	}
 

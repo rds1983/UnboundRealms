@@ -78,9 +78,9 @@ public class TerrainTests
 		}
 
 		Assert.Equal(0f, terrain.Bounds.Min.X, 4);
-		Assert.Equal(64 * map.SpacingMeters, terrain.Bounds.Max.X, 4);
+		Assert.Equal(64 * Constants.TileSizeMeters, terrain.Bounds.Max.X, 4);
 		Assert.Equal(0f, terrain.Bounds.Min.Z, 4);
-		Assert.Equal(64 * map.SpacingMeters, terrain.Bounds.Max.Z, 4);
+		Assert.Equal(64 * Constants.TileSizeMeters, terrain.Bounds.Max.Z, 4);
 		Assert.Equal(minY, terrain.Bounds.Min.Y, 4);
 		Assert.Equal(maxY, terrain.Bounds.Max.Y, 4);
 
@@ -115,7 +115,7 @@ public class TerrainTests
 			map[x, z].Height = 0.1f + 0.1f * x + 0.05f * z;
 
 		var terrain = new Terrain(map);
-		var spacing = map.SpacingMeters;
+		var spacing = Constants.TileSizeMeters;
 
 		// Bilinear interpolation is exact for a linear height field.
 		var expected = (0.1f + 0.1f * 1.5f + 0.05f * 2.25f) * parameters.Elevation;

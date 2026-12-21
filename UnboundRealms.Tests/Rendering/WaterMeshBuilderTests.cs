@@ -14,7 +14,7 @@ public class WaterMeshBuilderTests
 	{
 		var map = new WorldMap(Parameters);
 		var lake = WorldTestHelpers.CreateLake(map, 0.6f, (1, 1), (2, 1));
-		var spacing = map.SpacingMeters;
+		var spacing = Constants.TileSizeMeters;
 
 		var mesh = WaterMeshBuilder.Build(map, lake);
 
@@ -47,7 +47,7 @@ public class WaterMeshBuilderTests
 	{
 		var map = new WorldMap(Parameters);
 		var lake = WorldTestHelpers.CreateLake(map, 0.5f, (0, 0));
-		var spacing = map.SpacingMeters;
+		var spacing = Constants.TileSizeMeters;
 
 		var mesh = WaterMeshBuilder.Build(map, lake);
 
@@ -84,7 +84,7 @@ public class WaterMeshBuilderTests
 		map[0, 0].WaterBody = ocean;
 		map[1, 0].WaterBody = ocean;
 		map[0, 1].WaterBody = ocean;
-		var spacing = map.SpacingMeters;
+		var spacing = Constants.TileSizeMeters;
 
 		var mesh = WaterMeshBuilder.Build(map, ocean);
 
