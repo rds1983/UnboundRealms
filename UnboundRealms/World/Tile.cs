@@ -3,7 +3,7 @@ namespace UnboundRealms.World;
 /// <summary>
 /// One heightfield sample/cell of the world. Tiles reference their owning water body and region
 /// directly instead of duplicating ids; the remaining fields are generation outputs consumed by
-/// map tiles, river flow, and the 2D map viewer.
+/// map tiles and the 2D map viewer.
 /// </summary>
 public sealed class Tile
 {
@@ -18,10 +18,7 @@ public sealed class Tile
 
 	public BiomeType Biome { get; set; }
 
-	/// <summary>Accumulated D8 river flow in tile units.</summary>
-	public float RiverFlow { get; set; }
-
-	/// <summary>Owning ocean, lake, pond, river, waterfall, or ice body, or null for dry terrain.</summary>
+	/// <summary>Owning ocean, lake, pond, or ice body, or null for dry terrain.</summary>
 	public WaterBody? WaterBody { get; set; }
 	public Region? Region { get; set; }
 	public MapTileType MapTile { get; set; }

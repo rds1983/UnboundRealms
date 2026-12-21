@@ -13,7 +13,6 @@ public class NameGeneratorTests
 
 		Assert.Equal(a.GenerateRegionNames(100), b.GenerateRegionNames(100));
 		Assert.Equal(a.GenerateLakeNames(200), b.GenerateLakeNames(200));
-		Assert.Equal(a.GenerateRiverNames(200), b.GenerateRiverNames(200));
 	}
 
 	[Fact]
@@ -24,7 +23,6 @@ public class NameGeneratorTests
 
 		Assert.NotEqual(a.GenerateRegionNames(10), b.GenerateRegionNames(10));
 		Assert.NotEqual(a.GenerateLakeNames(10), b.GenerateLakeNames(10));
-		Assert.NotEqual(a.GenerateRiverNames(10), b.GenerateRiverNames(10));
 	}
 
 	[Fact]
@@ -34,11 +32,9 @@ public class NameGeneratorTests
 
 		var regions = generator.GenerateRegionNames(200);
 		var lakes = generator.GenerateLakeNames(400);
-		var rivers = generator.GenerateRiverNames(400);
 
 		Assert.Equal(regions.Count, regions.Distinct().Count());
 		Assert.Equal(lakes.Count, lakes.Distinct().Count());
-		Assert.Equal(rivers.Count, rivers.Distinct().Count());
 	}
 
 	[Fact]
@@ -55,12 +51,6 @@ public class NameGeneratorTests
 		{
 			Assert.StartsWith("Lake ", name);
 			Assert.Matches(new Regex("^Lake [A-Z][a-z]+$"), name);
-		}
-
-		foreach (var name in generator.GenerateRiverNames(100))
-		{
-			Assert.EndsWith(" River", name);
-			Assert.Matches(new Regex("^[A-Z][a-z]+ River$"), name);
 		}
 	}
 
@@ -132,10 +122,8 @@ public class NameGeneratorTests
 
 		Assert.Empty(generator.GenerateRegionNames(0));
 		Assert.Empty(generator.GenerateLakeNames(0));
-		Assert.Empty(generator.GenerateRiverNames(0));
 
 		Assert.Throws<ArgumentOutOfRangeException>(() => generator.GenerateRegionNames(-1));
 		Assert.Throws<ArgumentOutOfRangeException>(() => generator.GenerateLakeNames(-1));
-		Assert.Throws<ArgumentOutOfRangeException>(() => generator.GenerateRiverNames(-1));
 	}
 }

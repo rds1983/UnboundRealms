@@ -17,7 +17,7 @@ public sealed class WorldStorage
 	public const string FileExtension = ".json";
 	public const int MaxNameLength = 100;
 
-	private const int CurrentVersion = 4;
+	private const int CurrentVersion = 5;
 
 	private static readonly JsonSerializerOptions JsonOptions = new()
 	{
@@ -191,10 +191,6 @@ public sealed class WorldStorage
 			throw new InvalidDataException($"World \"{trimmed}\" has invalid parameters: {ex.Message}", ex);
 		}
 
-		if (!float.IsFinite(definition.RiverThreshold) || definition.RiverThreshold <= 0f)
-			throw new InvalidDataException($"World \"{trimmed}\" has an invalid river threshold.");
-		map.RiverThreshold = definition.RiverThreshold;
-
 		try
 		{
 			progress?.Invoke("Restoring water bodies...");
@@ -237,7 +233,6 @@ public sealed class WorldStorage
 			Version = CurrentVersion,
 			Name = name,
 			Parameters = SavedParameters.From(map.Parameters),
-			RiverThreshold = map.RiverThreshold,
 			TileData = CompressTiles(map)
 		};
 
@@ -254,7 +249,6 @@ public sealed class WorldStorage
 				MinY = body.MinY,
 				MaxX = body.MaxX,
 				MaxY = body.MaxY,
-				WaterfallDropMeters = body.WaterfallDropMeters,
 				Name = body.Name
 			});
 		}
@@ -284,7 +278,6 @@ public sealed class WorldStorage
 			{
 				var tile = map.Tiles[i];
 				writer.Write(tile.Height);
-				writer.Write(tile.RiverFlow);
 				writer.Write(tile.WaterBody?.Id ?? -1);
 				writer.Write(tile.Region?.Id ?? -1);
 				writer.Write((byte)tile.Biome);
@@ -313,8 +306,7 @@ public sealed class WorldStorage
 				saved.MinX,
 				saved.MinY,
 				saved.MaxX,
-				saved.MaxY,
-				saved.WaterfallDropMeters);
+				saved.MaxY);
 			body.Name = saved.Name ?? string.Empty;
 		}
 	}
@@ -350,7 +342,6 @@ public sealed class WorldStorage
 		{
 			var tile = map.Tiles[i];
 			tile.Height = reader.ReadSingle();
-			tile.RiverFlow = reader.ReadSingle();
 			var waterBodyId = reader.ReadInt32();
 			var regionId = reader.ReadInt32();
 			var biomeValue = reader.ReadByte();
@@ -375,7 +366,6 @@ public sealed class WorldStorage
 		public int Version { get; set; }
 		public string Name { get; set; } = string.Empty;
 		public SavedParameters? Parameters { get; set; }
-		public float RiverThreshold { get; set; }
 		public List<SavedWaterBody> WaterBodies { get; set; } = [];
 		public List<SavedRegion> Regions { get; set; } = [];
 		public byte[]? TileData { get; set; }
@@ -415,7 +405,6 @@ public sealed class WorldStorage
 		public int MinY { get; set; }
 		public int MaxX { get; set; }
 		public int MaxY { get; set; }
-		public float WaterfallDropMeters { get; set; }
 		public string Name { get; set; } = string.Empty;
 	}
 

@@ -24,13 +24,6 @@ public sealed class WorldNaming
 			if (body.Kind == WaterBodyKind.Lake)
 				body.Name = nameGenerator.NextLakeName();
 		}
-
-		for (var i = 0; i < map.WaterBodies.Count; i++)
-		{
-			var body = map.WaterBodies[i];
-			if (body.Kind == WaterBodyKind.River)
-				body.Name = nameGenerator.NextRiverName();
-		}
 	}
 
 	private static RegionTheme[] ClassifyRegionThemes(WorldMap map, int regionCount)

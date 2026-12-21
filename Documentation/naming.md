@@ -1,7 +1,7 @@
 # Naming
 
 Procedural names use a high-fantasy, Skyrim-like style (think holds such as Eastmarch,
-Whiterun, Windhelm; lakes such as Lake Honrich; rivers such as White River).
+Whiterun, Windhelm; lakes such as Lake Honrich).
 
 ## NameGenerator
 
@@ -16,36 +16,29 @@ Name styles:
   - or two roots combined (`Falstorm`).
 - **Lake names** are `Lake <coined name>`, where the coined name is root + vowel ending,
   root + suffix, or two roots (e.g. `Lake Kaldmere`).
-- **River names** are either `<prefix> River` (e.g. `White River`) or
-  `<coined name> River`.
 
 Names are letters-only, start with an uppercase letter, and uniqueness is enforced per category
-across calls (a `HashSet` per region/lake/river prevents duplicates from repeated draws).
+across calls (a `HashSet` per region/lake prevents duplicates from repeated draws).
 
 API:
 
-- `NextRegionName()`, `NextLakeName()`, `NextRiverName()` — draw one unique name.
-- `GenerateRegionNames(count)`, `GenerateLakeNames(count)`, `GenerateRiverNames(count)` — draw
+- `NextRegionName()`, `NextLakeName()` — draw one unique name.
+- `GenerateRegionNames(count)`, `GenerateLakeNames(count)` — draw
   a list of `count` unique names (`count >= 0`).
 
 Name pools live as static lists inside `NameGenerator`: roots, prefixes, region suffixes,
 name endings, and name suffixes. Add to these pools to broaden the generated vocabulary.
 
-## Lake and River Naming
+## Lake Naming
 
 `WorldNaming.Assign(WorldMap)` runs on the shared `WorldMap` and assigns names:
 
 - **Lakes** — every `WaterBody` of kind `Lake` receives a name on `WaterBody.Name` (read
-  `body.Name` / `body.HasName`). Wrapped-generated worlds contain only the Ocean body, so this
-  path applies to saved/synthetic maps with lakes.
-- **Rivers** — labels each 8-connected component of river tiles as one river system
-  (`0..WorldMap.RiverCount-1`), storing the id in `Tile.RiverId` and the name in
-  `WorldMap.RiverNames`; read with `GetRiverName(id)`, `GetRiverNameAt(x, y)`,
-  `HasRiverName(id)`.
+  `body.Name` / `body.HasName`). Wrapped-generated worlds contain no lakes, so this path applies
+  to saved/synthetic maps with lakes.
 
-Names are drawn from one `NameGenerator(parameters.Seed)` per world (regions first, then lakes,
-then river systems in row-major discovery order), so the same seed and map produce the same
-names.
+Names are drawn from one `NameGenerator(parameters.Seed)` per world (regions first, then lakes),
+so the same seed and map produce the same names.
 
 ## Region Naming
 

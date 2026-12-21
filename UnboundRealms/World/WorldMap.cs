@@ -1,13 +1,11 @@
 namespace UnboundRealms.World;
 
 /// <summary>
-/// Complete mutable world state: row-major heightfield tiles, water bodies (including
-/// rivers), and regions. Generators populate it in-place and renderers query it.
+/// Complete mutable world state: row-major heightfield tiles, water bodies, and regions.
+/// Generators populate it in-place and renderers query it.
 /// </summary>
 public sealed class WorldMap
 {
-	public const float DefaultRiverThreshold = 96f;
-
 	internal static readonly (int Dx, int Dy)[] Directions =
 	[
 		(-1, -1), (0, -1), (1, -1),
@@ -22,12 +20,11 @@ public sealed class WorldMap
 	public WorldParameters Parameters { get; }
 	public int Width { get; }
 	public int Height { get; }
-	public float RiverThreshold { get; internal set; } = DefaultRiverThreshold;
 
 	/// <summary>Row-major tile array (Width * Height).</summary>
 	public IReadOnlyList<Tile> Tiles => _tiles;
 
-	/// <summary>All generated ocean, lake, pond, and river bodies in id order.</summary>
+	/// <summary>All generated ocean, lake, pond, and ice bodies in id order.</summary>
 	public IReadOnlyList<WaterBody> WaterBodies => _waterBodies;
 
 	/// <summary>Contiguous land regions in id order.</summary>
@@ -52,17 +49,6 @@ public sealed class WorldMap
 			var count = 0;
 			for (var i = 0; i < _waterBodies.Count; i++)
 				if (_waterBodies[i].Kind == WaterBodyKind.Pond)
-					count++;
-			return count;
-		}
-	}
-	public int RiverCount
-	{
-		get
-		{
-			var count = 0;
-			for (var i = 0; i < _waterBodies.Count; i++)
-				if (_waterBodies[i].Kind == WaterBodyKind.River)
 					count++;
 			return count;
 		}
@@ -122,12 +108,6 @@ public sealed class WorldMap
 		return _regions[regionId];
 	}
 
-	public string? GetRiverNameAt(int x, int y)
-	{
-		var body = this[x, y].WaterBody;
-		return body is { Kind: WaterBodyKind.River, HasName: true } ? body.Name : null;
-	}
-
 	internal WaterBody AddWaterBody(
 		WaterBodyKind kind,
 		float surfaceLevel,
@@ -135,8 +115,7 @@ public sealed class WorldMap
 		int minX,
 		int minY,
 		int maxX,
-		int maxY,
-		float waterfallDropMeters = 0f)
+		int maxY)
 	{
 		var body = new WaterBody(
 			_waterBodies.Count,
@@ -146,17 +125,9 @@ public sealed class WorldMap
 			minX,
 			minY,
 			maxX,
-			maxY,
-			waterfallDropMeters);
+			maxY);
 		_waterBodies.Add(body);
 		return body;
-	}
-
-	internal void RemoveWaterBodiesOfKind(WaterBodyKind kind)
-	{
-		for (var i = _waterBodies.Count - 1; i >= 0; i--)
-			if (_waterBodies[i].Kind == kind)
-				_waterBodies.RemoveAt(i);
 	}
 
 	internal void ResetWaterBodies()

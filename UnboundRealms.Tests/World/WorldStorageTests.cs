@@ -51,9 +51,8 @@ public class WorldStorageTests : IDisposable
 		var json = File.ReadAllText(expectedPath);
 		using var document = JsonDocument.Parse(json);
 		var root = document.RootElement;
-		Assert.Equal(4, root.GetProperty("version").GetInt32());
+		Assert.Equal(5, root.GetProperty("version").GetInt32());
 		Assert.Equal("Skyrim", root.GetProperty("name").GetString());
-		Assert.Equal(map.RiverThreshold, root.GetProperty("riverThreshold").GetSingle());
 		var savedParameters = root.GetProperty("parameters");
 		Assert.Equal(12345, savedParameters.GetProperty("seed").GetInt32());
 		Assert.Equal(33, savedParameters.GetProperty("size").GetInt32());
@@ -61,7 +60,6 @@ public class WorldStorageTests : IDisposable
 		Assert.Equal(0.4f, savedParameters.GetProperty("waterLevel").GetSingle());
 		Assert.Equal(map.WaterBodyCount, root.GetProperty("waterBodies").GetArrayLength());
 		Assert.Equal(map.RegionCount, root.GetProperty("regions").GetArrayLength());
-		Assert.False(root.TryGetProperty("riverNames", out _));
 		Assert.False(string.IsNullOrWhiteSpace(root.GetProperty("tileData").GetString()));
 	}
 
@@ -119,14 +117,12 @@ public class WorldStorageTests : IDisposable
 
 		Assert.Equal(expected.Width, actual.Width);
 		Assert.Equal(expected.Height, actual.Height);
-		Assert.Equal(expected.RiverThreshold, actual.RiverThreshold);
 		Assert.Equal(expected.Parameters.Seed, actual.Parameters.Seed);
 		Assert.Equal(expected.Parameters.Size, actual.Parameters.Size);
 		Assert.Equal(expected.Parameters.Elevation, actual.Parameters.Elevation);
 		Assert.Equal(expected.Parameters.WaterLevel, actual.Parameters.WaterLevel);
 		Assert.Equal(expected.WaterBodyCount, actual.WaterBodyCount);
 		Assert.Equal(expected.RegionCount, actual.RegionCount);
-		Assert.Equal(expected.RiverCount, actual.RiverCount);
 
 		for (var i = 0; i < expected.WaterBodyCount; i++)
 		{
@@ -140,7 +136,6 @@ public class WorldStorageTests : IDisposable
 			Assert.Equal(a.MinY, b.MinY);
 			Assert.Equal(a.MaxX, b.MaxX);
 			Assert.Equal(a.MaxY, b.MaxY);
-			Assert.Equal(a.WaterfallDropMeters, b.WaterfallDropMeters);
 			Assert.Equal(a.Name, b.Name);
 		}
 
@@ -159,7 +154,6 @@ public class WorldStorageTests : IDisposable
 			var b = actual.Tiles[i];
 			Assert.Equal(a.Height, b.Height);
 			Assert.Equal(a.Biome, b.Biome);
-			Assert.Equal(a.RiverFlow, b.RiverFlow);
 			Assert.Equal(a.WaterBodyKind, b.WaterBodyKind);
 			Assert.Equal(a.MapTile, b.MapTile);
 			Assert.Equal(a.WaterBody?.Id, b.WaterBody?.Id);
@@ -172,25 +166,18 @@ public class WorldStorageTests : IDisposable
 	}
 
 	[Fact]
-	public void Load_RestoresWaterfallAndIceBodies()
+	public void Load_RestoresIceBodies()
 	{
 		var map = new WorldMap(CreateParameters());
-		var waterfall = map.AddWaterBody(WaterBodyKind.Waterfall, 0.5f, 1, 0, 0, 0, 0, 12.5f);
-		map[0, 0].WaterBody = waterfall;
 		var ice = map.AddWaterBody(WaterBodyKind.Ice, 0.4f, 1, 1, 0, 1, 0);
 		map[1, 0].WaterBody = ice;
 		_storage.Save("Kinds", map);
 
 		var actual = _storage.Load("Kinds");
 
-		Assert.Equal(2, actual.WaterBodyCount);
-		var restoredWaterfall = actual.GetWaterBody(0);
-		Assert.Equal(WaterBodyKind.Waterfall, restoredWaterfall.Kind);
-		Assert.Equal(12.5f, restoredWaterfall.WaterfallDropMeters);
-		Assert.Equal(WaterBodyKind.Waterfall, actual[0, 0].WaterBodyKind);
-		var restoredIce = actual.GetWaterBody(1);
+		Assert.Equal(1, actual.WaterBodyCount);
+		var restoredIce = actual.GetWaterBody(0);
 		Assert.Equal(WaterBodyKind.Ice, restoredIce.Kind);
-		Assert.Equal(0f, restoredIce.WaterfallDropMeters);
 		Assert.Equal(WaterBodyKind.Ice, actual[1, 0].WaterBodyKind);
 	}
 

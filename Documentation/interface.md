@@ -45,8 +45,8 @@ All layouts are authored in `.xmmp` files and exported with `myra-export <Form>.
 
 Clicking **Create** validates the form and starts `Task.Run` in `NewWorld`. The worker calls
 `WorldGenerator.Generate(parameters, progress)`; each generation pass reports a
-`WorldGenerationProgress(stage, step, totalSteps)` value (8 stages: climate maps, tiles,
-rivers, biomes, water bodies, map tiles, regions, naming). The worker queues a
+`WorldGenerationProgress(stage, step, totalSteps)` value (7 stages: climate maps, tiles,
+biomes, water bodies, map tiles, regions, naming). The worker queues a
 `SetProgress(...)` action for each stage with `UR.Game.QueueUIAction`, so the progress label
 (`Generating stage (step/total, percent%)`) is updated only in `Update` on the main thread. After
 generation the worker reports `Saving world...`, saves the full snapshot, and queues completion.
@@ -54,7 +54,7 @@ On success the form calls `UR.Game.LaunchWorld(world)`; any exception is shown i
 box and the form is re-enabled.
 
 Loading a saved world does the same background work in `LoadWorld`: `WorldStorage.Load` reports
-`Reading world file...`, `Restoring water bodies...`, `Restoring regions...`, `Restoring names...`,
+`Reading world file...`, `Restoring water bodies...`, `Restoring regions...`,
 and `Restoring terrain...` statuses through queued actions, then launches the world. Load and save
 errors are shown in message boxes.
 
@@ -73,14 +73,13 @@ existing world.
 
 The JSON contains:
 
-- `version` (2), `name`, `riverThreshold`
+- `version` (5), `name`
 - `parameters` — `seed`, `size`, `elevation`, `waterLevel`
-- `waterBodies` — id, kind (`Lake`/`Pond`/`Ocean`), surface level, sample count, bounds, name
+- `waterBodies` — id, kind (`Lake`/`Pond`/`Ocean`/`Ice`), surface level, sample count, bounds, name
 - `regions` — id, size, name
-- `riverNames` — id/name pairs
-- `tileData` — all row-major `Tile` records packed into a fixed 32-byte binary record
-  (height, slope, river flow, waterfall drop, river id, water body id, region id, biome, map tile,
-  river direction, flags), gzip-compressed and base64-encoded by the JSON serializer
+- `tileData` — all row-major `Tile` records packed into a fixed 14-byte binary record
+  (height, water body id, region id, biome, map tile), gzip-compressed and base64-encoded by the
+  JSON serializer
 
 Loading deserializes the JSON and unpacks the tile records directly into a new `WorldMap`,
 reconnecting each `Tile.WaterBody` and `Tile.Region` by id. No world regeneration is performed.

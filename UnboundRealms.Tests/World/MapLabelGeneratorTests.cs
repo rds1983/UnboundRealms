@@ -54,17 +54,13 @@ public class MapLabelGeneratorTests
 	}
 
 	[Fact]
-	public void LakeAndRiverLabels_RespectThresholdsAndOrder()
+	public void LakeLabels_RespectThresholdsAndOrder()
 	{
 		var map = new WorldMap(Parameters);
 		var bigLakeBody = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 24, 0, 0, 7, 2);
 		bigLakeBody.Name = "Lake Big";
 		var smallLakeBody = map.AddWaterBody(WaterBodyKind.Lake, 0.6f, 4, 8, 8, 9, 9);
 		smallLakeBody.Name = "Lake Small";
-		var bigRiverBody = map.AddWaterBody(WaterBodyKind.River, 0.5f, 16, 0, 5, 7, 6);
-		bigRiverBody.Name = "Big River";
-		var smallRiverBody = map.AddWaterBody(WaterBodyKind.River, 0.5f, 5, 0, 7, 4, 7);
-		smallRiverBody.Name = "Small River";
 
 		for (var y = 0; y <= 2; y++)
 		for (var x = 0; x <= 7; x++)
@@ -74,15 +70,6 @@ public class MapLabelGeneratorTests
 		for (var x = 8; x <= 9; x++)
 			map[x, y].WaterBody = smallLakeBody;
 
-		for (var x = 0; x <= 7; x++)
-		{
-			map[x, 5].WaterBody = bigRiverBody;
-			map[x, 6].WaterBody = bigRiverBody;
-		}
-
-		for (var x = 0; x <= 4; x++)
-			map[x, 7].WaterBody = smallRiverBody;
-
 		var labels = new MapLabelGenerator().Generate(map);
 
 		var bigLake = Assert.Single(labels, l => l.Text == "Lake Big");
@@ -90,14 +77,7 @@ public class MapLabelGeneratorTests
 		Assert.Equal(24, bigLake.TileCount);
 		Assert.Same(bigLakeBody, map[bigLake.TileX, bigLake.TileY].WaterBody);
 		Assert.DoesNotContain(labels, l => l.Text == "Lake Small");
-
-		var bigRiver = Assert.Single(labels, l => l.Text == "Big River");
-		Assert.Equal(WorldMapLabelKind.River, bigRiver.Kind);
-		Assert.Equal(16, bigRiver.TileCount);
-		Assert.Same(bigRiverBody, map[bigRiver.TileX, bigRiver.TileY].WaterBody);
-		Assert.DoesNotContain(labels, l => l.Text == "Small River");
-
-		Assert.True(labels.ToList().IndexOf(bigLake) < labels.ToList().IndexOf(bigRiver));
+		Assert.Single(labels);
 	}
 
 	[Fact]
@@ -125,18 +105,12 @@ public class MapLabelGeneratorTests
 
 		Assert.NotEmpty(labels);
 		Assert.Equal(map.RegionCount, labels.Count(l => l.Kind == WorldMapLabelKind.Region));
-		Assert.Contains(labels, l => l.Kind == WorldMapLabelKind.River);
 
 		var lastOrder = 0;
 		foreach (var label in labels)
 		{
-			var order = label.Kind switch
-			{
-				WorldMapLabelKind.Region => 0,
-				WorldMapLabelKind.Lake => 1,
-				_ => 2
-			};
-			Assert.True(order >= lastOrder, "Labels must be ordered region, lake, river.");
+			var order = label.Kind == WorldMapLabelKind.Region ? 0 : 1;
+			Assert.True(order >= lastOrder, "Labels must be ordered region, lake.");
 			lastOrder = order;
 
 			Assert.InRange(label.TileX, 0, map.Width - 1);
@@ -158,10 +132,6 @@ public class MapLabelGeneratorTests
 					Assert.True(tile.WaterBody!.HasName);
 					Assert.Equal(label.Text, tile.WaterBody!.Name);
 					Assert.True(label.TileCount >= MapLabelGenerator.MinLakeSize);
-					break;
-				case WorldMapLabelKind.River:
-					Assert.Equal(label.Text, map.GetRiverNameAt(label.TileX, label.TileY));
-					Assert.True(label.TileCount >= MapLabelGenerator.MinRiverSize);
 					break;
 			}
 		}

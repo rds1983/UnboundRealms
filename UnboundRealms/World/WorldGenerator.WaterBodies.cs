@@ -3,13 +3,12 @@ namespace UnboundRealms.World;
 public sealed partial class WorldGenerator
 {
 	/// <summary>
-	/// Creates the Ocean water body for unfrozen water tiles, one River body per connected river
-	/// system, and one Ice body per connected frozen water patch, assigning each to its tiles.
+	/// Creates the Ocean water body for unfrozen water tiles and one Ice body per connected
+	/// frozen water patch, assigning each to its tiles.
 	/// </summary>
 	private void GenerateWaterBody()
 	{
 		GenerateOceanWaterBody();
-		GenerateRiverWaterBodies();
 		GenerateIceWaterBodies();
 	}
 
@@ -64,28 +63,7 @@ public sealed partial class WorldGenerator
 
 	private void GenerateIceWaterBodies()
 	{
-		GenerateComponentWaterBodies(
-			WaterBodyKind.Ice,
-			IsFrozenWaterTile,
-			_ => ShallowWater);
-	}
-
-	private void GenerateRiverWaterBodies()
-	{
-		GenerateComponentWaterBodies(
-			WaterBodyKind.River,
-			info => info.HeightType == HeightType.River,
-			component =>
-			{
-				var heightSum = 0f;
-				for (var i = 0; i < component.Count; i++)
-				{
-					var index = component[i];
-					heightSum += Tiles[index % Width, index / Width].Height;
-				}
-
-				return Math.Clamp(heightSum / component.Count, 0f, 1f);
-			});
+		GenerateComponentWaterBodies(WaterBodyKind.Ice, IsFrozenWaterTile, ShallowWater);
 	}
 
 	private static bool IsWaterTile(TileInfo info) =>
@@ -97,7 +75,7 @@ public sealed partial class WorldGenerator
 	private void GenerateComponentWaterBodies(
 		WaterBodyKind kind,
 		Func<TileInfo, bool> containsTile,
-		Func<List<int>, float> getSurfaceLevel)
+		float surfaceLevel)
 	{
 		var tileCount = Width * Height;
 		var visited = new bool[tileCount];
@@ -151,7 +129,7 @@ public sealed partial class WorldGenerator
 
 			var body = _map.AddWaterBody(
 				kind,
-				getSurfaceLevel(component),
+				surfaceLevel,
 				component.Count,
 				minX,
 				minY,

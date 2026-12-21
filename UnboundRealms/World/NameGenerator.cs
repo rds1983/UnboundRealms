@@ -81,7 +81,6 @@ public sealed class NameGenerator
 	private readonly WorldRandom _random;
 	private readonly HashSet<string> _usedRegionNames = new(StringComparer.Ordinal);
 	private readonly HashSet<string> _usedLakeNames = new(StringComparer.Ordinal);
-	private readonly HashSet<string> _usedRiverNames = new(StringComparer.Ordinal);
 
 	public int Seed { get; }
 
@@ -95,8 +94,6 @@ public sealed class NameGenerator
 		GenerateUnique(() => BuildRegionName(theme), _usedRegionNames);
 
 	public string NextLakeName() => GenerateUnique(() => "Lake " + BuildCoinedName(), _usedLakeNames);
-
-	public string NextRiverName() => GenerateUnique(BuildRiverName, _usedRiverNames);
 
 	public IReadOnlyList<string> GenerateRegionNames(int count, RegionTheme theme = RegionTheme.Mixed)
 	{
@@ -113,15 +110,6 @@ public sealed class NameGenerator
 		var names = new List<string>(count);
 		for (var i = 0; i < count; i++)
 			names.Add(NextLakeName());
-		return names;
-	}
-
-	public IReadOnlyList<string> GenerateRiverNames(int count)
-	{
-		ValidateCount(count);
-		var names = new List<string>(count);
-		for (var i = 0; i < count; i++)
-			names.Add(NextRiverName());
 		return names;
 	}
 
@@ -158,14 +146,6 @@ public sealed class NameGenerator
 		var first = Pick(Roots);
 		var second = Pick(Roots);
 		return first + second.ToLowerInvariant();
-	}
-
-	private string BuildRiverName()
-	{
-		if (_random.NextInt(0, 10) < 3)
-			return Pick(Prefixes) + " River";
-
-		return BuildCoinedName() + " River";
 	}
 
 	private string BuildCoinedName()

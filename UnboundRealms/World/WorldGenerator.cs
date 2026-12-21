@@ -4,20 +4,19 @@ namespace UnboundRealms.World;
 /// Wrapped world generator ported from WorldGeneratorFinal
 /// (https://github.com/jongallant/WorldGeneratorFinal, MIT; see Licenses/libraries.md).
 /// It samples 4D toroidal noise to generate height, heat, and moisture maps, loads the terrain
-/// tiles, grows and digs rivers, adjusts moisture around rivers, and assigns climate biomes.
-/// The tile grid wraps on both axes for noise and neighbor traversal; regions and names are
+/// tiles, and assigns climate biomes.
+/// The tile grid wraps on both axes for noise; regions and names are
 /// generated afterwards by the retained <see cref="RegionPartitioner"/> and <see cref="WorldNaming"/>.
 /// </summary>
 public sealed partial class WorldGenerator
 {
 	/// <summary>Number of generation passes reported by the wrapped <see cref="Generate(WorldMap, Action{string})"/> pipeline.</summary>
-	private const int StageCount = 6;
+	private const int StageCount = 5;
 
 	private const int TotalSteps = StageCount + 2;
 
 	private WorldMap _map = null!;
 	private Tile[,] Tiles = null!;
-	private WorldRandom _random = null!;
 
 	private int Width => _map.Width;
 	private int Height => _map.Height;
@@ -55,7 +54,7 @@ public sealed partial class WorldGenerator
 
 	/// <summary>
 	/// Runs the wrapped world generation passes on <paramref name="map"/>: climate maps, tile
-	/// loading, rivers and river moisture, biomes, ocean water body, and map-tile classification.
+	/// loading, biomes, water bodies, and map-tile classification.
 	/// Regions and names are not generated; use the <see cref="Generate(WorldParameters, Action{WorldGenerationProgress})"/>
 	/// overload for the complete pipeline.
 	/// </summary>
@@ -71,7 +70,6 @@ public sealed partial class WorldGenerator
 
 		_map = map;
 		_map.Parameters.Validate();
-		_random = new WorldRandom(_map.Parameters.Seed);
 
 		Tiles = new Tile[Width, Height];
 		for (var x = 0; x < Width; x++)
@@ -88,14 +86,6 @@ public sealed partial class WorldGenerator
 
 		reportStage?.Invoke("Tiles");
 		LoadTiles();
-		UpdateNeighbors();
-
-		reportStage?.Invoke("Rivers");
-		GenerateRivers();
-		BuildRiverGroups();
-		DigRiverGroups();
-		AdjustMoistureMap();
-		UpdateRiverTiles();
 
 		reportStage?.Invoke("Biomes");
 		GenerateBiomeMap();
@@ -108,18 +98,4 @@ public sealed partial class WorldGenerator
 	}
 
 	private static TileInfo Info(Tile tile) => (TileInfo)tile.Tag!;
-
-	private Tile GetTop(Tile t) => Tiles[t.X, Mod(t.Y - 1, Height)];
-
-	private Tile GetBottom(Tile t) => Tiles[t.X, Mod(t.Y + 1, Height)];
-
-	private Tile GetLeft(Tile t) => Tiles[Mod(t.X - 1, Width), t.Y];
-
-	private Tile GetRight(Tile t) => Tiles[Mod(t.X + 1, Width), t.Y];
-
-	private static int Mod(int value, int modulus)
-	{
-		var result = value % modulus;
-		return result < 0 ? result + modulus : result;
-	}
 }

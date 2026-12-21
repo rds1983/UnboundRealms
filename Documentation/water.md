@@ -1,29 +1,28 @@
 # Water
 
 `Rendering/Water/` renders one water surface per water body. `World/WorldGenerator.cs`
-creates the Ocean body on the `WorldMap` (lake/pond bodies remain supported in saved/synthetic
-maps); `Scene` owns a `WaterSurface`
-per body, draws them after the terrain, and shares one `WaterEffect` (with per-body settings)
+creates the Ocean body and one Ice body per connected frozen water patch on the `WorldMap`
+(lake/pond bodies remain supported in saved/synthetic maps); `Scene` owns a `WaterSurface` per
+rendered body (Ocean/Lake/Pond; Ice bodies are skipped until ice rendering is implemented),
+draws them after the terrain, and shares one `WaterEffect` (with per-body settings)
 and one sun direction/color with the sky and terrain.
 
 ## Water Bodies
 
 Each water body is a `WaterBody` (`World/WaterBody.cs`) with a
-`Kind` (`Lake`, `Pond`, or `Ocean`), `SurfaceLevel` (normalized 0..1), `SampleCount`, inclusive
-sample bounds (`MinX/MinY/MaxX/MaxY`), and an optional `Name` for lakes. `Tile.WaterBody`
-references the owning body directly for inland water and ocean cells (`Tile.IsLake`/`IsPond`/
-`IsInlandWater`); land and river tiles have `null`.
+`Kind` (`Lake`, `Pond`, `Ocean`, or `Ice`), `SurfaceLevel` (normalized 0..1), `SampleCount`,
+inclusive sample bounds (`MinX/MinY/MaxX/MaxY`), and an optional `Name` for lakes.
+`Tile.WaterBody` references the owning body directly for water cells; land tiles have `null`.
 
 - **Ocean** — `WorldGenerator` creates a single `Ocean` body at
-  `WorldParameters.WaterLevel` after river digging and assigns it to every
+  `WorldParameters.WaterLevel` and assigns it to every unfrozen
   DeepWater/ShallowWater tile (`Height < WaterLevel`).
+- **Ice** — `WorldGenerator` creates one `Ice` body per connected frozen water patch
+  (`HeatType` Coldest or Colder) at `WorldParameters.WaterLevel`.
 - **Lakes and ponds** — the wrapped generator does not create interior lakes; `WaterBodyKind.Lake`
   and `Pond` remain for saved/synthetic maps (see [world-generation.md](world-generation.md)).
 - Bodies are exposed through
   `WorldMap.WaterBodies`, `WaterBodyCount`, `LakeCount`, `PondCount`, and `GetWaterBody(id)`.
-
-Rivers do not have water surfaces yet; their tiles are marked `Tile.IsRiver` by the wrapped
-river digger and are handled by the future waterfall/flow work.
 
 ## Surface Geometry
 

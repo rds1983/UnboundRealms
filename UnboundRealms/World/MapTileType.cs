@@ -6,8 +6,6 @@ public enum MapTileType
 	Water,
 	Ice,
 	Lake,
-	River,
-	Waterfall,
 	Snow,
 	Mountain,
 	Hill,

@@ -35,10 +35,6 @@ public class WorldGeneratorMapTests
 				waterTiles++;
 				Assert.Equal(BiomeType.Ocean, tile.Biome);
 			}
-			else if (tile.WaterBodyKind == WaterBodyKind.River)
-			{
-				Assert.Equal(WaterBodyKind.River, tile.WaterBody!.Kind);
-			}
 			else if (tile.WaterBodyKind == WaterBodyKind.Ice)
 			{
 				Assert.Equal(BiomeType.Ocean, tile.Biome);
@@ -51,41 +47,6 @@ public class WorldGeneratorMapTests
 
 		Assert.Equal(waterTiles, ocean.SampleCount);
 		Assert.True(waterTiles > 0);
-	}
-
-	[Fact]
-	public void Generate_GrowsAndDigsRivers()
-	{
-		var map = Generate(size: 257);
-
-		Assert.Contains(map.Tiles, tile => tile.WaterBodyKind == WaterBodyKind.River);
-		Assert.All(map.Tiles, tile =>
-		{
-			if (tile.WaterBodyKind == WaterBodyKind.River)
-			{
-				Assert.NotNull(tile.WaterBody);
-				Assert.Equal(WaterBodyKind.River, tile.WaterBody!.Kind);
-				Assert.True(tile.RiverFlow >= 1f);
-			}
-			else
-			{
-				Assert.Equal(0f, tile.RiverFlow);
-			}
-		});
-
-		var riverBodies = map.WaterBodies.Where(body => body.Kind == WaterBodyKind.River).ToList();
-		Assert.Equal(map.RiverCount, riverBodies.Count);
-		Assert.NotEmpty(riverBodies);
-		foreach (var river in riverBodies)
-		{
-			var count = map.Tiles.Count(tile => ReferenceEquals(tile.WaterBody, river));
-			Assert.Equal(river.SampleCount, count);
-			Assert.True(river.HasName);
-		}
-
-		Assert.True(
-			map.Tiles.Where(tile => tile.WaterBodyKind == WaterBodyKind.River).Select(tile => tile.RiverFlow).Distinct().Count() > 1,
-			"River flow should vary from tile to tile.");
 	}
 
 	[Fact]
@@ -131,7 +92,6 @@ public class WorldGeneratorMapTests
 			Assert.Equal(a.Tiles[i].Biome, b.Tiles[i].Biome);
 			Assert.Equal(a.Tiles[i].MapTile, b.Tiles[i].MapTile);
 			Assert.Equal(a.Tiles[i].WaterBodyKind, b.Tiles[i].WaterBodyKind);
-			Assert.Equal(a.Tiles[i].RiverFlow, b.Tiles[i].RiverFlow);
 			Assert.Equal(a.Tiles[i].WaterBody?.Id, b.Tiles[i].WaterBody?.Id);
 			Assert.Equal(a.Tiles[i].WaterBody?.Kind, b.Tiles[i].WaterBody?.Kind);
 		}
@@ -149,9 +109,9 @@ public class WorldGeneratorMapTests
 
 		new WorldGenerator().Generate(new WorldParameters { Seed = 5, Size = 65 }, stages.Add);
 
-		Assert.Equal(8, stages.Count);
+		Assert.Equal(7, stages.Count);
 		Assert.Equal(
-			["Climate maps", "Tiles", "Rivers", "Biomes", "Water bodies", "Map tiles", "Regions", "Naming"],
+			["Climate maps", "Tiles", "Biomes", "Water bodies", "Map tiles", "Regions", "Naming"],
 			stages.Select(update => update.Stage));
 		for (var i = 0; i < stages.Count; i++)
 		{

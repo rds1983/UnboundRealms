@@ -91,29 +91,12 @@ public class MapTileClassifierTests
 		}
 
 		WorldTestHelpers.CreateLake(map, 0.6f, (0, 0));
-		WorldTestHelpers.CreateRiver(map, 0.5f, (1, 0));
-		WorldTestHelpers.CreateWaterfall(map, 0.5f, 12.5f, (0, 1));
 		WorldTestHelpers.CreateIce(map, 0.35f, (1, 1));
 
 		new MapTileClassifier().Classify(map);
 
 		Assert.Equal(MapTileType.Lake, map[0, 0].MapTile);
-		Assert.Equal(MapTileType.River, map[1, 0].MapTile);
-		Assert.Equal(MapTileType.Waterfall, map[0, 1].MapTile);
 		Assert.Equal(MapTileType.Ice, map[1, 1].MapTile);
-	}
-
-	[Fact]
-	public void RiverCell_MapsToRiver()
-	{
-		var map = CreateMap();
-		map[0, 0].Height = 0.5f;
-		map[0, 0].Biome = BiomeType.Woodland;
-		WorldTestHelpers.CreateRiver(map, 0.5f, (0, 0));
-
-		new MapTileClassifier().Classify(map);
-
-		Assert.Equal(MapTileType.River, map[0, 0].MapTile);
 	}
 
 	[Fact]
@@ -179,9 +162,7 @@ public class MapTileClassifierTests
 		var waterTiles = map.Count(MapTileType.DeepWater)
 			+ map.Count(MapTileType.Water)
 			+ map.Count(MapTileType.Ice)
-			+ map.Count(MapTileType.Lake)
-			+ map.Count(MapTileType.River)
-			+ map.Count(MapTileType.Waterfall);
+			+ map.Count(MapTileType.Lake);
 		var landTiles = map.Tiles.Count - waterTiles;
 
 		Assert.True(waterTiles > 0, "Expected water tiles.");

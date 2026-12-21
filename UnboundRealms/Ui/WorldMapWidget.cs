@@ -15,7 +15,6 @@ public sealed class WorldMapWidget : Widget
 	private static readonly Color BorderColor = new(60, 66, 78);
 	private static readonly Color RegionLabelColor = new(255, 236, 179);
 	private static readonly Color LakeLabelColor = new(200, 240, 255);
-	private static readonly Color RiverLabelColor = new(225, 240, 250);
 	private static readonly Color LabelShadowColor = new(0, 0, 0, 190);
 	private const float LabelPadding = 2f;
 
@@ -24,7 +23,6 @@ public sealed class WorldMapWidget : Widget
 	private readonly IReadOnlyList<WorldMapLabel> _labels;
 	private readonly SpriteFontBase _regionFont;
 	private readonly SpriteFontBase _lakeFont;
-	private readonly SpriteFontBase _riverFont;
 
 	public event Action<int, int>? TileClicked;
 
@@ -42,7 +40,6 @@ public sealed class WorldMapWidget : Widget
 		var fontSystem = DefaultAssets.DebugFontSystem;
 		_regionFont = fontSystem.GetFont(16f);
 		_lakeFont = fontSystem.GetFont(11f);
-		_riverFont = fontSystem.GetFont(10f);
 	}
 
 	public WorldMap World => _world;
@@ -84,12 +81,7 @@ public sealed class WorldMapWidget : Widget
 
 		foreach (var label in _labels)
 		{
-			var font = label.Kind switch
-			{
-				WorldMapLabelKind.Region => _regionFont,
-				WorldMapLabelKind.Lake => _lakeFont,
-				_ => _riverFont
-			};
+			var font = label.Kind == WorldMapLabelKind.Region ? _regionFont : _lakeFont;
 			var text = label.Kind == WorldMapLabelKind.Region
 				? label.Text.ToUpperInvariant()
 				: label.Text;
@@ -104,12 +96,7 @@ public sealed class WorldMapWidget : Widget
 			if (!TryPlace(anchorX, anchorY, textSize.X, textSize.Y, destination, placed, out var position))
 				continue;
 
-			var color = label.Kind switch
-			{
-				WorldMapLabelKind.Region => RegionLabelColor,
-				WorldMapLabelKind.Lake => LakeLabelColor,
-				_ => RiverLabelColor
-			};
+			var color = label.Kind == WorldMapLabelKind.Region ? RegionLabelColor : LakeLabelColor;
 
 			context.DrawString(font, text, new Vector2(position.X + 1f, position.Y + 1f), LabelShadowColor, Vector2.One, 0f);
 			context.DrawString(font, text, position, color, Vector2.One, 0f);

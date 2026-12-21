@@ -34,31 +34,16 @@ internal static class WorldTestHelpers
 		return CreateWaterBody(map, WaterBodyKind.Lake, surfaceLevel, cells);
 	}
 
-	public static WaterBody CreateRiver(WorldMap map, float surfaceLevel, params (int X, int Y)[] cells)
-	{
-		return CreateWaterBody(map, WaterBodyKind.River, surfaceLevel, cells);
-	}
-
 	public static WaterBody CreateIce(WorldMap map, float surfaceLevel, params (int X, int Y)[] cells)
 	{
 		return CreateWaterBody(map, WaterBodyKind.Ice, surfaceLevel, cells);
-	}
-
-	public static WaterBody CreateWaterfall(
-		WorldMap map,
-		float surfaceLevel,
-		float waterfallDropMeters,
-		params (int X, int Y)[] cells)
-	{
-		return CreateWaterBody(map, WaterBodyKind.Waterfall, surfaceLevel, cells, waterfallDropMeters);
 	}
 
 	private static WaterBody CreateWaterBody(
 		WorldMap map,
 		WaterBodyKind kind,
 		float surfaceLevel,
-		(int X, int Y)[] cells,
-		float waterfallDropMeters = 0f)
+		(int X, int Y)[] cells)
 	{
 		if (cells.Length == 0)
 			throw new ArgumentException("At least one water body cell is required.", nameof(cells));
@@ -84,8 +69,7 @@ internal static class WorldTestHelpers
 			minX,
 			minY,
 			maxX,
-			maxY,
-			waterfallDropMeters);
+			maxY);
 		foreach (var (x, y) in cells)
 			map[x, y].WaterBody = body;
 		return body;

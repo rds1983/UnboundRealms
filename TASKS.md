@@ -19,13 +19,11 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Deterministic noise: separate AccidentalNoiseLibrary project (4D simplex/fractals) for wrapped world generation and terrain splat noise
 - [x] Move AccidentalNoiseLibrary into a separate root project referenced by the game; replace Udun.FastNoiseLite/ProceduralNoise with it for terrain splat noise
 - [x] Replace world generation with WorldGeneratorFinal's Wrapped generator: wrapped 4D height, heat, and moisture maps; height/heat/moisture tile bands
-- [x] Wrapped river pipeline: downhill river tracing, intersection groups, size-class digging, river moisture adjustment
 - [x] Climate biome table (moisture x heat) mapped to game biomes, ocean water body, and sea ice on frozen water
 - [x] Retain region partitioning, naming, and tile storage on top of the Wrapped generator
 - [ ] Restore inland lakes/ponds on the Wrapped heightmap if desired
-- [ ] Restore waterfall detection on wrapped rivers
-- [x] High-fantasy (Skyrim-like) name generator for regions, lakes, and rivers
-- [x] Lake and river naming
+- [x] High-fantasy (Skyrim-like) name generator for regions and lakes
+- [x] Lake naming
 - [x] Region partitioning: split the final map into contiguous regions (Skyrim hold-style)
 - [x] Balanced region sizing: area-based hold count (~9 on 4 km world), Lloyd-relaxed seeds, equal-size growth with connectivity-preserving rebalancing, minor islands attached to nearest region
 - [x] Region naming
@@ -34,7 +32,8 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Tile-based world data store (world partitioned into tiles)
 - [x] World size defined in 4 m tiles with an exact Size×Size grid; removed WorldChunk view layer
 - [x] Centralized meter-scale dimensions in Constants and removed WorldMap.SpacingMeters
-- [x] Unit tests for determinism, wrapped generation, biomes, rivers, regions, and names
+- [x] Removed unfinished terrain water features and simplified generation passes
+- [x] Unit tests for determinism, wrapped generation, biomes, regions, and names
 
 ## Phase 2 — Rendering (Forward)
 
@@ -46,13 +45,12 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Sky and sun/atmosphere
 - [x] Terrain texturing: compute the existing grass/rock/snow/sand splat weights from terrain slope, altitude, noise, and biome/water data instead of map-tile colors
 - [x] Terrain material rules: slope-driven rock, altitude-driven snow, shoreline sand/mud, and smooth layer transitions using the existing simple four-layer height-blended shader
-- [x] Water rendering: lakes, rivers, ocean (animated normals, reflections/fresnel)
+- [x] Water rendering: lakes and ocean (animated normals, reflections/fresnel)
 - [x] Water shoreline transition: depth-based alpha fade from the scene depth buffer (projected depth + Edge linearization, Nursia-style)
 - [x] Water transparency and murkiness: ScreenMap refraction pass with depth-based absorption into deep water color (Skyrim-style opaque deep water)
 - [x] Debug render types: Depth Buffer and off-screen Screen Buffer visualisation (`--depth-buffer`, `--screen-buffer`)
 - [x] Water normal map: tileable generated normal texture sampled in `Water.fx` (two scrolling layers, Fresnel/reflection input)
 - [x] Per-water-body water surfaces: one mesh per lake at its surface level plus ocean at global water level (`Tile.WaterBody` references, per-body settings and lake/ocean normal maps)
-- [ ] Waterfall rendering (flowing UVs, foam)
 - [ ] Foliage/vegetation: procedural trees, grass, snow cover
 - [ ] Ice rendering
 - [ ] Fog / distance culling
@@ -83,7 +81,7 @@ Roadmap toward a Skyrim-like procedural world generator and explorer.
 - [x] Simple 2D tile map viewer (custom Myra widget) with tile classification and color legend
 - [ ] World map view enhancements (interactive pan/zoom, labels, fast travel integration)
 - [x] Display region names on the world map
-- [x] Display lake and river names on the world map
+- [x] Display lake names on the world map
 - [x] Map click travel: click map tile to enter 3D terrain at that location; M returns to map
 - [x] Keyboard camera rotation (arrow keys)
 - [x] Loading/progress overlay during generation

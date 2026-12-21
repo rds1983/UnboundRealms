@@ -17,7 +17,6 @@ public class WorldGeneratorTests
 		Assert.Equal(a.LakeCount, b.LakeCount);
 		Assert.Equal(a.WaterBodyCount, b.WaterBodyCount);
 		Assert.Equal(a.RegionCount, b.RegionCount);
-		Assert.Equal(a.RiverCount, b.RiverCount);
 
 		for (var i = 0; i < a.Tiles.Count; i++)
 		{
@@ -25,7 +24,6 @@ public class WorldGeneratorTests
 			var tb = b.Tiles[i];
 			Assert.Equal(ta.Height, tb.Height);
 			Assert.Equal(ta.Biome, tb.Biome);
-			Assert.Equal(ta.RiverFlow, tb.RiverFlow);
 			Assert.Equal(ta.WaterBodyKind, tb.WaterBodyKind);
 			Assert.Equal(ta.WaterBody?.Id, tb.WaterBody?.Id);
 			Assert.Equal(ta.WaterBody?.Kind, tb.WaterBody?.Kind);
@@ -46,7 +44,6 @@ public class WorldGeneratorTests
 			Assert.Equal(ba.MinY, bb.MinY);
 			Assert.Equal(ba.MaxX, bb.MaxX);
 			Assert.Equal(ba.MaxY, bb.MaxY);
-			Assert.Equal(ba.WaterfallDropMeters, bb.WaterfallDropMeters);
 			Assert.Equal(ba.Name, bb.Name);
 		}
 

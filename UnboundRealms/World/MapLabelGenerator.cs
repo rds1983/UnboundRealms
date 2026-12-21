@@ -4,7 +4,6 @@ public sealed class MapLabelGenerator
 {
 	public const int MinRegionSize = 1;
 	public const int MinLakeSize = 24;
-	public const int MinRiverSize = 16;
 
 	public IReadOnlyList<WorldMapLabel> Generate(WorldMap map)
 	{
@@ -20,9 +19,6 @@ public sealed class MapLabelGenerator
 		var lakeCounts = new int[waterBodyCount];
 		var lakeSumX = new long[waterBodyCount];
 		var lakeSumY = new long[waterBodyCount];
-		var riverCounts = new int[waterBodyCount];
-		var riverSumX = new long[waterBodyCount];
-		var riverSumY = new long[waterBodyCount];
 
 		for (var y = 0; y < map.Height; y++)
 		{
@@ -44,13 +40,6 @@ public sealed class MapLabelGenerator
 					lakeSumX[lake.Id] += x;
 					lakeSumY[lake.Id] += y;
 				}
-
-				if (tile.WaterBody is { Kind: WaterBodyKind.River } river)
-				{
-					riverCounts[river.Id]++;
-					riverSumX[river.Id] += x;
-					riverSumY[river.Id] += y;
-				}
 			}
 		}
 
@@ -60,9 +49,6 @@ public sealed class MapLabelGenerator
 		var lakeBestX = CreateAnchorArray(waterBodyCount);
 		var lakeBestY = CreateAnchorArray(waterBodyCount);
 		var lakeBestDist = CreateDistanceArray(waterBodyCount);
-		var riverBestX = CreateAnchorArray(waterBodyCount);
-		var riverBestY = CreateAnchorArray(waterBodyCount);
-		var riverBestDist = CreateDistanceArray(waterBodyCount);
 
 		for (var y = 0; y < map.Height; y++)
 		{
@@ -86,14 +72,6 @@ public sealed class MapLabelGenerator
 						lakeCounts, lakeSumX, lakeSumY,
 						lakeBestDist, lakeBestX, lakeBestY);
 				}
-
-				if (tile.WaterBody is { Kind: WaterBodyKind.River } river)
-				{
-					UpdateAnchor(
-						river.Id, x, y, MinRiverSize,
-						riverCounts, riverSumX, riverSumY,
-						riverBestDist, riverBestX, riverBestY);
-				}
 			}
 		}
 
@@ -114,14 +92,6 @@ public sealed class MapLabelGenerator
 				return body.Kind == WaterBodyKind.Lake && body.HasName ? body.Name : null;
 			},
 			lakeCounts, lakeBestX, lakeBestY, WorldMapLabelKind.Lake);
-		AddLabels(
-			labels,
-			id =>
-			{
-				var body = map.GetWaterBody(id);
-				return body.Kind == WaterBodyKind.River && body.HasName ? body.Name : null;
-			},
-			riverCounts, riverBestX, riverBestY, WorldMapLabelKind.River);
 		return labels;
 	}
 

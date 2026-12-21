@@ -94,8 +94,6 @@ public class TerrainSplatMapBuilderTests
 	[InlineData(MapTileType.DeepWater)]
 	[InlineData(MapTileType.Water)]
 	[InlineData(MapTileType.Lake)]
-	[InlineData(MapTileType.River)]
-	[InlineData(MapTileType.Waterfall)]
 	public void TileType_WaterBedsAreSand(MapTileType tileType)
 	{
 		var weights = SampleAt(CreateMap(tileType), 8, 8);

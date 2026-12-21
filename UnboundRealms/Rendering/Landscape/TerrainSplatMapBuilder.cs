@@ -73,8 +73,7 @@ public static class TerrainSplatMapBuilder
 	};
 
 	private static bool IsWaterSurface(MapTileType tile) => tile is
-		MapTileType.DeepWater or MapTileType.Water or MapTileType.Lake or
-		MapTileType.River or MapTileType.Waterfall;
+		MapTileType.DeepWater or MapTileType.Water or MapTileType.Lake;
 
 	private static Color Pack(Vector4 weights) => new(
 		ToByte(weights.X),

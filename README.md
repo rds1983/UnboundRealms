@@ -1,6 +1,6 @@
 # Unbound Realms
 
-Procedurally generated Skyrim-like worlds: forests, lakes, rivers, waterfalls, mountains, snowy areas, oceans, and ice — generate a world from parameters, traverse it, and fast-travel via the world map.
+Procedurally generated Skyrim-like worlds: forests, lakes, mountains, snowy areas, oceans, and ice — generate a world from parameters, traverse it, and fast-travel via the world map.
 
 ![World map viewer](Documentation/Images/map-viewer.png)
 
@@ -41,9 +41,9 @@ Agent workflow: [AGENTS.md](./AGENTS.md)
 | Project | Files | LOC | Size |
 |---------|-------|-----|------|
 | AccidentalNoiseLibrary | 13 | 4780 | 195.3 KB |
-| UnboundRealms | 69 | 8830 | 253.2 KB |
-| UnboundRealms.Tests | 21 | 3716 | 120.1 KB |
-| **Total** | **103** | **17326** | **568.6 KB** |
+| UnboundRealms | 68 | 7849 | 227.4 KB |
+| UnboundRealms.Tests | 21 | 3498 | 111.9 KB |
+| **Total** | **102** | **16127** | **534.6 KB** |
 
 Updated periodically as the project grows. Metrics cover C# source files only;
 `AccidentalNoiseLibrary` is the separate noise project at the repo root.

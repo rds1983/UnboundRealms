@@ -11,8 +11,6 @@ public static class MapTilePalette
 		MapTileType.Water => new Color(42, 110, 168),
 		MapTileType.Ice => new Color(207, 235, 247),
 		MapTileType.Lake => new Color(68, 150, 200),
-		MapTileType.River => new Color(94, 178, 230),
-		MapTileType.Waterfall => new Color(236, 249, 255),
 		MapTileType.Snow => new Color(240, 246, 250),
 		MapTileType.Mountain => new Color(124, 118, 112),
 		MapTileType.Hill => new Color(124, 134, 88),

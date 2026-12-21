@@ -175,7 +175,7 @@ Weights are driven by `MapTileType` painting:
 | Snow, Ice | 0 | 0 | 1 | 0 |
 | Tundra | 0.6 | 0 | 0 | 0.4 |
 | Desert | 0 | 0 | 0 | 1 |
-| DeepWater, Water, Lake, River, Waterfall | 0 | 0 | 0 | 1 |
+| DeepWater, Water, Lake | 0 | 0 | 0 | 1 |
 
 Each patch evaluates these tile weights bilinearly in world space (so boundaries between
 different tile types blend smoothly across the 4 m grid) and modulates them with seeded noise:

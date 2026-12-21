@@ -31,12 +31,8 @@ public sealed partial class WorldGenerator
 				info.HeatType = HeatType.Coldest;
 				info.MoistureType = MoistureType.Dryest;
 				t.Biome = default;
-				info.HeatValue = 0f;
-				info.RiverSize = 0;
-				t.RiverFlow = 0f;
 				t.WaterBody = null;
 				t.Region = null;
-				info.Rivers.Clear();
 
 				// set heightmap value
 				var heightValue = HeightData.Data[x, y];
@@ -90,7 +86,6 @@ public sealed partial class WorldGenerator
 				// Moisture Map Analyze
 				var moistureValue = MoistureData.Data[x, y];
 				moistureValue = (moistureValue - MoistureData.Min) / (MoistureData.Max - MoistureData.Min);
-				info.MoistureValue = moistureValue;
 
 				// set moisture type
 				if (moistureValue < DryerValue) info.MoistureType = MoistureType.Dryest;
@@ -113,7 +108,6 @@ public sealed partial class WorldGenerator
 				// Set heat value
 				var heatValue = HeatData.Data[x, y];
 				heatValue = (heatValue - HeatData.Min) / (HeatData.Max - HeatData.Min);
-				info.HeatValue = heatValue;
 
 				// set heat type
 				if (heatValue < ColdestValue) info.HeatType = HeatType.Coldest;
@@ -122,23 +116,6 @@ public sealed partial class WorldGenerator
 				else if (heatValue < WarmValue) info.HeatType = HeatType.Warm;
 				else if (heatValue < WarmerValue) info.HeatType = HeatType.Warmer;
 				else info.HeatType = HeatType.Warmest;
-			}
-		}
-	}
-
-	private void UpdateNeighbors()
-	{
-		for (var x = 0; x < Width; x++)
-		{
-			for (var y = 0; y < Height; y++)
-			{
-				Tile t = Tiles[x, y];
-				TileInfo info = Info(t);
-
-				info.Top = Info(GetTop(t));
-				info.Bottom = Info(GetBottom(t));
-				info.Left = Info(GetLeft(t));
-				info.Right = Info(GetRight(t));
 			}
 		}
 	}
@@ -152,8 +129,7 @@ public sealed partial class WorldGenerator
 		Grass = 4,
 		Forest = 5,
 		Rock = 6,
-		Snow = 7,
-		River = 8
+		Snow = 7
 	}
 
 	private enum HeatType
@@ -182,15 +158,7 @@ public sealed partial class WorldGenerator
 		public HeightType HeightType = HeightType.Unknown;
 		public HeatType HeatType = HeatType.Coldest;
 		public MoistureType MoistureType = MoistureType.Dryest;
-		public float HeatValue;
-		public float MoistureValue;
 		public bool Collidable;
-		public TileInfo? Top;
-		public TileInfo? Bottom;
-		public TileInfo? Left;
-		public TileInfo? Right;
-		public readonly List<River> Rivers = [];
-		public int RiverSize;
 
 		public TileInfo(Tile tile)
 		{
@@ -198,185 +166,5 @@ public sealed partial class WorldGenerator
 		}
 
 		public float Height => Tile.Height;
-
-		public void SetRiverPath(River river)
-		{
-			if (!Collidable)
-				return;
-
-			if (!Rivers.Contains(river))
-				Rivers.Add(river);
-		}
-
-		private void SetRiverTile(River river)
-		{
-			SetRiverPath(river);
-			HeightType = HeightType.River;
-			Collidable = false;
-		}
-
-		public void DigRiver(River river, int size)
-		{
-			SetRiverTile(river);
-			RiverSize = size;
-
-			if (size == 1)
-			{
-				if (Bottom != null)
-				{
-					Bottom.SetRiverTile(river);
-					if (Bottom.Right != null) Bottom.Right.SetRiverTile(river);
-				}
-				if (Right != null) Right.SetRiverTile(river);
-			}
-
-			if (size == 2)
-			{
-				if (Bottom != null)
-				{
-					Bottom.SetRiverTile(river);
-					if (Bottom.Right != null) Bottom.Right.SetRiverTile(river);
-				}
-				if (Right != null)
-					Right.SetRiverTile(river);
-				if (Top != null)
-				{
-					Top.SetRiverTile(river);
-					if (Top.Left != null) Top.Left.SetRiverTile(river);
-					if (Top.Right != null) Top.Right.SetRiverTile(river);
-				}
-				if (Left != null)
-				{
-					Left.SetRiverTile(river);
-					if (Left.Bottom != null) Left.Bottom.SetRiverTile(river);
-				}
-			}
-
-			if (size == 3)
-			{
-				if (Bottom != null)
-				{
-					Bottom.SetRiverTile(river);
-					if (Bottom.Right != null) Bottom.Right.SetRiverTile(river);
-					if (Bottom.Bottom != null)
-					{
-						Bottom.Bottom.SetRiverTile(river);
-						if (Bottom.Bottom.Right != null) Bottom.Bottom.Right.SetRiverTile(river);
-					}
-				}
-				if (Right != null)
-				{
-					Right.SetRiverTile(river);
-					if (Right.Right != null)
-					{
-						Right.Right.SetRiverTile(river);
-						if (Right.Right.Bottom != null) Right.Right.Bottom.SetRiverTile(river);
-					}
-				}
-				if (Top != null)
-				{
-					Top.SetRiverTile(river);
-					if (Top.Left != null) Top.Left.SetRiverTile(river);
-					if (Top.Right != null) Top.Right.SetRiverTile(river);
-				}
-				if (Left != null)
-				{
-					Left.SetRiverTile(river);
-					if (Left.Bottom != null) Left.Bottom.SetRiverTile(river);
-				}
-			}
-
-			if (size == 4)
-			{
-				if (Bottom != null)
-				{
-					Bottom.SetRiverTile(river);
-					if (Bottom.Right != null) Bottom.Right.SetRiverTile(river);
-					if (Bottom.Bottom != null)
-					{
-						Bottom.Bottom.SetRiverTile(river);
-						if (Bottom.Bottom.Right != null) Bottom.Bottom.Right.SetRiverTile(river);
-					}
-				}
-				if (Right != null)
-				{
-					Right.SetRiverTile(river);
-					if (Right.Right != null)
-					{
-						Right.Right.SetRiverTile(river);
-						if (Right.Right.Bottom != null) Right.Right.Bottom.SetRiverTile(river);
-					}
-				}
-				if (Top != null)
-				{
-					Top.SetRiverTile(river);
-					if (Top.Right != null)
-					{
-						Top.Right.SetRiverTile(river);
-						if (Top.Right.Right != null) Top.Right.Right.SetRiverTile(river);
-					}
-					if (Top.Top != null)
-					{
-						Top.Top.SetRiverTile(river);
-						if (Top.Top.Right != null) Top.Top.Right.SetRiverTile(river);
-					}
-				}
-				if (Left != null)
-				{
-					Left.SetRiverTile(river);
-					if (Left.Bottom != null)
-					{
-						Left.Bottom.SetRiverTile(river);
-						if (Left.Bottom.Bottom != null) Left.Bottom.Bottom.SetRiverTile(river);
-					}
-
-					if (Left.Left != null)
-					{
-						Left.Left.SetRiverTile(river);
-						if (Left.Left.Bottom != null) Left.Left.Bottom.SetRiverTile(river);
-						if (Left.Left.Top != null) Left.Left.Top.SetRiverTile(river);
-					}
-
-					if (Left.Top != null)
-					{
-						Left.Top.SetRiverTile(river);
-						if (Left.Top.Top != null) Left.Top.Top.SetRiverTile(river);
-					}
-				}
-			}
-		}
-
-		public int GetRiverNeighborCount(River river)
-		{
-			var count = 0;
-			if (Left != null && Left.Rivers.Count > 0 && Left.Rivers.Contains(river))
-				count++;
-			if (Right != null && Right.Rivers.Count > 0 && Right.Rivers.Contains(river))
-				count++;
-			if (Top != null && Top.Rivers.Count > 0 && Top.Rivers.Contains(river))
-				count++;
-			if (Bottom != null && Bottom.Rivers.Count > 0 && Bottom.Rivers.Contains(river))
-				count++;
-			return count;
-		}
-
-		public Direction GetLowestNeighbor(WorldGenerator generator)
-		{
-			var left = generator.GetHeightValue(Left?.Tile);
-			var right = generator.GetHeightValue(Right?.Tile);
-			var bottom = generator.GetHeightValue(Bottom?.Tile);
-			var top = generator.GetHeightValue(Top?.Tile);
-
-			if (left < right && left < top && left < bottom)
-				return Direction.Left;
-			else if (right < left && right < top && right < bottom)
-				return Direction.Right;
-			else if (top < left && top < right && top < bottom)
-				return Direction.Top;
-			else if (bottom < top && bottom < right && bottom < left)
-				return Direction.Bottom;
-			else
-				return Direction.Bottom;
-		}
 	}
 }

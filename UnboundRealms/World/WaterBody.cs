@@ -1,9 +1,8 @@
 namespace UnboundRealms.World;
 
 /// <summary>
-/// One water body (ocean, lake, pond, river, waterfall, or ice): its surface height, sample
-/// footprint bounds, optional name, and waterfall drop height. Tiles point back to the body
-/// through <see cref="Tile.WaterBody"/>.
+/// One water body (ocean, lake, pond, or ice): its surface height, sample footprint bounds,
+/// and optional lake name. Tiles point back to the body through <see cref="Tile.WaterBody"/>.
 /// </summary>
 public sealed class WaterBody
 {
@@ -24,10 +23,7 @@ public sealed class WaterBody
 	public int MaxX { get; }
 	public int MaxY { get; }
 
-	/// <summary>Height drop in meters for a waterfall body.</summary>
-	public float WaterfallDropMeters { get; }
-
-	/// <summary>Generated name for lakes and rivers; other kinds stay unnamed.</summary>
+	/// <summary>Generated name for lakes; other kinds stay unnamed.</summary>
 	internal string Name { get; set; } = string.Empty;
 
 	public bool HasName => !string.IsNullOrWhiteSpace(Name);
@@ -40,8 +36,7 @@ public sealed class WaterBody
 		int minX,
 		int minY,
 		int maxX,
-		int maxY,
-		float waterfallDropMeters = 0f)
+		int maxY)
 	{
 		if (id < 0)
 			throw new ArgumentOutOfRangeException(nameof(id), id, "Water body id must be non-negative.");
@@ -55,8 +50,6 @@ public sealed class WaterBody
 			throw new ArgumentOutOfRangeException(nameof(minX), minX, "Minimum X must not exceed maximum X.");
 		if (minY > maxY)
 			throw new ArgumentOutOfRangeException(nameof(minY), minY, "Minimum Y must not exceed maximum Y.");
-		if (!float.IsFinite(waterfallDropMeters) || waterfallDropMeters < 0f)
-			throw new ArgumentOutOfRangeException(nameof(waterfallDropMeters), waterfallDropMeters, "Waterfall drop must be a non-negative finite value.");
 
 		Id = id;
 		Kind = kind;
@@ -66,7 +59,6 @@ public sealed class WaterBody
 		MinY = minY;
 		MaxX = maxX;
 		MaxY = maxY;
-		WaterfallDropMeters = waterfallDropMeters;
 	}
 
 	/// <summary>Returns true when the tile belongs to this body (reference equality).</summary>

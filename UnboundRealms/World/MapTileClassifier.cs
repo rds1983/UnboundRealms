@@ -33,14 +33,6 @@ public sealed class MapTileClassifier
 				{
 					mapTile = MapTileType.Lake;
 				}
-				else if (waterBodyKind == WaterBodyKind.Waterfall)
-				{
-					mapTile = MapTileType.Waterfall;
-				}
-				else if (waterBodyKind == WaterBodyKind.River)
-				{
-					mapTile = MapTileType.River;
-				}
 				else if (tile.Height <= waterLevel)
 				{
 					if (tile.Height < deepWaterDepth)

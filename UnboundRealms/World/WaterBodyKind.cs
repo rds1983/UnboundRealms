@@ -6,7 +6,5 @@ public enum WaterBodyKind
 	Ocean,
 	Lake,
 	Pond,
-	River,
-	Waterfall,
 	Ice
 }
